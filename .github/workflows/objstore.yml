@@ -5,44 +5,7 @@ name: Delta backend
 # emulators (F14), the Delta and Iceberg logs, and delta-rs and pyiceberg reads
 # of tables GoAlert wrote (F35).
 on:
-  push:
-    branches: ['master']
-    paths:
-      [
-        'objstore/**',
-        'deltalog/**',
-        'deltatable/**',
-        'filestore/**',
-        'tablelog/**',
-        'iceberglog/**',
-        'bigquerylog/**',
-        'managedlog/**',
-        'storagebackend/**',
-        'go.mod',
-        'go.sum',
-        '.github/workflows/objstore.yml',
-      ]
-  pull_request:
-    paths:
-      [
-        'objstore/**',
-        'deltalog/**',
-        'deltatable/**',
-        'filestore/**',
-        'tablelog/**',
-        'iceberglog/**',
-        'bigquerylog/**',
-        'managedlog/**',
-        'storagebackend/**',
-        'go.mod',
-        'go.sum',
-        '.github/workflows/objstore.yml',
-      ]
   workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   conformance:

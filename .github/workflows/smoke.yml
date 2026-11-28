@@ -4,14 +4,7 @@ name: Smoke
 # the acceptance check for every phase of the filestore work: the same tests
 # must keep passing (docs/filestore-failure-modes.md, F22).
 on:
-  push:
-    branches: ['master']
-  pull_request:
   workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   smoke:

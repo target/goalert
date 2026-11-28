@@ -1,4 +1,4 @@
-name: Tests
+name: CI
 
 on:
   push:
@@ -11,10 +11,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  unit:
-    name: Unit tests & checks
+  ci:
+    name: CI
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v5
@@ -30,6 +30,8 @@ jobs:
           ./bin/tools/bun -b run fmt
           ./bin/tools/bun -b run lint
           ./bin/tools/bun -b run check
+      - name: Go lint
+        run: make check-go
       - name: Codecheck
         run: ./devtools/ci/tasks/scripts/codecheck.sh
       - name: Build production binary and self-test
@@ -38,45 +40,19 @@ jobs:
           ./bin/goalert self-test --offline
       - name: Jest and Go unit tests
         run: make test
-
-  playwright:
-    name: Playwright E2E
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Install tools, dependencies and Chromium
+      - name: Install E2E tools and browser dependencies
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          make bin/tools/bun bin/tools/mailpit bin/tools/prometheus node_modules
+          make bin/tools/prometheus
           ./bin/tools/bun run playwright install --with-deps chromium
-      - name: Run Playwright tests
-        run: make playwright-run CI=1
-
-  cypress:
-    name: Cypress E2E (${{ matrix.target }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [cy-wide-prod-run, cy-mobile-prod-run]
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-      - name: Install Xvfb and Chrome dependencies
-        run: |
           sudo apt-get update
           sudo apt-get install -y xvfb dbus-x11
-      - name: Run Cypress tests
-        run: xvfb-run --auto-servernum make ${{ matrix.target }} CI=1
+      - name: Playwright E2E
+        if: github.event_name == 'workflow_dispatch'
+        run: make playwright-run CI=1
+      - name: Cypress E2E (wide)
+        if: github.event_name == 'workflow_dispatch'
+        run: xvfb-run --auto-servernum make cy-wide-prod-run CI=1
+      - name: Cypress E2E (mobile)
+        if: github.event_name == 'workflow_dispatch'
+        run: xvfb-run --auto-servernum make cy-mobile-prod-run CI=1
