@@ -103,6 +103,12 @@ type AlertsByStatus struct {
 	Closed  int `json:"closed"`
 }
 
+type ApplyScheduleAvailabilityPollInput struct {
+	PollID string `json:"pollID"`
+	// assignments must contain exactly one entry for each shift of the poll.
+	Assignments []ScheduleAvailabilityAssignmentInput `json:"assignments"`
+}
+
 type AuthSubjectConnection struct {
 	Nodes    []user.AuthSubject `json:"nodes"`
 	PageInfo *PageInfo          `json:"pageInfo"`
@@ -260,6 +266,16 @@ type CreateRotationInput struct {
 	ShiftLength *int            `json:"shiftLength,omitempty"`
 	UserIDs     []string        `json:"userIDs,omitempty"`
 	Labels      []SetLabelInput `json:"labels,omitempty"`
+}
+
+type CreateScheduleAvailabilityPollInput struct {
+	ScheduleID string `json:"scheduleID"`
+	// shifts must be in order and back-to-back (each shift starts when the previous one ends).
+	Shifts []ScheduleAvailabilityShiftInput `json:"shifts"`
+	// userIDs are the users to ask. If omitted, all users assigned to the schedule are asked.
+	UserIDs   []string   `json:"userIDs,omitempty"`
+	RespondBy *time.Time `json:"respondBy,omitempty"`
+	Note      *string    `json:"note,omitempty"`
 }
 
 type CreateScheduleInput struct {
@@ -653,6 +669,16 @@ type SWOStatus struct {
 	NextDBVersion string    `json:"nextDBVersion"`
 }
 
+type ScheduleAvailabilityAssignmentInput struct {
+	ShiftID string `json:"shiftID"`
+	UserID  string `json:"userID"`
+}
+
+type ScheduleAvailabilityShiftInput struct {
+	Start time.Time `json:"start"`
+	End   time.Time `json:"end"`
+}
+
 type ScheduleConnection struct {
 	Nodes    []schedule.Schedule `json:"nodes"`
 	PageInfo *PageInfo           `json:"pageInfo"`
@@ -739,6 +765,14 @@ type SetLabelInput struct {
 	Key    string                `json:"key"`
 	// If value is empty, the label is removed.
 	Value string `json:"value"`
+}
+
+type SetScheduleAvailabilityResponseInput struct {
+	PollID string `json:"pollID"`
+	// userID defaults to the current user.
+	UserID            *string  `json:"userID,omitempty"`
+	AvailableShiftIDs []string `json:"availableShiftIDs"`
+	Comment           *string  `json:"comment,omitempty"`
 }
 
 type SetScheduleOnCallNotificationRulesInput struct {

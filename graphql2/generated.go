@@ -36,6 +36,7 @@ import (
 	"github.com/target/goalert/oncall"
 	"github.com/target/goalert/override"
 	"github.com/target/goalert/schedule"
+	"github.com/target/goalert/schedule/availability"
 	"github.com/target/goalert/schedule/rotation"
 	"github.com/target/goalert/schedule/rule"
 	"github.com/target/goalert/service"
@@ -75,6 +76,9 @@ type ResolverRoot interface {
 	Query() QueryResolver
 	Rotation() RotationResolver
 	Schedule() ScheduleResolver
+	ScheduleAvailabilityPoll() ScheduleAvailabilityPollResolver
+	ScheduleAvailabilityResponse() ScheduleAvailabilityResponseResolver
+	ScheduleAvailabilityShift() ScheduleAvailabilityShiftResolver
 	ScheduleRule() ScheduleRuleResolver
 	Service() ServiceResolver
 	Target() TargetResolver
@@ -462,8 +466,10 @@ type ComplexityRoot struct {
 
 	Mutation struct {
 		AddAuthSubject                     func(childComplexity int, input user.AuthSubject) int
+		ApplyScheduleAvailabilityPoll      func(childComplexity int, input ApplyScheduleAvailabilityPollInput) int
 		ClearTemporarySchedules            func(childComplexity int, input ClearTemporarySchedulesInput) int
 		CloseMatchingAlert                 func(childComplexity int, input CloseMatchingAlertInput) int
+		CloseScheduleAvailabilityPoll      func(childComplexity int, id string) int
 		CreateAlert                        func(childComplexity int, input CreateAlertInput) int
 		CreateBasicAuth                    func(childComplexity int, input CreateBasicAuthInput) int
 		CreateEscalationPolicy             func(childComplexity int, input CreateEscalationPolicyInput) int
@@ -473,6 +479,7 @@ type ComplexityRoot struct {
 		CreateIntegrationKey               func(childComplexity int, input CreateIntegrationKeyInput) int
 		CreateRotation                     func(childComplexity int, input CreateRotationInput) int
 		CreateSchedule                     func(childComplexity int, input CreateScheduleInput) int
+		CreateScheduleAvailabilityPoll     func(childComplexity int, input CreateScheduleAvailabilityPollInput) int
 		CreateService                      func(childComplexity int, input CreateServiceInput) int
 		CreateUser                         func(childComplexity int, input CreateUserInput) int
 		CreateUserCalendarSubscription     func(childComplexity int, input CreateUserCalendarSubscriptionInput) int
@@ -484,6 +491,7 @@ type ComplexityRoot struct {
 		DeleteAll                          func(childComplexity int, input []assignment.RawTarget) int
 		DeleteAuthSubject                  func(childComplexity int, input user.AuthSubject) int
 		DeleteGQLAPIKey                    func(childComplexity int, id string) int
+		DeleteScheduleAvailabilityPoll     func(childComplexity int, id string) int
 		DeleteSecondaryToken               func(childComplexity int, id string) int
 		EndAllAuthSessionsByCurrentUser    func(childComplexity int) int
 		EscalateAlerts                     func(childComplexity int, input []int) int
@@ -497,6 +505,7 @@ type ComplexityRoot struct {
 		SetConfig                          func(childComplexity int, input []ConfigValueInput) int
 		SetFavorite                        func(childComplexity int, input SetFavoriteInput) int
 		SetLabel                           func(childComplexity int, input SetLabelInput) int
+		SetScheduleAvailabilityResponse    func(childComplexity int, input SetScheduleAvailabilityResponseInput) int
 		SetScheduleOnCallNotificationRules func(childComplexity int, input SetScheduleOnCallNotificationRulesInput) int
 		SetSystemLimits                    func(childComplexity int, input []SystemLimitInput) int
 		SetTemporarySchedule               func(childComplexity int, input SetTemporaryScheduleInput) int
@@ -611,6 +620,7 @@ type ComplexityRoot struct {
 		Rotation                  func(childComplexity int, id string) int
 		Rotations                 func(childComplexity int, input *RotationSearchOptions) int
 		Schedule                  func(childComplexity int, id string) int
+		ScheduleAvailabilityPoll  func(childComplexity int, id string) int
 		Schedules                 func(childComplexity int, input *ScheduleSearchOptions) int
 		Service                   func(childComplexity int, id string) int
 		Services                  func(childComplexity int, input *ServiceSearchOptions) int
@@ -678,6 +688,7 @@ type ComplexityRoot struct {
 
 	Schedule struct {
 		AssignedTo              func(childComplexity int) int
+		AvailabilityPolls       func(childComplexity int) int
 		Description             func(childComplexity int) int
 		ID                      func(childComplexity int) int
 		IsFavorite              func(childComplexity int) int
@@ -689,6 +700,35 @@ type ComplexityRoot struct {
 		Targets                 func(childComplexity int) int
 		TemporarySchedules      func(childComplexity int) int
 		TimeZone                func(childComplexity int) int
+	}
+
+	ScheduleAvailabilityPoll struct {
+		AppliedAt  func(childComplexity int) int
+		ClosedAt   func(childComplexity int) int
+		CreatedAt  func(childComplexity int) int
+		CreatedBy  func(childComplexity int) int
+		ID         func(childComplexity int) int
+		Note       func(childComplexity int) int
+		RespondBy  func(childComplexity int) int
+		Responses  func(childComplexity int) int
+		ScheduleID func(childComplexity int) int
+		Shifts     func(childComplexity int) int
+	}
+
+	ScheduleAvailabilityResponse struct {
+		AvailableShiftIDs func(childComplexity int) int
+		Comment           func(childComplexity int) int
+		RespondedAt       func(childComplexity int) int
+		User              func(childComplexity int) int
+		UserID            func(childComplexity int) int
+	}
+
+	ScheduleAvailabilityShift struct {
+		AssignedUser   func(childComplexity int) int
+		AssignedUserID func(childComplexity int) int
+		End            func(childComplexity int) int
+		ID             func(childComplexity int) int
+		Start          func(childComplexity int) int
 	}
 
 	ScheduleConnection struct {
@@ -1013,6 +1053,11 @@ type MutationResolver interface {
 	CreateGQLAPIKey(ctx context.Context, input CreateGQLAPIKeyInput) (*CreatedGQLAPIKey, error)
 	UpdateGQLAPIKey(ctx context.Context, input UpdateGQLAPIKeyInput) (bool, error)
 	DeleteGQLAPIKey(ctx context.Context, id string) (bool, error)
+	CreateScheduleAvailabilityPoll(ctx context.Context, input CreateScheduleAvailabilityPollInput) (*availability.Poll, error)
+	SetScheduleAvailabilityResponse(ctx context.Context, input SetScheduleAvailabilityResponseInput) (bool, error)
+	CloseScheduleAvailabilityPoll(ctx context.Context, id string) (bool, error)
+	ApplyScheduleAvailabilityPoll(ctx context.Context, input ApplyScheduleAvailabilityPollInput) (bool, error)
+	DeleteScheduleAvailabilityPoll(ctx context.Context, id string) (bool, error)
 	SendSignal(ctx context.Context, input SendSignalInput) (bool, error)
 	UpdateKeyConfig(ctx context.Context, input UpdateKeyConfigInput) (bool, error)
 	PromoteSecondaryToken(ctx context.Context, id string) (bool, error)
@@ -1076,6 +1121,7 @@ type QueryResolver interface {
 	DestinationDisplayInfo(ctx context.Context, input gadb.DestV1) (*nfydest.DisplayInfo, error)
 	Expr(ctx context.Context) (*Expr, error)
 	GqlAPIKeys(ctx context.Context) ([]GQLAPIKey, error)
+	ScheduleAvailabilityPoll(ctx context.Context, id string) (*availability.Poll, error)
 	ActionInputValidate(ctx context.Context, input gadb.UIKActionV1) (bool, error)
 }
 type RotationResolver interface {
@@ -1099,6 +1145,17 @@ type ScheduleResolver interface {
 	TemporarySchedules(ctx context.Context, obj *schedule.Schedule) ([]schedule.TemporarySchedule, error)
 	OnCallNotificationRules(ctx context.Context, obj *schedule.Schedule) ([]schedule.OnCallNotificationRule, error)
 	Labels(ctx context.Context, obj *schedule.Schedule) ([]label.Label, error)
+	AvailabilityPolls(ctx context.Context, obj *schedule.Schedule) ([]availability.Poll, error)
+}
+type ScheduleAvailabilityPollResolver interface {
+	CreatedBy(ctx context.Context, obj *availability.Poll) (*user.User, error)
+}
+type ScheduleAvailabilityResponseResolver interface {
+	User(ctx context.Context, obj *availability.Response) (*user.User, error)
+}
+type ScheduleAvailabilityShiftResolver interface {
+	AssignedUserID(ctx context.Context, obj *availability.Shift) (*string, error)
+	AssignedUser(ctx context.Context, obj *availability.Shift) (*user.User, error)
 }
 type ScheduleRuleResolver interface {
 	Target(ctx context.Context, obj *rule.Rule) (*assignment.RawTarget, error)
@@ -2572,6 +2629,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.AddAuthSubject(childComplexity, args["input"].(user.AuthSubject)), true
+	case "Mutation.applyScheduleAvailabilityPoll":
+		if e.ComplexityRoot.Mutation.ApplyScheduleAvailabilityPoll == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_applyScheduleAvailabilityPoll_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.ApplyScheduleAvailabilityPoll(childComplexity, args["input"].(ApplyScheduleAvailabilityPollInput)), true
 	case "Mutation.clearTemporarySchedules":
 		if e.ComplexityRoot.Mutation.ClearTemporarySchedules == nil {
 			break
@@ -2594,6 +2662,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CloseMatchingAlert(childComplexity, args["input"].(CloseMatchingAlertInput)), true
+	case "Mutation.closeScheduleAvailabilityPoll":
+		if e.ComplexityRoot.Mutation.CloseScheduleAvailabilityPoll == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_closeScheduleAvailabilityPoll_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.CloseScheduleAvailabilityPoll(childComplexity, args["id"].(string)), true
 	case "Mutation.createAlert":
 		if e.ComplexityRoot.Mutation.CreateAlert == nil {
 			break
@@ -2693,6 +2772,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateSchedule(childComplexity, args["input"].(CreateScheduleInput)), true
+	case "Mutation.createScheduleAvailabilityPoll":
+		if e.ComplexityRoot.Mutation.CreateScheduleAvailabilityPoll == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_createScheduleAvailabilityPoll_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.CreateScheduleAvailabilityPoll(childComplexity, args["input"].(CreateScheduleAvailabilityPollInput)), true
 	case "Mutation.createService":
 		if e.ComplexityRoot.Mutation.CreateService == nil {
 			break
@@ -2814,6 +2904,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.DeleteGQLAPIKey(childComplexity, args["id"].(string)), true
+	case "Mutation.deleteScheduleAvailabilityPoll":
+		if e.ComplexityRoot.Mutation.DeleteScheduleAvailabilityPoll == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_deleteScheduleAvailabilityPoll_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.DeleteScheduleAvailabilityPoll(childComplexity, args["id"].(string)), true
 	case "Mutation.deleteSecondaryToken":
 		if e.ComplexityRoot.Mutation.DeleteSecondaryToken == nil {
 			break
@@ -2947,6 +3048,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.SetLabel(childComplexity, args["input"].(SetLabelInput)), true
+	case "Mutation.setScheduleAvailabilityResponse":
+		if e.ComplexityRoot.Mutation.SetScheduleAvailabilityResponse == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_setScheduleAvailabilityResponse_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.SetScheduleAvailabilityResponse(childComplexity, args["input"].(SetScheduleAvailabilityResponseInput)), true
 	case "Mutation.setScheduleOnCallNotificationRules":
 		if e.ComplexityRoot.Mutation.SetScheduleOnCallNotificationRules == nil {
 			break
@@ -3729,6 +3841,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Schedule(childComplexity, args["id"].(string)), true
+	case "Query.scheduleAvailabilityPoll":
+		if e.ComplexityRoot.Query.ScheduleAvailabilityPoll == nil {
+			break
+		}
+
+		args, err := ec.field_Query_scheduleAvailabilityPoll_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Query.ScheduleAvailabilityPoll(childComplexity, args["id"].(string)), true
 	case "Query.schedules":
 		if e.ComplexityRoot.Query.Schedules == nil {
 			break
@@ -4104,6 +4227,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Schedule.AssignedTo(childComplexity), true
+	case "Schedule.availabilityPolls":
+		if e.ComplexityRoot.Schedule.AvailabilityPolls == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Schedule.AvailabilityPolls(childComplexity), true
 	case "Schedule.description":
 		if e.ComplexityRoot.Schedule.Description == nil {
 			break
@@ -4180,6 +4309,129 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Schedule.TimeZone(childComplexity), true
+
+	case "ScheduleAvailabilityPoll.appliedAt":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.AppliedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.AppliedAt(childComplexity), true
+	case "ScheduleAvailabilityPoll.closedAt":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.ClosedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.ClosedAt(childComplexity), true
+	case "ScheduleAvailabilityPoll.createdAt":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.CreatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.CreatedAt(childComplexity), true
+	case "ScheduleAvailabilityPoll.createdBy":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.CreatedBy == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.CreatedBy(childComplexity), true
+	case "ScheduleAvailabilityPoll.id":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.ID(childComplexity), true
+	case "ScheduleAvailabilityPoll.note":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.Note == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.Note(childComplexity), true
+	case "ScheduleAvailabilityPoll.respondBy":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.RespondBy == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.RespondBy(childComplexity), true
+	case "ScheduleAvailabilityPoll.responses":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.Responses == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.Responses(childComplexity), true
+	case "ScheduleAvailabilityPoll.scheduleID":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.ScheduleID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.ScheduleID(childComplexity), true
+	case "ScheduleAvailabilityPoll.shifts":
+		if e.ComplexityRoot.ScheduleAvailabilityPoll.Shifts == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityPoll.Shifts(childComplexity), true
+
+	case "ScheduleAvailabilityResponse.availableShiftIDs":
+		if e.ComplexityRoot.ScheduleAvailabilityResponse.AvailableShiftIDs == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityResponse.AvailableShiftIDs(childComplexity), true
+	case "ScheduleAvailabilityResponse.comment":
+		if e.ComplexityRoot.ScheduleAvailabilityResponse.Comment == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityResponse.Comment(childComplexity), true
+	case "ScheduleAvailabilityResponse.respondedAt":
+		if e.ComplexityRoot.ScheduleAvailabilityResponse.RespondedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityResponse.RespondedAt(childComplexity), true
+	case "ScheduleAvailabilityResponse.user":
+		if e.ComplexityRoot.ScheduleAvailabilityResponse.User == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityResponse.User(childComplexity), true
+	case "ScheduleAvailabilityResponse.userID":
+		if e.ComplexityRoot.ScheduleAvailabilityResponse.UserID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityResponse.UserID(childComplexity), true
+
+	case "ScheduleAvailabilityShift.assignedUser":
+		if e.ComplexityRoot.ScheduleAvailabilityShift.AssignedUser == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityShift.AssignedUser(childComplexity), true
+	case "ScheduleAvailabilityShift.assignedUserID":
+		if e.ComplexityRoot.ScheduleAvailabilityShift.AssignedUserID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityShift.AssignedUserID(childComplexity), true
+	case "ScheduleAvailabilityShift.end":
+		if e.ComplexityRoot.ScheduleAvailabilityShift.End == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityShift.End(childComplexity), true
+	case "ScheduleAvailabilityShift.id":
+		if e.ComplexityRoot.ScheduleAvailabilityShift.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityShift.ID(childComplexity), true
+	case "ScheduleAvailabilityShift.start":
+		if e.ComplexityRoot.ScheduleAvailabilityShift.Start == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ScheduleAvailabilityShift.Start(childComplexity), true
 
 	case "ScheduleConnection.nodes":
 		if e.ComplexityRoot.ScheduleConnection.Nodes == nil {
@@ -4938,6 +5190,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputAlertMetricsOptions,
 		ec.unmarshalInputAlertRecentEventsOptions,
 		ec.unmarshalInputAlertSearchOptions,
+		ec.unmarshalInputApplyScheduleAvailabilityPollInput,
 		ec.unmarshalInputAuthSubjectInput,
 		ec.unmarshalInputCalcRotationHandoffTimesInput,
 		ec.unmarshalInputClauseInput,
@@ -4954,6 +5207,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputCreateHeartbeatMonitorInput,
 		ec.unmarshalInputCreateIntegrationKeyInput,
 		ec.unmarshalInputCreateRotationInput,
+		ec.unmarshalInputCreateScheduleAvailabilityPollInput,
 		ec.unmarshalInputCreateScheduleInput,
 		ec.unmarshalInputCreateServiceInput,
 		ec.unmarshalInputCreateUserCalendarSubscriptionInput,
@@ -4980,6 +5234,8 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputMessageLogSearchOptions,
 		ec.unmarshalInputOnCallNotificationRuleInput,
 		ec.unmarshalInputRotationSearchOptions,
+		ec.unmarshalInputScheduleAvailabilityAssignmentInput,
+		ec.unmarshalInputScheduleAvailabilityShiftInput,
 		ec.unmarshalInputScheduleRuleInput,
 		ec.unmarshalInputScheduleSearchOptions,
 		ec.unmarshalInputScheduleTargetInput,
@@ -4990,6 +5246,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputSetAlertNoiseReasonInput,
 		ec.unmarshalInputSetFavoriteInput,
 		ec.unmarshalInputSetLabelInput,
+		ec.unmarshalInputSetScheduleAvailabilityResponseInput,
 		ec.unmarshalInputSetScheduleOnCallNotificationRulesInput,
 		ec.unmarshalInputSetScheduleShiftInput,
 		ec.unmarshalInputSetTemporaryScheduleInput,
@@ -5091,7 +5348,7 @@ func newExecutionContext(
 	}
 }
 
-//go:embed "schema.graphql" "graph/_Mutation.graphqls" "graph/_Query.graphqls" "graph/_directives.graphqls" "graph/alerts.graphqls" "graph/destinations.graphqls" "graph/errorcodes.graphqls" "graph/escalationpolicy.graphqls" "graph/expr.graphqls" "graph/gqlapikeys.graphqls" "graph/service.graphqls" "graph/signals.graphqls" "graph/univkeys.graphqls"
+//go:embed "schema.graphql" "graph/_Mutation.graphqls" "graph/_Query.graphqls" "graph/_directives.graphqls" "graph/alerts.graphqls" "graph/destinations.graphqls" "graph/errorcodes.graphqls" "graph/escalationpolicy.graphqls" "graph/expr.graphqls" "graph/gqlapikeys.graphqls" "graph/schedavailability.graphqls" "graph/service.graphqls" "graph/signals.graphqls" "graph/univkeys.graphqls"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -5113,6 +5370,7 @@ var sources = []*ast.Source{
 	{Name: "graph/escalationpolicy.graphqls", Input: sourceData("graph/escalationpolicy.graphqls"), BuiltIn: false},
 	{Name: "graph/expr.graphqls", Input: sourceData("graph/expr.graphqls"), BuiltIn: false},
 	{Name: "graph/gqlapikeys.graphqls", Input: sourceData("graph/gqlapikeys.graphqls"), BuiltIn: false},
+	{Name: "graph/schedavailability.graphqls", Input: sourceData("graph/schedavailability.graphqls"), BuiltIn: false},
 	{Name: "graph/service.graphqls", Input: sourceData("graph/service.graphqls"), BuiltIn: false},
 	{Name: "graph/signals.graphqls", Input: sourceData("graph/signals.graphqls"), BuiltIn: false},
 	{Name: "graph/univkeys.graphqls", Input: sourceData("graph/univkeys.graphqls"), BuiltIn: false},
@@ -6063,8 +6321,68 @@ func (ec *executionContext) childFields_Schedule(ctx context.Context, field grap
 		return ec.fieldContext_Schedule_onCallNotificationRules(ctx, field)
 	case "labels":
 		return ec.fieldContext_Schedule_labels(ctx, field)
+	case "availabilityPolls":
+		return ec.fieldContext_Schedule_availabilityPolls(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Schedule", field.Name)
+}
+
+func (ec *executionContext) childFields_ScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_ScheduleAvailabilityPoll_id(ctx, field)
+	case "scheduleID":
+		return ec.fieldContext_ScheduleAvailabilityPoll_scheduleID(ctx, field)
+	case "note":
+		return ec.fieldContext_ScheduleAvailabilityPoll_note(ctx, field)
+	case "respondBy":
+		return ec.fieldContext_ScheduleAvailabilityPoll_respondBy(ctx, field)
+	case "createdAt":
+		return ec.fieldContext_ScheduleAvailabilityPoll_createdAt(ctx, field)
+	case "createdBy":
+		return ec.fieldContext_ScheduleAvailabilityPoll_createdBy(ctx, field)
+	case "closedAt":
+		return ec.fieldContext_ScheduleAvailabilityPoll_closedAt(ctx, field)
+	case "appliedAt":
+		return ec.fieldContext_ScheduleAvailabilityPoll_appliedAt(ctx, field)
+	case "shifts":
+		return ec.fieldContext_ScheduleAvailabilityPoll_shifts(ctx, field)
+	case "responses":
+		return ec.fieldContext_ScheduleAvailabilityPoll_responses(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ScheduleAvailabilityPoll", field.Name)
+}
+
+func (ec *executionContext) childFields_ScheduleAvailabilityResponse(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "userID":
+		return ec.fieldContext_ScheduleAvailabilityResponse_userID(ctx, field)
+	case "user":
+		return ec.fieldContext_ScheduleAvailabilityResponse_user(ctx, field)
+	case "respondedAt":
+		return ec.fieldContext_ScheduleAvailabilityResponse_respondedAt(ctx, field)
+	case "comment":
+		return ec.fieldContext_ScheduleAvailabilityResponse_comment(ctx, field)
+	case "availableShiftIDs":
+		return ec.fieldContext_ScheduleAvailabilityResponse_availableShiftIDs(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ScheduleAvailabilityResponse", field.Name)
+}
+
+func (ec *executionContext) childFields_ScheduleAvailabilityShift(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_ScheduleAvailabilityShift_id(ctx, field)
+	case "start":
+		return ec.fieldContext_ScheduleAvailabilityShift_start(ctx, field)
+	case "end":
+		return ec.fieldContext_ScheduleAvailabilityShift_end(ctx, field)
+	case "assignedUserID":
+		return ec.fieldContext_ScheduleAvailabilityShift_assignedUserID(ctx, field)
+	case "assignedUser":
+		return ec.fieldContext_ScheduleAvailabilityShift_assignedUser(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ScheduleAvailabilityShift", field.Name)
 }
 
 func (ec *executionContext) childFields_ScheduleConnection(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6687,6 +7005,20 @@ func (ec *executionContext) field_Mutation_addAuthSubject_args(ctx context.Conte
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_applyScheduleAvailabilityPoll_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (ApplyScheduleAvailabilityPollInput, error) {
+			return ec.unmarshalNApplyScheduleAvailabilityPollInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐApplyScheduleAvailabilityPollInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_clearTemporarySchedules_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -6712,6 +7044,20 @@ func (ec *executionContext) field_Mutation_closeMatchingAlert_args(ctx context.C
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_closeScheduleAvailabilityPoll_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -6819,6 +7165,20 @@ func (ec *executionContext) field_Mutation_createRotation_args(ctx context.Conte
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (CreateRotationInput, error) {
 			return ec.unmarshalNCreateRotationInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐCreateRotationInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_createScheduleAvailabilityPoll_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (CreateScheduleAvailabilityPollInput, error) {
+			return ec.unmarshalNCreateScheduleAvailabilityPollInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐCreateScheduleAvailabilityPollInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -6995,6 +7355,20 @@ func (ec *executionContext) field_Mutation_deleteGQLAPIKey_args(ctx context.Cont
 	return args, nil
 }
 
+func (ec *executionContext) field_Mutation_deleteScheduleAvailabilityPoll_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_Mutation_deleteSecondaryToken_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -7141,6 +7515,20 @@ func (ec *executionContext) field_Mutation_setLabel_args(ctx context.Context, ra
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (SetLabelInput, error) {
 			return ec.unmarshalNSetLabelInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐSetLabelInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_setScheduleAvailabilityResponse_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (SetScheduleAvailabilityResponseInput, error) {
+			return ec.unmarshalNSetScheduleAvailabilityResponseInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐSetScheduleAvailabilityResponseInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -7862,6 +8250,20 @@ func (ec *executionContext) field_Query_rotations_args(ctx context.Context, rawA
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_scheduleAvailabilityPoll_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNID2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -16051,6 +16453,316 @@ func (ec *executionContext) fieldContext_Mutation_deleteGQLAPIKey(ctx context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_createScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_createScheduleAvailabilityPoll(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().CreateScheduleAvailabilityPoll(ctx, fc.Args["input"].(CreateScheduleAvailabilityPollInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal *availability.Poll
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal *availability.Poll
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, nil, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *availability.Poll) graphql.Marshaler {
+			return ec.marshalNScheduleAvailabilityPoll2ᚖgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPoll(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_createScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ScheduleAvailabilityPoll(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_createScheduleAvailabilityPoll_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_setScheduleAvailabilityResponse(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_setScheduleAvailabilityResponse(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().SetScheduleAvailabilityResponse(ctx, fc.Args["input"].(SetScheduleAvailabilityResponseInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal bool
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, nil, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_setScheduleAvailabilityResponse(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_setScheduleAvailabilityResponse_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_closeScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_closeScheduleAvailabilityPoll(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().CloseScheduleAvailabilityPoll(ctx, fc.Args["id"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal bool
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, nil, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_closeScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_closeScheduleAvailabilityPoll_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_applyScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_applyScheduleAvailabilityPoll(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().ApplyScheduleAvailabilityPoll(ctx, fc.Args["input"].(ApplyScheduleAvailabilityPollInput))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal bool
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, nil, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_applyScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_applyScheduleAvailabilityPoll_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Mutation_deleteScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deleteScheduleAvailabilityPoll(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().DeleteScheduleAvailabilityPoll(ctx, fc.Args["id"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal bool
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, nil, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deleteScheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_deleteScheduleAvailabilityPoll_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_sendSignal(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -19152,6 +19864,68 @@ func (ec *executionContext) fieldContext_Query_gqlAPIKeys(_ context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_scheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_scheduleAvailabilityPoll(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Query().ScheduleAvailabilityPoll(ctx, fc.Args["id"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal *availability.Poll
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal *availability.Poll
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, nil, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *availability.Poll) graphql.Marshaler {
+			return ec.marshalOScheduleAvailabilityPoll2ᚖgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPoll(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Query_scheduleAvailabilityPoll(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ScheduleAvailabilityPoll(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_scheduleAvailabilityPoll_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_actionInputValidate(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -20459,6 +21233,561 @@ func (ec *executionContext) fieldContext_Schedule_labels(_ context.Context, fiel
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Label(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Schedule_availabilityPolls(ctx context.Context, field graphql.CollectedField, obj *schedule.Schedule) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Schedule_availabilityPolls(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Schedule().AvailabilityPolls(ctx, obj)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				flagName, err := ec.unmarshalNString2string(ctx, "sched-availability")
+				if err != nil {
+					var zeroVal []availability.Poll
+					return zeroVal, err
+				}
+				if ec.Directives.Experimental == nil {
+					var zeroVal []availability.Poll
+					return zeroVal, errors.New("directive experimental is not implemented")
+				}
+				return ec.Directives.Experimental(ctx, obj, directive0, flagName)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []availability.Poll) graphql.Marshaler {
+			return ec.marshalNScheduleAvailabilityPoll2ᚕgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPollᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Schedule_availabilityPolls(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Schedule",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ScheduleAvailabilityPoll(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_id(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v uuid.UUID) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_scheduleID(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_scheduleID(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ScheduleID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v uuid.UUID) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_scheduleID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_note(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_note(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Note, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_note(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_respondBy(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_respondBy(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RespondBy, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalOISOTimestamp2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_respondBy(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_createdAt(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_createdAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CreatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNISOTimestamp2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_createdAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_createdBy(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_createdBy(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.ScheduleAvailabilityPoll().CreatedBy(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *user.User) graphql.Marshaler {
+			return ec.marshalOUser2ᚖgithubᚗcomᚋtargetᚋgoalertᚋuserᚐUser(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_createdBy(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScheduleAvailabilityPoll",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_User(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_closedAt(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_closedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ClosedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalOISOTimestamp2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_closedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_appliedAt(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_appliedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AppliedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalOISOTimestamp2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_appliedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityPoll", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_shifts(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_shifts(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Shifts, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []availability.Shift) graphql.Marshaler {
+			return ec.marshalNScheduleAvailabilityShift2ᚕgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐShiftᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_shifts(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScheduleAvailabilityPoll",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ScheduleAvailabilityShift(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll_responses(ctx context.Context, field graphql.CollectedField, obj *availability.Poll) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityPoll_responses(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Responses, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []availability.Response) graphql.Marshaler {
+			return ec.marshalNScheduleAvailabilityResponse2ᚕgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐResponseᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityPoll_responses(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScheduleAvailabilityPoll",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ScheduleAvailabilityResponse(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScheduleAvailabilityResponse_userID(ctx context.Context, field graphql.CollectedField, obj *availability.Response) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityResponse_userID(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.UserID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v uuid.UUID) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityResponse_userID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityResponse", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityResponse_user(ctx context.Context, field graphql.CollectedField, obj *availability.Response) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityResponse_user(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.ScheduleAvailabilityResponse().User(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *user.User) graphql.Marshaler {
+			return ec.marshalOUser2ᚖgithubᚗcomᚋtargetᚋgoalertᚋuserᚐUser(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityResponse_user(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScheduleAvailabilityResponse",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_User(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ScheduleAvailabilityResponse_respondedAt(ctx context.Context, field graphql.CollectedField, obj *availability.Response) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityResponse_respondedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RespondedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *time.Time) graphql.Marshaler {
+			return ec.marshalOISOTimestamp2ᚖtimeᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityResponse_respondedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityResponse", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityResponse_comment(ctx context.Context, field graphql.CollectedField, obj *availability.Response) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityResponse_comment(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Comment, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityResponse_comment(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityResponse", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityResponse_availableShiftIDs(ctx context.Context, field graphql.CollectedField, obj *availability.Response) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityResponse_availableShiftIDs(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.AvailableShiftIDs, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []uuid.UUID) graphql.Marshaler {
+			return ec.marshalNID2ᚕgithubᚗcomᚋgoogleᚋuuidᚐUUIDᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityResponse_availableShiftIDs(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityResponse", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityShift_id(ctx context.Context, field graphql.CollectedField, obj *availability.Shift) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityShift_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v uuid.UUID) graphql.Marshaler {
+			return ec.marshalNID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityShift_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityShift", field, false, false, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityShift_start(ctx context.Context, field graphql.CollectedField, obj *availability.Shift) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityShift_start(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Start, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNISOTimestamp2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityShift_start(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityShift", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityShift_end(ctx context.Context, field graphql.CollectedField, obj *availability.Shift) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityShift_end(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.End, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v time.Time) graphql.Marshaler {
+			return ec.marshalNISOTimestamp2timeᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityShift_end(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityShift", field, false, false, errors.New("field of type ISOTimestamp does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityShift_assignedUserID(ctx context.Context, field graphql.CollectedField, obj *availability.Shift) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityShift_assignedUserID(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.ScheduleAvailabilityShift().AssignedUserID(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOID2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityShift_assignedUserID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ScheduleAvailabilityShift", field, true, true, errors.New("field of type ID does not have child fields"))
+}
+
+func (ec *executionContext) _ScheduleAvailabilityShift_assignedUser(ctx context.Context, field graphql.CollectedField, obj *availability.Shift) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ScheduleAvailabilityShift_assignedUser(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.ScheduleAvailabilityShift().AssignedUser(ctx, obj)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *user.User) graphql.Marshaler {
+			return ec.marshalOUser2ᚖgithubᚗcomᚋtargetᚋgoalertᚋuserᚐUser(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ScheduleAvailabilityShift_assignedUser(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ScheduleAvailabilityShift",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_User(ctx, field)
 		},
 	}
 	return fc, nil
@@ -24949,6 +26278,43 @@ func (ec *executionContext) unmarshalInputAlertSearchOptions(ctx context.Context
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputApplyScheduleAvailabilityPollInput(ctx context.Context, obj any) (ApplyScheduleAvailabilityPollInput, error) {
+	var it ApplyScheduleAvailabilityPollInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"pollID", "assignments"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "pollID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("pollID"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PollID = data
+		case "assignments":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("assignments"))
+			data, err := ec.unmarshalNScheduleAvailabilityAssignmentInput2ᚕgithubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityAssignmentInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Assignments = data
+		}
+	}
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputAuthSubjectInput(ctx context.Context, obj any) (user.AuthSubject, error) {
 	var it user.AuthSubject
 	if obj == nil {
@@ -25808,6 +27174,64 @@ func (ec *executionContext) unmarshalInputCreateRotationInput(ctx context.Contex
 				return it, err
 			}
 			it.Labels = data
+		}
+	}
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputCreateScheduleAvailabilityPollInput(ctx context.Context, obj any) (CreateScheduleAvailabilityPollInput, error) {
+	var it CreateScheduleAvailabilityPollInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"scheduleID", "shifts", "userIDs", "respondBy", "note"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "scheduleID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("scheduleID"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ScheduleID = data
+		case "shifts":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("shifts"))
+			data, err := ec.unmarshalNScheduleAvailabilityShiftInput2ᚕgithubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityShiftInputᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Shifts = data
+		case "userIDs":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userIDs"))
+			data, err := ec.unmarshalOID2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserIDs = data
+		case "respondBy":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("respondBy"))
+			data, err := ec.unmarshalOISOTimestamp2ᚖtimeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.RespondBy = data
+		case "note":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("note"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Note = data
 		}
 	}
 	return it, nil
@@ -27317,6 +28741,80 @@ func (ec *executionContext) unmarshalInputRotationSearchOptions(ctx context.Cont
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputScheduleAvailabilityAssignmentInput(ctx context.Context, obj any) (ScheduleAvailabilityAssignmentInput, error) {
+	var it ScheduleAvailabilityAssignmentInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"shiftID", "userID"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "shiftID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("shiftID"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.ShiftID = data
+		case "userID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userID"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserID = data
+		}
+	}
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputScheduleAvailabilityShiftInput(ctx context.Context, obj any) (ScheduleAvailabilityShiftInput, error) {
+	var it ScheduleAvailabilityShiftInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"start", "end"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "start":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("start"))
+			data, err := ec.unmarshalNISOTimestamp2timeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Start = data
+		case "end":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("end"))
+			data, err := ec.unmarshalNISOTimestamp2timeᚐTime(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.End = data
+		}
+	}
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputScheduleRuleInput(ctx context.Context, obj any) (ScheduleRuleInput, error) {
 	var it ScheduleRuleInput
 	if obj == nil {
@@ -27826,6 +29324,57 @@ func (ec *executionContext) unmarshalInputSetLabelInput(ctx context.Context, obj
 				return it, err
 			}
 			it.Value = data
+		}
+	}
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputSetScheduleAvailabilityResponseInput(ctx context.Context, obj any) (SetScheduleAvailabilityResponseInput, error) {
+	var it SetScheduleAvailabilityResponseInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"pollID", "userID", "availableShiftIDs", "comment"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "pollID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("pollID"))
+			data, err := ec.unmarshalNID2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.PollID = data
+		case "userID":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userID"))
+			data, err := ec.unmarshalOID2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserID = data
+		case "availableShiftIDs":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("availableShiftIDs"))
+			data, err := ec.unmarshalNID2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.AvailableShiftIDs = data
+		case "comment":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("comment"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Comment = data
 		}
 	}
 	return it, nil
@@ -33730,6 +35279,41 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "createScheduleAvailabilityPoll":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_createScheduleAvailabilityPoll(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setScheduleAvailabilityResponse":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_setScheduleAvailabilityResponse(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "closeScheduleAvailabilityPoll":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_closeScheduleAvailabilityPoll(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "applyScheduleAvailabilityPoll":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_applyScheduleAvailabilityPoll(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "deleteScheduleAvailabilityPoll":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteScheduleAvailabilityPoll(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "sendSignal":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_sendSignal(ctx, field)
@@ -35405,6 +36989,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "scheduleAvailabilityPoll":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_scheduleAvailabilityPoll(ctx, field)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "actionInputValidate":
 			field := field
 
@@ -36336,6 +37942,368 @@ func (ec *executionContext) _Schedule(ctx context.Context, sel ast.SelectionSet,
 				}()
 				res = ec._Schedule_labels(ctx, field, obj)
 				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "availabilityPolls":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Schedule_availabilityPolls(ctx, field, obj)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var scheduleAvailabilityPollImplementors = []string{"ScheduleAvailabilityPoll"}
+
+func (ec *executionContext) _ScheduleAvailabilityPoll(ctx context.Context, sel ast.SelectionSet, obj *availability.Poll) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, scheduleAvailabilityPollImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ScheduleAvailabilityPoll")
+		case "id":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "scheduleID":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_scheduleID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "note":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_note(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "respondBy":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_respondBy(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "createdAt":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_createdAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "createdBy":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ScheduleAvailabilityPoll_createdBy(ctx, field, obj)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "closedAt":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_closedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "appliedAt":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_appliedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "shifts":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_shifts(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "responses":
+			out.Values[i] = ec._ScheduleAvailabilityPoll_responses(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var scheduleAvailabilityResponseImplementors = []string{"ScheduleAvailabilityResponse"}
+
+func (ec *executionContext) _ScheduleAvailabilityResponse(ctx context.Context, sel ast.SelectionSet, obj *availability.Response) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, scheduleAvailabilityResponseImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ScheduleAvailabilityResponse")
+		case "userID":
+			out.Values[i] = ec._ScheduleAvailabilityResponse_userID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "user":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ScheduleAvailabilityResponse_user(ctx, field, obj)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "respondedAt":
+			out.Values[i] = ec._ScheduleAvailabilityResponse_respondedAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "comment":
+			out.Values[i] = ec._ScheduleAvailabilityResponse_comment(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "availableShiftIDs":
+			out.Values[i] = ec._ScheduleAvailabilityResponse_availableShiftIDs(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var scheduleAvailabilityShiftImplementors = []string{"ScheduleAvailabilityShift"}
+
+func (ec *executionContext) _ScheduleAvailabilityShift(ctx context.Context, sel ast.SelectionSet, obj *availability.Shift) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, scheduleAvailabilityShiftImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ScheduleAvailabilityShift")
+		case "id":
+			out.Values[i] = ec._ScheduleAvailabilityShift_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "start":
+			out.Values[i] = ec._ScheduleAvailabilityShift_start(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "end":
+			out.Values[i] = ec._ScheduleAvailabilityShift_end(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				atomic.AddUint32(&out.Invalids, 1)
+			}
+		case "assignedUserID":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ScheduleAvailabilityShift_assignedUserID(ctx, field, obj)
+				if res == graphql.RequiredNull {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "assignedUser":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._ScheduleAvailabilityShift_assignedUser(ctx, field, obj)
+				if res == graphql.RequiredNull {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
 				return res
@@ -39609,6 +41577,11 @@ func (ec *executionContext) marshalNAlertsByStatus2ᚖgithubᚗcomᚋtargetᚋgo
 	return ec._AlertsByStatus(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNApplyScheduleAvailabilityPollInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐApplyScheduleAvailabilityPollInput(ctx context.Context, v any) (ApplyScheduleAvailabilityPollInput, error) {
+	res, err := ec.unmarshalInputApplyScheduleAvailabilityPollInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) marshalNAuthSubject2githubᚗcomᚋtargetᚋgoalertᚋuserᚐAuthSubject(ctx context.Context, sel ast.SelectionSet, v user.AuthSubject) graphql.Marshaler {
 	return ec._AuthSubject(ctx, sel, &v)
 }
@@ -39840,6 +41813,11 @@ func (ec *executionContext) unmarshalNCreateIntegrationKeyInput2githubᚗcomᚋt
 
 func (ec *executionContext) unmarshalNCreateRotationInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐCreateRotationInput(ctx context.Context, v any) (CreateRotationInput, error) {
 	res, err := ec.unmarshalInputCreateRotationInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNCreateScheduleAvailabilityPollInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐCreateScheduleAvailabilityPollInput(ctx context.Context, v any) (CreateScheduleAvailabilityPollInput, error) {
+	res, err := ec.unmarshalInputCreateScheduleAvailabilityPollInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
@@ -40454,6 +42432,36 @@ func (ec *executionContext) marshalNID2string(ctx context.Context, sel ast.Selec
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNID2ᚕgithubᚗcomᚋgoogleᚋuuidᚐUUIDᚄ(ctx context.Context, v any) ([]uuid.UUID, error) {
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]uuid.UUID, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNID2ᚕgithubᚗcomᚋgoogleᚋuuidᚐUUIDᚄ(ctx context.Context, sel ast.SelectionSet, v []uuid.UUID) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) unmarshalNID2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
@@ -41071,6 +43079,116 @@ func (ec *executionContext) marshalNSchedule2ᚕgithubᚗcomᚋtargetᚋgoalert�
 	return ret
 }
 
+func (ec *executionContext) unmarshalNScheduleAvailabilityAssignmentInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityAssignmentInput(ctx context.Context, v any) (ScheduleAvailabilityAssignmentInput, error) {
+	res, err := ec.unmarshalInputScheduleAvailabilityAssignmentInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNScheduleAvailabilityAssignmentInput2ᚕgithubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityAssignmentInputᚄ(ctx context.Context, v any) ([]ScheduleAvailabilityAssignmentInput, error) {
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]ScheduleAvailabilityAssignmentInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNScheduleAvailabilityAssignmentInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityAssignmentInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityPoll2githubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPoll(ctx context.Context, sel ast.SelectionSet, v availability.Poll) graphql.Marshaler {
+	return ec._ScheduleAvailabilityPoll(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityPoll2ᚕgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPollᚄ(ctx context.Context, sel ast.SelectionSet, v []availability.Poll) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNScheduleAvailabilityPoll2githubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPoll(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityPoll2ᚖgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPoll(ctx context.Context, sel ast.SelectionSet, v *availability.Poll) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ScheduleAvailabilityPoll(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityResponse2githubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐResponse(ctx context.Context, sel ast.SelectionSet, v availability.Response) graphql.Marshaler {
+	return ec._ScheduleAvailabilityResponse(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityResponse2ᚕgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐResponseᚄ(ctx context.Context, sel ast.SelectionSet, v []availability.Response) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNScheduleAvailabilityResponse2githubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐResponse(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityShift2githubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐShift(ctx context.Context, sel ast.SelectionSet, v availability.Shift) graphql.Marshaler {
+	return ec._ScheduleAvailabilityShift(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNScheduleAvailabilityShift2ᚕgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐShiftᚄ(ctx context.Context, sel ast.SelectionSet, v []availability.Shift) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNScheduleAvailabilityShift2githubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐShift(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) unmarshalNScheduleAvailabilityShiftInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityShiftInput(ctx context.Context, v any) (ScheduleAvailabilityShiftInput, error) {
+	res, err := ec.unmarshalInputScheduleAvailabilityShiftInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNScheduleAvailabilityShiftInput2ᚕgithubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityShiftInputᚄ(ctx context.Context, v any) ([]ScheduleAvailabilityShiftInput, error) {
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]ScheduleAvailabilityShiftInput, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNScheduleAvailabilityShiftInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleAvailabilityShiftInput(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
 func (ec *executionContext) marshalNScheduleConnection2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleConnection(ctx context.Context, sel ast.SelectionSet, v ScheduleConnection) graphql.Marshaler {
 	return ec._ScheduleConnection(ctx, sel, &v)
 }
@@ -41226,6 +43344,11 @@ func (ec *executionContext) unmarshalNSetFavoriteInput2githubᚗcomᚋtargetᚋg
 
 func (ec *executionContext) unmarshalNSetLabelInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐSetLabelInput(ctx context.Context, v any) (SetLabelInput, error) {
 	res, err := ec.unmarshalInputSetLabelInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) unmarshalNSetScheduleAvailabilityResponseInput2githubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐSetScheduleAvailabilityResponseInput(ctx context.Context, v any) (SetScheduleAvailabilityResponseInput, error) {
+	res, err := ec.unmarshalInputSetScheduleAvailabilityResponseInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
@@ -42858,6 +44981,13 @@ func (ec *executionContext) marshalOSchedule2ᚖgithubᚗcomᚋtargetᚋgoalert�
 		return graphql.Null
 	}
 	return ec._Schedule(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOScheduleAvailabilityPoll2ᚖgithubᚗcomᚋtargetᚋgoalertᚋscheduleᚋavailabilityᚐPoll(ctx context.Context, sel ast.SelectionSet, v *availability.Poll) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ScheduleAvailabilityPoll(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOScheduleSearchOptions2ᚖgithubᚗcomᚋtargetᚋgoalertᚋgraphql2ᚐScheduleSearchOptions(ctx context.Context, v any) (*ScheduleSearchOptions, error) {
