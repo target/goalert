@@ -4793,6 +4793,464 @@ func (q *Queries) SWOConnUnlockAll(ctx context.Context) error {
 	return err
 }
 
+const schedAvailExistingUserIDs = `-- name: SchedAvailExistingUserIDs :many
+SELECT
+    id
+FROM
+    users
+WHERE
+    id = ANY ($1::uuid[])
+`
+
+// Returns the subset of the provided user IDs that exist.
+func (q *Queries) SchedAvailExistingUserIDs(ctx context.Context, userIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, schedAvailExistingUserIDs, pq.Array(userIds))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schedAvailPollClose = `-- name: SchedAvailPollClose :exec
+UPDATE
+    schedule_availability_polls
+SET
+    closed_at = now()
+WHERE
+    id = $1
+    AND closed_at IS NULL
+`
+
+// Closes an availability poll, no further answers are accepted.
+func (q *Queries) SchedAvailPollClose(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, schedAvailPollClose, id)
+	return err
+}
+
+const schedAvailPollCountBySchedule = `-- name: SchedAvailPollCountBySchedule :one
+SELECT
+    count(*)
+FROM
+    schedule_availability_polls
+WHERE
+    schedule_id = $1
+`
+
+// Returns the number of availability polls for a schedule.
+func (q *Queries) SchedAvailPollCountBySchedule(ctx context.Context, scheduleID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, schedAvailPollCountBySchedule, scheduleID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const schedAvailPollCreate = `-- name: SchedAvailPollCreate :one
+INSERT INTO schedule_availability_polls(schedule_id, note, respond_by, created_by)
+    VALUES ($1, $2, $3, $4)
+RETURNING
+    id
+`
+
+type SchedAvailPollCreateParams struct {
+	ScheduleID uuid.UUID
+	Note       string
+	RespondBy  sql.NullTime
+	CreatedBy  uuid.NullUUID
+}
+
+// Creates a new availability poll and returns its ID.
+func (q *Queries) SchedAvailPollCreate(ctx context.Context, arg SchedAvailPollCreateParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, schedAvailPollCreate,
+		arg.ScheduleID,
+		arg.Note,
+		arg.RespondBy,
+		arg.CreatedBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const schedAvailPollDelete = `-- name: SchedAvailPollDelete :exec
+DELETE FROM schedule_availability_polls
+WHERE id = $1
+`
+
+func (q *Queries) SchedAvailPollDelete(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, schedAvailPollDelete, id)
+	return err
+}
+
+const schedAvailPollFindManyBySchedule = `-- name: SchedAvailPollFindManyBySchedule :many
+SELECT
+    applied_at, closed_at, created_at, created_by, id, note, respond_by, schedule_id
+FROM
+    schedule_availability_polls
+WHERE
+    schedule_id = $1
+ORDER BY
+    created_at DESC,
+    id
+`
+
+func (q *Queries) SchedAvailPollFindManyBySchedule(ctx context.Context, scheduleID uuid.UUID) ([]ScheduleAvailabilityPoll, error) {
+	rows, err := q.db.QueryContext(ctx, schedAvailPollFindManyBySchedule, scheduleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ScheduleAvailabilityPoll
+	for rows.Next() {
+		var i ScheduleAvailabilityPoll
+		if err := rows.Scan(
+			&i.AppliedAt,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.ID,
+			&i.Note,
+			&i.RespondBy,
+			&i.ScheduleID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schedAvailPollFindOne = `-- name: SchedAvailPollFindOne :one
+SELECT
+    applied_at, closed_at, created_at, created_by, id, note, respond_by, schedule_id
+FROM
+    schedule_availability_polls
+WHERE
+    id = $1
+`
+
+func (q *Queries) SchedAvailPollFindOne(ctx context.Context, id uuid.UUID) (ScheduleAvailabilityPoll, error) {
+	row := q.db.QueryRowContext(ctx, schedAvailPollFindOne, id)
+	var i ScheduleAvailabilityPoll
+	err := row.Scan(
+		&i.AppliedAt,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.ID,
+		&i.Note,
+		&i.RespondBy,
+		&i.ScheduleID,
+	)
+	return i, err
+}
+
+const schedAvailPollFindOneForUpdate = `-- name: SchedAvailPollFindOneForUpdate :one
+SELECT
+    applied_at, closed_at, created_at, created_by, id, note, respond_by, schedule_id
+FROM
+    schedule_availability_polls
+WHERE
+    id = $1
+FOR UPDATE
+`
+
+func (q *Queries) SchedAvailPollFindOneForUpdate(ctx context.Context, id uuid.UUID) (ScheduleAvailabilityPoll, error) {
+	row := q.db.QueryRowContext(ctx, schedAvailPollFindOneForUpdate, id)
+	var i ScheduleAvailabilityPoll
+	err := row.Scan(
+		&i.AppliedAt,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.CreatedBy,
+		&i.ID,
+		&i.Note,
+		&i.RespondBy,
+		&i.ScheduleID,
+	)
+	return i, err
+}
+
+const schedAvailPollSetApplied = `-- name: SchedAvailPollSetApplied :exec
+UPDATE
+    schedule_availability_polls
+SET
+    applied_at = now(),
+    closed_at = coalesce(closed_at, now())
+WHERE
+    id = $1
+`
+
+// Marks an availability poll as applied to its schedule (and closed).
+func (q *Queries) SchedAvailPollSetApplied(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.ExecContext(ctx, schedAvailPollSetApplied, id)
+	return err
+}
+
+const schedAvailResponseCreateMany = `-- name: SchedAvailResponseCreateMany :exec
+INSERT INTO schedule_availability_poll_responses(poll_id, user_id)
+SELECT
+    $1,
+    unnest($2::uuid[])
+`
+
+type SchedAvailResponseCreateManyParams struct {
+	PollID  uuid.UUID
+	UserIds []uuid.UUID
+}
+
+// Adds the users being asked to an availability poll.
+func (q *Queries) SchedAvailResponseCreateMany(ctx context.Context, arg SchedAvailResponseCreateManyParams) error {
+	_, err := q.db.ExecContext(ctx, schedAvailResponseCreateMany, arg.PollID, pq.Array(arg.UserIds))
+	return err
+}
+
+const schedAvailResponseFindManyByPolls = `-- name: SchedAvailResponseFindManyByPolls :many
+SELECT
+    resp.poll_id,
+    resp.user_id,
+    resp.responded_at,
+    resp.comment,
+    resp.available_shift_ids
+FROM
+    schedule_availability_poll_responses resp
+    JOIN users usr ON usr.id = resp.user_id
+WHERE
+    resp.poll_id = ANY ($1::uuid[])
+ORDER BY
+    lower(usr.name),
+    resp.user_id
+`
+
+type SchedAvailResponseFindManyByPollsRow struct {
+	PollID            uuid.UUID
+	UserID            uuid.UUID
+	RespondedAt       sql.NullTime
+	Comment           string
+	AvailableShiftIds []uuid.UUID
+}
+
+func (q *Queries) SchedAvailResponseFindManyByPolls(ctx context.Context, pollIds []uuid.UUID) ([]SchedAvailResponseFindManyByPollsRow, error) {
+	rows, err := q.db.QueryContext(ctx, schedAvailResponseFindManyByPolls, pq.Array(pollIds))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SchedAvailResponseFindManyByPollsRow
+	for rows.Next() {
+		var i SchedAvailResponseFindManyByPollsRow
+		if err := rows.Scan(
+			&i.PollID,
+			&i.UserID,
+			&i.RespondedAt,
+			&i.Comment,
+			pq.Array(&i.AvailableShiftIds),
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schedAvailResponseSet = `-- name: SchedAvailResponseSet :execrows
+UPDATE
+    schedule_availability_poll_responses
+SET
+    responded_at = now(),
+    comment = $1,
+    available_shift_ids = $2::uuid[]
+WHERE
+    poll_id = $3
+    AND user_id = $4
+`
+
+type SchedAvailResponseSetParams struct {
+	Comment           string
+	AvailableShiftIds []uuid.UUID
+	PollID            uuid.UUID
+	UserID            uuid.UUID
+}
+
+// Records a user's answer to an availability poll.
+func (q *Queries) SchedAvailResponseSet(ctx context.Context, arg SchedAvailResponseSetParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, schedAvailResponseSet,
+		arg.Comment,
+		pq.Array(arg.AvailableShiftIds),
+		arg.PollID,
+		arg.UserID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const schedAvailScheduleUserIDs = `-- name: SchedAvailScheduleUserIDs :many
+SELECT
+    id
+FROM
+    users
+WHERE
+    id = ANY (
+        SELECT
+            tgt_user_id
+        FROM
+            schedule_rules
+        WHERE
+            schedule_rules.schedule_id = $1
+            AND tgt_user_id IS NOT NULL
+        UNION
+        SELECT
+            part.user_id
+        FROM
+            schedule_rules rule
+            JOIN rotation_participants part ON part.rotation_id = rule.tgt_rotation_id
+        WHERE
+            rule.schedule_id = $1)
+`
+
+// Returns the IDs of all users assigned to a schedule, directly or through a rotation.
+func (q *Queries) SchedAvailScheduleUserIDs(ctx context.Context, scheduleID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, schedAvailScheduleUserIDs, scheduleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schedAvailShiftCreate = `-- name: SchedAvailShiftCreate :exec
+INSERT INTO schedule_availability_poll_shifts(poll_id, start_time, end_time)
+    VALUES ($1, $2, $3)
+`
+
+type SchedAvailShiftCreateParams struct {
+	PollID    uuid.UUID
+	StartTime time.Time
+	EndTime   time.Time
+}
+
+// Adds a shift to an availability poll.
+func (q *Queries) SchedAvailShiftCreate(ctx context.Context, arg SchedAvailShiftCreateParams) error {
+	_, err := q.db.ExecContext(ctx, schedAvailShiftCreate, arg.PollID, arg.StartTime, arg.EndTime)
+	return err
+}
+
+const schedAvailShiftFindManyByPolls = `-- name: SchedAvailShiftFindManyByPolls :many
+SELECT
+    id,
+    poll_id,
+    start_time,
+    end_time,
+    assigned_user_id
+FROM
+    schedule_availability_poll_shifts
+WHERE
+    poll_id = ANY ($1::uuid[])
+ORDER BY
+    start_time
+`
+
+type SchedAvailShiftFindManyByPollsRow struct {
+	ID             uuid.UUID
+	PollID         uuid.UUID
+	StartTime      time.Time
+	EndTime        time.Time
+	AssignedUserID uuid.NullUUID
+}
+
+func (q *Queries) SchedAvailShiftFindManyByPolls(ctx context.Context, pollIds []uuid.UUID) ([]SchedAvailShiftFindManyByPollsRow, error) {
+	rows, err := q.db.QueryContext(ctx, schedAvailShiftFindManyByPolls, pq.Array(pollIds))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SchedAvailShiftFindManyByPollsRow
+	for rows.Next() {
+		var i SchedAvailShiftFindManyByPollsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PollID,
+			&i.StartTime,
+			&i.EndTime,
+			&i.AssignedUserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const schedAvailShiftSetAssigned = `-- name: SchedAvailShiftSetAssigned :exec
+UPDATE
+    schedule_availability_poll_shifts
+SET
+    assigned_user_id = $1
+WHERE
+    id = $2
+    AND poll_id = $3
+`
+
+type SchedAvailShiftSetAssignedParams struct {
+	AssignedUserID uuid.NullUUID
+	ID             uuid.UUID
+	PollID         uuid.UUID
+}
+
+// Records the user assigned to a shift when the poll is applied.
+func (q *Queries) SchedAvailShiftSetAssigned(ctx context.Context, arg SchedAvailShiftSetAssignedParams) error {
+	_, err := q.db.ExecContext(ctx, schedAvailShiftSetAssigned, arg.AssignedUserID, arg.ID, arg.PollID)
+	return err
+}
+
 const schedCreate = `-- name: SchedCreate :one
 INSERT INTO schedules (id, name, description, time_zone)
 VALUES (DEFAULT, $1, $2, $3)

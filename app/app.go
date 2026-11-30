@@ -44,6 +44,7 @@ import (
 	"github.com/target/goalert/override"
 	"github.com/target/goalert/permission"
 	"github.com/target/goalert/schedule"
+	"github.com/target/goalert/schedule/availability"
 	"github.com/target/goalert/schedule/rotation"
 	"github.com/target/goalert/schedule/rule"
 	"github.com/target/goalert/service"
@@ -116,6 +117,7 @@ type App struct {
 	ScheduleRuleStore   *rule.Store
 	NotificationStore   *notification.Store
 	ScheduleStore       *schedule.Store
+	AvailabilityStore   *availability.Store
 	RotationStore       *rotation.Store
 	DestRegistry        *nfydest.Registry
 
