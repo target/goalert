@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { useQuery, gql } from 'urql'
-import TextField from '@mui/material/TextField'
-import { InputProps } from '@mui/material/Input'
-import { Check, Close } from '@mui/icons-material'
-import InputAdornment from '@mui/material/InputAdornment'
 import { DEBOUNCE_DELAY } from '../config'
 import { DestinationFieldConfig, DestinationType } from '../../schema'
-import { green, red } from '@mui/material/colors'
 import { HelperText } from '../forms'
+import { TextField, TextFieldChangeEvent } from '../ui'
+import { Check, Close } from '../icons'
 
 const isValidValue = gql`
   query ValidateDestination($input: DestinationFieldValidateInput!) {
@@ -58,7 +55,7 @@ export default function DestinationInputDirect(
     }
   }, [props.value])
 
-  // check validation of the input phoneNumber through graphql
+  // check validation of the input value through graphql
   const [{ data }] = useQuery<{ destinationFieldValidate: boolean }>({
     query: isValidValue,
     variables: {
@@ -76,44 +73,28 @@ export default function DestinationInputDirect(
   // fetch validation
   const valid = !!data?.destinationFieldValidate
 
-  let adorn
-  if (!props.value || !props.supportsValidation) {
-    // no adornment if empty
-  } else if (valid) {
-    adorn = <Check sx={{ fill: green[500] }} />
-  } else if (valid === false) {
-    adorn = <Close sx={{ fill: red[500] }} />
-  }
-
-  let iprops: Partial<InputProps> = {}
-
-  if (props.prefix) {
-    iprops.startAdornment = (
-      <InputAdornment position='start' sx={{ mb: '0.1em' }}>
-        {props.prefix}
-      </InputAdornment>
-    )
-  }
-
-  // add live validation icon to the right of the textfield as an endAdornment
-  if (adorn && props.value === debouncedValue && !props.disabled) {
-    iprops = {
-      endAdornment: <InputAdornment position='end'>{adorn}</InputAdornment>,
-      ...iprops,
+  let adorn: React.JSX.Element | null = null
+  if (props.value && props.supportsValidation) {
+    if (valid) {
+      adorn = <Check data-testid='CheckIcon' className='text-ok' />
+    } else {
+      adorn = <Close data-testid='CloseIcon' className='text-err' />
     }
   }
 
   // remove unwanted character
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>): void {
+  function handleChange(e: TextFieldChangeEvent): void {
+    const event = e as React.ChangeEvent<HTMLInputElement>
+
     if (!props.onChange) return
-    if (!e.target.value) return props.onChange(e)
+    if (!event.target.value) return props.onChange(event)
 
     if (props.inputType === 'tel') {
-      e.target.value = e.target.value.replace(/[^0-9+]/g, '')
+      event.target.value = event.target.value.replace(/[^0-9+]/g, '')
     }
 
-    e.target.value = props.prefix + e.target.value
-    return props.onChange(e)
+    event.target.value = (props.prefix || '') + event.target.value
+    return props.onChange(event)
   }
 
   return (
@@ -121,7 +102,6 @@ export default function DestinationInputDirect(
       fullWidth
       name={props.fieldID}
       disabled={props.disabled}
-      InputProps={iprops}
       type={props.inputType}
       placeholder={props.placeholderText}
       label={props.label}
@@ -135,6 +115,13 @@ export default function DestinationInputDirect(
       onChange={handleChange}
       value={trimPrefix(props.value, props.prefix || '')}
       error={!!props.error}
+      InputProps={
+        props.prefix
+          ? { startAdornment: <React.Fragment>{props.prefix}</React.Fragment> }
+          : adorn && props.value === debouncedValue && !props.disabled
+            ? { endAdornment: adorn }
+            : undefined
+      }
     />
   )
 }

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { GOALERT_VERSION, pathPrefix } from './env'
 import { DateTime } from 'luxon'
-import { Snackbar, Button } from '@mui/material'
+import { Button } from './ui'
 import {
   UPDATE_CHECK_INTERVAL,
   UPDATE_FORCE_DURATION,
@@ -65,21 +65,35 @@ export default function NewVersionCheck(): React.JSX.Element {
     location.reload()
   }
 
+  const show =
+    hasNewVersion && lastCheck.diff(firstSeen) >= UPDATE_NOTIF_DURATION
+  if (!show) return <React.Fragment />
+
   return (
-    <Snackbar
-      open={hasNewVersion && lastCheck.diff(firstSeen) >= UPDATE_NOTIF_DURATION}
-      message='A new version is available.'
-      action={
+    <div
+      aria-live='polite'
+      className='pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex
+        sm:inset-x-auto sm:right-4 sm:max-w-md'
+      role='status'
+    >
+      <div
+        className='pointer-events-auto flex w-full items-center gap-3 rounded-xl
+          bg-ink-soft px-4 py-3 text-canvas shadow-lg
+          dark:bg-surface-2 dark:text-ink'
+      >
+        <span className='min-w-0 flex-1 text-sm font-medium'>
+          A new version is available.
+        </span>
         <Button
-          color='inherit'
-          size='small'
           onClick={() => {
             location.reload()
           }}
+          size='small'
+          variant='outlined'
         >
           Refresh
         </Button>
-      }
-    />
+      </div>
+    </div>
   )
 }

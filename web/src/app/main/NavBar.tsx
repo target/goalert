@@ -1,81 +1,60 @@
 import React from 'react'
-import Divider from '@mui/material/Divider'
-import List from '@mui/material/List'
-import Typography from '@mui/material/Typography'
-import makeStyles from '@mui/styles/makeStyles'
-import { styles as globalStyles } from '../styles/materialStyles'
-import { applicationName } from '../env'
 import {
+  Build,
+  DeveloperBoard,
   Group,
   Layers,
   Notifications,
   RotateRight,
   Today,
   VpnKey,
-  Build,
-  DeveloperBoard,
-} from '@mui/icons-material'
-import { WizardHat as WizardIcon } from 'mdi-material-ui'
-import { Theme, useTheme } from '@mui/material/styles'
+  WizardHat,
+} from '../icons'
+import { applicationName } from '../env'
 import RequireConfig from '../util/RequireConfig'
+import { useIsDark } from '../theme/themeConfig'
 import NavBarLink, { NavBarSubLink } from './NavBarLink'
 
 import logoImgSrc from '../public/logos/lightmode_logo.svg'
 import darkModeLogoImgSrc from '../public/logos/darkmode_logo.svg'
 
-const useStyles = makeStyles((theme: Theme) => ({
-  ...globalStyles(theme),
-  logoDiv: {
-    ...theme.mixins.toolbar,
-    paddingLeft: 8,
-  },
-  navIcon: {
-    width: '1em',
-    height: '1em',
-    fontSize: '24px',
-  },
-  list: {
-    padding: 0,
-  },
-}))
+/*
+ * Side bar contents. Rendered both by the permanent sidebar (>= md) and by the
+ * mobile overlay drawer.
+ */
 
 export default function NavBar(): React.JSX.Element {
-  const classes = useStyles({})
-  const theme = useTheme()
+  const isDark = useIsDark()
 
-  let localDevFooter = null
-  if (process.env.NODE_ENV !== 'production') {
-    localDevFooter = (
-      <NavBarLink to='/dev' title='Dev' icon={<DeveloperBoard />} />
-    )
-  }
-
-  const logo =
-    theme.palette.mode === 'dark' ? (
-      <img src={darkModeLogoImgSrc} height={61} alt='GoAlert' />
-    ) : (
-      <img src={logoImgSrc} height={61} alt='GoAlert' />
-    )
+  const logo = isDark ? (
+    <img src={darkModeLogoImgSrc} height={44} alt='GoAlert' />
+  ) : (
+    <img src={logoImgSrc} height={44} alt='GoAlert' />
+  )
 
   return (
     <React.Fragment>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'left',
-        }}
-      >
-        <a href='/' aria-hidden className={classes.logoDiv}>
+      <div className='flex items-center gap-2 px-3 py-3'>
+        <a
+          aria-hidden
+          href='/'
+          className='flex h-11 w-11 shrink-0 items-center'
+        >
           {logo}
         </a>
-        <Typography variant='h5' sx={{ pl: 1 }}>
+        <span className='truncate text-lg font-bold'>
           <b>{applicationName}</b>
-        </Typography>
+        </span>
       </div>
-      <Divider />
-      <nav>
-        <List role='navigation' className={classes.list} data-cy='nav-list'>
+
+      <div className='ga-divider' />
+
+      <nav className='p-2'>
+        <ul
+          className='flex list-none flex-col gap-1 p-0'
+          data-cy='nav-list'
+          role='navigation'
+        >
           <NavBarLink to='/alerts' title='Alerts' icon={<Notifications />} />
           <NavBarLink
             to='/rotations'
@@ -101,10 +80,12 @@ export default function NavBar(): React.JSX.Element {
             </NavBarLink>
           </RequireConfig>
 
-          <NavBarLink to='/wizard' title='Wizard' icon={<WizardIcon />} />
+          <NavBarLink to='/wizard' title='Wizard' icon={<WizardHat />} />
 
-          {localDevFooter}
-        </List>
+          {process.env.NODE_ENV !== 'production' && (
+            <NavBarLink to='/dev' title='Dev' icon={<DeveloperBoard />} />
+          )}
+        </ul>
       </nav>
     </React.Fragment>
   )

@@ -1,28 +1,15 @@
 import React from 'react'
 import { gql, useQuery } from 'urql'
-import Card from '@mui/material/Card'
-import CardHeader from '@mui/material/CardHeader'
+import { Card, CardHeader } from '../ui'
 import { UserAvatar } from '../util/avatars'
-import makeStyles from '@mui/styles/makeStyles'
-import { styles as globalStyles } from '../styles/materialStyles'
-import { Error } from '@mui/icons-material'
+import { Error, Warning } from '../icons'
 import _ from 'lodash'
-import { Warning } from '../icons'
-import { Theme } from '@mui/material'
 import CompList from '../lists/CompList'
 import {
   CompListItemNav,
   CompListItemText,
   CompListSection,
 } from '../lists/CompListItems'
-
-const useStyles = makeStyles((theme: Theme) => {
-  const { cardHeader } = globalStyles(theme)
-
-  return {
-    cardHeader,
-  }
-})
 
 const query = gql`
   query onCallQuery($id: ID!) {
@@ -61,7 +48,6 @@ export default function ServiceOnCallList({
 }: {
   serviceID: string
 }): React.ReactNode {
-  const classes = useStyles()
   const [{ data, error }] = useQuery({
     query,
     variables: { id: serviceID },
@@ -92,11 +78,7 @@ export default function ServiceOnCallList({
 
   return (
     <Card>
-      <CardHeader
-        className={classes.cardHeader}
-        component='h3'
-        title='On Call Users'
-      />
+      <CardHeader className='pb-0 m-0' component='h3' title='On Call Users' />
       <CompList emptyMessage='No users on-call for this service'>
         {error && (
           <CompListItemText

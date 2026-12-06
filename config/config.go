@@ -74,23 +74,30 @@ type Config struct {
 		MessagingServiceSID string `public:"true" info:"If set, replaces the use of From Number for SMS notifications."`
 	}
 
-	SMTP struct {
-		Enable bool `public:"true" info:"Enables email as a contact method."`
-
-		From string `public:"true" info:"The email address messages should be sent from."`
-
-		Address    string `info:"The server address to use for sending email. Port is optional and defaults to 465, or 25 if Disable TLS is set. Common ports are: 25 or 587 for STARTTLS (or unencrypted) and 465 for TLS."`
-		DisableTLS bool   `info:"Disables TLS on the connection (STARTTLS will still be used if supported)."`
-		SkipVerify bool   `info:"Disables certificate validation for TLS/STARTTLS (insecure)."`
-
-		Username string `info:"Username for authentication."`
-		Password string `password:"true" info:"Password for authentication."`
-	}
-
 	Webhook struct {
 		Enable                bool     `public:"true" info:"Enables webhook as a contact method."`
 		AllowedURLs           []string `public:"true" info:"If set, allows webhooks for these domains only. If empty, any URL is allowed, including internal/private network addresses."`
 		BlockPrivateAddresses bool     `info:"If enabled, webhook requests to private, loopback, and link-local addresses (e.g., 10.0.0.0/8, 127.0.0.1, 169.254.169.254) are rejected. The check is applied at connection time, so it also covers DNS names and redirects that resolve to such addresses. If requests are routed through an HTTP proxy, destination policy must be enforced at the proxy."`
+	}
+
+	// ActionGroup sends notifications to an Azure Monitor action group.
+	ActionGroup struct {
+		Enable bool `public:"true" info:"Enables Azure Action Groups as a contact method."`
+
+		SubscriptionID string `info:"The Azure subscription that holds the action group."`
+		ResourceGroup  string `info:"The resource group that holds the action group."`
+		Name           string `info:"The name of the action group to send to. One action group per GoAlert installation."`
+	}
+
+	// EventHub receives alerts from an Azure Event Hub. Each event's body is
+	// the alert, and its partition key names the service it belongs to.
+	EventHub struct {
+		Enable bool `public:"true" info:"Receives alerts from an Azure Event Hub."`
+
+		ConnectionString string `password:"true" info:"An Event Hubs connection string. Names the namespace, the shared access policy, and the hub."`
+		EventHub         string `info:"The name of the hub. Only needed if the connection string does not name one."`
+		ConsumerGroup    string `info:"The consumer group to read from. Defaults to $Default."`
+		StartAtEarliest  bool   `info:"Read an uncheckpointed partition from its first event instead of the newest one."`
 	}
 }
 
@@ -404,9 +411,6 @@ func (cfg Config) Validate() error {
 		err = validate.Many(err, validate.TwilioSID("Twilio.MessagingServiceSID", "MG", cfg.Twilio.MessagingServiceSID))
 	}
 
-	if cfg.SMTP.From != "" {
-		err = validate.Many(err, validate.Email("SMTP.From", cfg.SMTP.From))
-	}
 	err = validate.Many(
 		err,
 
@@ -421,9 +425,15 @@ func (cfg Config) Validate() error {
 			"ClientID", cfg.OIDC.ClientID,
 			"ClientSecret", cfg.OIDC.ClientSecret,
 		),
-		validateEnable("SMTP", cfg.SMTP.Enable,
-			"From", cfg.SMTP.From,
-			"Address", cfg.SMTP.Address,
+
+		validateEnable("ActionGroup", cfg.ActionGroup.Enable,
+			"SubscriptionID", cfg.ActionGroup.SubscriptionID,
+			"ResourceGroup", cfg.ActionGroup.ResourceGroup,
+			"Name", cfg.ActionGroup.Name,
+		),
+
+		validateEnable("EventHub", cfg.EventHub.Enable,
+			"ConnectionString", cfg.EventHub.ConnectionString,
 		),
 	)
 

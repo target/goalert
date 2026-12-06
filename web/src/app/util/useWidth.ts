@@ -1,12 +1,5 @@
-import { useTheme, Breakpoint, Theme } from '@mui/material/styles'
-import useMediaQuery from '@mui/material/useMediaQuery'
-
-export function useIsWidthUp(breakpoint: Breakpoint): boolean {
-  const theme = useTheme() as Theme
-  return useMediaQuery(theme.breakpoints.up(breakpoint))
-}
-
-export function useIsWidthDown(breakpoint: Breakpoint): boolean {
-  const theme = useTheme() as Theme
-  return useMediaQuery(theme.breakpoints.down(breakpoint))
-}
+/**
+ * Re-export shim: the implementation moved to `app/ui/useWidth.ts` so it no
+ * longer depends on MUI's theme. Existing imports keep working unchanged.
+ */
+export { useIsWidthDown, useIsWidthUp } from '../ui/useWidth'

@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { gql, useMutation } from 'urql'
-import { RadioGroup, Radio, Typography } from '@mui/material'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormControl from '@mui/material/FormControl'
 import FormDialog from '../dialogs/FormDialog'
 import { nonFieldErrors } from '../util/errutil'
 import { DateTime } from 'luxon'
 import { Time } from '../util/Time'
 import { ISODateTimePicker } from '../util/ISOPickers'
+import { Typography } from '../ui'
 
 interface Props {
   serviceID: string
@@ -24,6 +22,8 @@ function label(hours: number): JSX.Element {
   )
 }
 
+const durationOptions = [1, 2, 4]
+
 function ServiceMaintenanceForm(props: {
   value: DateTime
   onChange: (val: DateTime) => void
@@ -37,30 +37,50 @@ function ServiceMaintenanceForm(props: {
   }
 
   return (
-    <FormControl>
-      <RadioGroup
-        value={selectedOption}
-        onChange={(e) => handleOption(parseInt(e.target.value, 10))}
+    <div>
+      <div
+        className='flex flex-col gap-1'
+        role='radiogroup'
+        aria-label='Maintenance duration'
       >
-        <FormControlLabel value={1} control={<Radio />} label={label(1)} />
-        <FormControlLabel value={2} control={<Radio />} label={label(2)} />
-        <FormControlLabel value={4} control={<Radio />} label={label(4)} />
-        <FormControlLabel value={-1} control={<Radio />} label='Until...' />
-      </RadioGroup>
-      <ISODateTimePicker
-        label='Select a date'
-        helperText='Within 24 hours'
-        value={props.value.toISO()}
-        disabled={selectedOption !== -1}
-        onChange={(iso) => props.onChange(DateTime.fromISO(iso))}
-        min={DateTime.local().plus({ hours: 1 }).toISO()}
-        max={DateTime.local().plus({ hours: 24 }).toISO()}
-        sx={{
-          marginLeft: (theme) => theme.spacing(3.75),
-          marginTop: (theme) => theme.spacing(1),
-        }}
-      />
-    </FormControl>
+        {durationOptions.map((hours) => (
+          <label
+            key={hours}
+            className='flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink'
+          >
+            <input
+              type='radio'
+              name='maintenance-duration'
+              className='h-4 w-4 accent-brand'
+              checked={selectedOption === hours}
+              onChange={() => handleOption(hours)}
+            />
+            {label(hours)}
+          </label>
+        ))}
+        <label className='flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink'>
+          <input
+            type='radio'
+            name='maintenance-duration'
+            className='h-4 w-4 accent-brand'
+            checked={selectedOption === -1}
+            onChange={() => handleOption(-1)}
+          />
+          Until...
+        </label>
+      </div>
+      <div className='mt-2 ml-4'>
+        <ISODateTimePicker
+          label='Select a date'
+          helperText='Within 24 hours'
+          value={props.value.toISO()}
+          disabled={selectedOption !== -1}
+          onChange={(iso) => props.onChange(DateTime.fromISO(iso))}
+          min={DateTime.local().plus({ hours: 1 }).toISO()}
+          max={DateTime.local().plus({ hours: 24 }).toISO()}
+        />
+      </div>
+    </div>
   )
 }
 

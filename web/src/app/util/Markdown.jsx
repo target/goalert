@@ -3,46 +3,40 @@ import ReactMarkdown from 'react-markdown'
 import { safeURL } from './safeURL'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
-import makeStyles from '@mui/styles/makeStyles'
 import AppLink from './AppLink'
 import timestampSupport from './Markdown.timestampSupport'
 
-const useStyles = makeStyles({
-  markdown: {
-    overflowWrap: 'break-word',
-    '& td, th': {
-      textAlign: 'left',
-      padding: '0.25rem 1rem',
-    },
-    '& td:first-child, th:first-child': {
-      paddingLeft: 0,
-    },
-    '& td:last-child, th:last-child': {
-      paddingRight: 0,
-    },
-    '& pre': {
-      padding: '0.375rem',
-      color: '#333',
-      backgroundColor: '#f5f5f5',
-      border: '1px solid #ccc',
-      borderRadius: '4px',
-    },
-    '& code': {
-      padding: '2px 4px',
-      fontSize: '90%',
-      color: '#c7254e',
-      backgroundColor: '#f9f2f4',
-      borderRadius: '4px',
-    },
-    '& pre code': {
-      padding: 0,
-      color: 'inherit',
-      whiteSpace: 'pre-wrap',
-      backgroundColor: 'inherit',
-      borderRadius: 0,
-    },
-  },
-})
+/*
+ * Markdown body copy.
+ *
+ * `react-markdown` renders plain html, so the typography has to come from CSS
+ * selectors rather than from inline utilities. These are `@apply`-free plain
+ * rules that mirror the old component-level style block.
+ */
+const MARKDOWN_CLASSES = [
+  '[&_a]:text-brand [&_a]:underline',
+  '[&_blockquote]:border-l-2 [&_blockquote]:border-line [&_blockquote]:pl-3',
+  '[&_blockquote]:text-ink-soft',
+  '[&_code]:rounded [&_code]:bg-surface-2 [&_code]:px-1 [&_code]:py-0.5',
+  '[&_code]:font-mono [&_code]:text-[0.9em] [&_code]:text-ink',
+  '[&_dl]:space-y-1',
+  '[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-bold',
+  '[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-semibold',
+  '[&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-lg [&_h3]:font-semibold',
+  '[&_hr]:my-4 [&_hr]:border-line',
+  '[&_img]:max-w-full',
+  '[&_li]:my-0.5',
+  '[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-6',
+  '[&_p]:my-2',
+  '[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg',
+  '[&_pre]:border [&_pre]:border-line [&_pre]:bg-surface-2 [&_pre]:p-3',
+  '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-ink',
+  '[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse',
+  '[&_td]:px-3 [&_td]:py-1 [&_td]:text-left',
+  '[&_th]:px-3 [&_th]:py-1 [&_th]:text-left [&_th]:font-semibold',
+  '[&_tr]:border-b [&_tr]:border-line',
+  '[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-6',
+].join(' ')
 
 function TableCell({ children, isHeader, align, ...rest }) {
   const content = React.Children.map(children, (c) =>
@@ -59,13 +53,14 @@ function TableCell({ children, isHeader, align, ...rest }) {
 // Markdown accepts plain text to transform into styled html
 // Typically it is wrapped in a <Typography component='div' /> component
 export default function Markdown(props) {
-  const classes = useStyles()
-  const { value, ...rest } = props
+  const { value, className, ...rest } = props
   if (!value) return null
 
   return (
     <ReactMarkdown
-      className={classes.markdown}
+      className={
+        className ? `${MARKDOWN_CLASSES} ${className}` : MARKDOWN_CLASSES
+      }
       components={{
         td: TableCell,
         a: ({ node, inline, className, children, ...props }) => (

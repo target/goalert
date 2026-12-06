@@ -1,57 +1,45 @@
 import React from 'react'
-import classnames from 'classnames'
-import AddIcon from '@mui/icons-material/Add'
-import { Fab, Tooltip, FabProps } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
+import { Button, Tooltip } from '../ui'
+import { Add } from '../icons'
 
-const useStyles = makeStyles((theme: Theme) => ({
-  fab: {
-    position: 'fixed',
-    bottom: '16px',
-    right: '16px',
-    zIndex: 9001,
-  },
-  transitionUp: {
-    transform: 'translate3d(0, -62px, 0)',
-    transition: theme.transitions.create('transform', {
-      duration: theme.transitions.duration.enteringScreen,
-      easing: theme.transitions.easing.easeOut,
-    }),
-  },
-  transitionDown: {
-    transform: 'translate3d(0, 0, 0)',
-    transition: theme.transitions.create('transform', {
-      duration: theme.transitions.duration.leavingScreen,
-      easing: theme.transitions.easing.sharp,
-    }),
-  },
-}))
-
-interface CreateFabProps extends Omit<FabProps, 'children'> {
-  title: string
-  transition?: boolean
+export type CreateFABProps = {
+  onClick?: () => void
+  /**
+   * Tooltip/aria-label for the button.
+   *
+   * `title` is accepted as an alias: the original MUI `Fab` forwarded
+   * `title` to the DOM, so several call sites still pass it under that name.
+   */
+  tooltip?: string
+  title?: string
 }
 
-export default function CreateFAB(props: CreateFabProps): React.JSX.Element {
-  const { title, transition, ...fabProps } = props
-  const classes = useStyles()
-
-  const transitionClass = transition
-    ? classes.transitionUp
-    : classes.transitionDown
+/**
+ * The floating action button used to create new items on list pages.
+ *
+ * Pinned to the bottom-right of the viewport with a 44px tap target.
+ */
+export default function CreateFAB(props: CreateFABProps): React.ReactNode {
+  const label = props.tooltip ?? props.title
 
   return (
-    <Tooltip title={title} aria-label={title} placement='left'>
-      <Fab
-        aria-label={title}
-        data-cy='page-fab'
-        color='secondary'
-        className={classnames(classes.fab, transitionClass)}
-        {...fabProps}
-      >
-        <AddIcon />
-      </Fab>
-    </Tooltip>
+    <div
+      className='fixed right-6 bottom-6 z-40'
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      <Tooltip title={label} placement='top'>
+        <Button
+          variant='contained'
+          color='primary'
+          onClick={props.onClick}
+          data-cy='page-fab'
+          aria-label={label}
+          className='min-h-14 rounded-full pr-5 pl-4 shadow-lg'
+          startIcon={<Add />}
+        >
+          Create New
+        </Button>
+      </Tooltip>
+    </div>
   )
 }

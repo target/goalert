@@ -1,11 +1,7 @@
 import React from 'react'
 import { gql, useQuery } from '@apollo/client'
-
-import { ListItem, ListItemText, Typography } from '@mui/material'
-
-import makeStyles from '@mui/styles/makeStyles'
-
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import { ListItem, ListItemText, Typography } from '../../../ui'
+import { OpenInNew } from '../../../icons'
 import AppLink from '../../../util/AppLink'
 
 const serviceQuery = gql`
@@ -17,14 +13,6 @@ const serviceQuery = gql`
   }
 `
 
-const useStyles = makeStyles({
-  listItemText: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-})
-
 interface CreateAlertServiceListItemProps {
   id: string
   err?: string
@@ -34,8 +22,6 @@ export default function CreateAlertServiceListItem(
   props: CreateAlertServiceListItemProps,
 ): React.JSX.Element {
   const { id, err } = props
-
-  const classes = useStyles()
 
   const {
     data,
@@ -56,7 +42,10 @@ export default function CreateAlertServiceListItem(
 
   return (
     <ListItem key={id} divider>
-      <ListItemText disableTypography className={classes.listItemText}>
+      <ListItemText
+        disableTypography
+        className='flex items-center justify-between'
+      >
         <span>
           <Typography>
             <AppLink to={serviceURL} newTab>
@@ -69,7 +58,7 @@ export default function CreateAlertServiceListItem(
         </span>
 
         <AppLink to={serviceURL} newTab>
-          <OpenInNewIcon fontSize='small' />
+          <OpenInNew className='h-4 w-4' />
         </AppLink>
       </ListItemText>
     </ListItem>

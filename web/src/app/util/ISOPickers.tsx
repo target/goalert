@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { DateTime, DateTimeUnit } from 'luxon'
-import { TextField, TextFieldProps, useTheme } from '@mui/material'
+import TextField, { TextFieldProps } from '../ui/TextField'
+import { useIsDark } from '../theme/themeConfig'
 import { useURLParam } from '../actions'
 import { FormContainerContext } from '../forms/context'
 
@@ -26,7 +27,9 @@ interface ISOPickerProps extends ISOTextFieldProps {
 
 // Used for the native textfield component or the nested input component
 // that the Fallback renders.
-type ISOTextFieldProps = Partial<Omit<TextFieldProps, 'value' | 'onChange'>> & {
+type ISOTextFieldProps = Partial<
+  Omit<TextFieldProps, 'value' | 'onChange' | 'InputLabelProps'>
+> & {
   value?: string
   onChange: (value: string) => void
 
@@ -55,7 +58,6 @@ function ISOPicker(props: ISOPickerProps): JSX.Element {
     ...textFieldProps
   } = props
 
-  const theme = useTheme()
   const [_zone] = useURLParam('tz', 'local')
   const zone = timeZone || _zone
   const valueAsDT = React.useMemo(
@@ -156,7 +158,11 @@ function ISOPicker(props: ISOPickerProps): JSX.Element {
     handleChange(inputValue)
   }, [softMin, softMax]) // inputValue intentionally omitted to prevent loop
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ): void => {
     setInputValue(e.target.value)
     handleChange(e.target.value)
   }
@@ -170,13 +176,12 @@ function ISOPicker(props: ISOPickerProps): JSX.Element {
       type={type}
       value={inputValue}
       onChange={handleInputChange}
-      InputLabelProps={{ shrink: true, ...textFieldProps?.InputLabelProps }}
       inputProps={{
         min: min ? DateTime.fromISO(min, { zone }).toFormat(format) : undefined,
         max: max ? DateTime.fromISO(max, { zone }).toFormat(format) : undefined,
-        style: {
-          colorScheme: theme.palette.mode,
-        },
+        // Native date/time pickers style their own popup; the token makes it
+        // follow the app's light/dark mode.
+        style: { colorScheme: useIsDark() ? 'dark' : 'light' },
         ...textFieldProps?.inputProps,
       }}
     />

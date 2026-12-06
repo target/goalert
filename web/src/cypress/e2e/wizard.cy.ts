@@ -178,7 +178,9 @@ function testWizard(): void {
       setUsers('primarySchedule.users')
       cy.get('label[data-cy="primarySchedule.rotationType.weekly"]').click()
       cy.get('svg[data-cy="fts-tooltip"]').trigger('mouseover')
-      cy.get('div[data-cy="fts-tooltip-popper"]').should('be.visible')
+      // No tag in the selector: `ui/Tooltip`'s bubble is a `<span>`, whereas
+      // MUI rendered it through a Popper `<div>`.
+      cy.get('[data-cy="fts-tooltip-popper"]').should('be.visible')
     })
 
     // handles asserting when follow the sun fields should exist for primary/secondary schedules

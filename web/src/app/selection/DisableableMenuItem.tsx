@@ -1,4 +1,3 @@
-import { ListItemText, MenuItem, Tooltip, TooltipProps } from '@mui/material'
 import React from 'react'
 
 export interface DisableableMenuItemFields {
@@ -18,33 +17,27 @@ export function sortDisableableMenuItems(
   return a.disabled ? 1 : -1
 }
 
-// the parent Form element is looking for the value prop, which doesn't exist on
-// the base Tooltip.
-const MenuTooltip = (props: TooltipProps & { value: string }): JSX.Element => {
-  return <Tooltip {...props}>{props.children}</Tooltip>
-}
-
+/**
+ * One option for a destination-type select.
+ *
+ * A native `<option>` inside `ui/Select`: `disabled` gives the same
+ * greyed-out, non-selectable row MUI's `MenuItem disabled` did, and the
+ * disabled reason moves to a `title` since a native `<option>` cannot host a
+ * tooltip (MUI wrapped the row in a `<span>` for the same reason).
+ */
 export const renderMenuItem = (
   fields: DisableableMenuItemFields,
 ): JSX.Element => {
   const { value, label, disabled, disabledMessage } = fields
-  return disabled ? (
-    // tooltips don't work on disabled elements so the MenuItem must be wrapped in a <span/>
-    <MenuTooltip
+
+  return (
+    <option
       key={value}
       value={value}
-      title={disabledMessage}
-      placement='left'
+      disabled={disabled}
+      title={disabled ? disabledMessage : undefined}
     >
-      <span>
-        <MenuItem key={value} value={value} disabled>
-          <ListItemText>{label ?? value}</ListItemText>
-        </MenuItem>
-      </span>
-    </MenuTooltip>
-  ) : (
-    <MenuItem key={value} value={value}>
-      <ListItemText sx={{ margin: 0 }}>{label ?? value}</ListItemText>
-    </MenuItem>
+      {label ?? value}
+    </option>
   )
 }

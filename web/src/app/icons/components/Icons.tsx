@@ -1,72 +1,62 @@
 import React from 'react'
-import Tooltip from '@mui/material/Tooltip'
-import AddIcon from '@mui/icons-material/Add'
-import TrashIcon from '@mui/icons-material/Delete'
-import WarningIcon from '@mui/icons-material/Warning'
-import makeStyles from '@mui/styles/makeStyles'
-import { useTheme } from '@mui/material'
-import { Webhook } from '@mui/icons-material'
+import { cx } from '../../ui/util'
+import Tooltip from '../../ui/Tooltip'
+import {
+  Add as AddIcon,
+  Delete,
+  Webhook,
+  Warning as WarningIcon,
+} from '../generated'
 
-const useStyles = makeStyles({
-  trashIcon: {
-    cursor: 'pointer',
-    float: 'right',
-  },
-  warningColor: {
-    color: '#FFD602',
-  },
-})
-
-export function Trash(): React.JSX.Element {
-  const classes = useStyles()
-  return <TrashIcon className={classes.trashIcon} />
+/**
+ * A delete (trash) glyph.
+ *
+ * `cursor-pointer` because it is used as a direct click target in table rows;
+ * pass `className` to override size/colour.
+ */
+export function Trash(props: { className?: string }): React.JSX.Element {
+  return (
+    <Delete aria-hidden className={cx('cursor-pointer', props.className)} />
+  )
 }
 
-interface WarningProps {
+export interface WarningProps {
   message: string
-  placement?:
-    | 'bottom'
-    | 'left'
-    | 'right'
-    | 'top'
-    | 'bottom-end'
-    | 'bottom-start'
-    | 'left-end'
-    | 'left-start'
-    | 'right-end'
-    | 'right-start'
-    | 'top-end'
-    | 'top-start'
+  placement?: 'top' | 'bottom' | 'left' | 'right'
 }
 
+/** Amber warning triangle, with an optional tooltip. */
 export function Warning(props: WarningProps): React.JSX.Element {
   const { message, placement } = props
-  const classes = useStyles()
 
-  const warningIcon = (
-    <WarningIcon data-cy='warning-icon' className={classes.warningColor} />
+  const icon = (
+    <WarningIcon
+      aria-hidden
+      className='text-warn'
+      data-cy='warning-icon'
+      title={message || undefined}
+    />
   )
 
-  if (!message) {
-    return warningIcon
-  }
+  if (!message) return icon
 
   return (
-    <Tooltip title={message} placement={placement || 'right'}>
-      {warningIcon}
+    <Tooltip placement={placement || 'right'} title={message}>
+      <WarningIcon aria-hidden className='text-warn' data-cy='warning-icon' />
     </Tooltip>
   )
 }
 
-export function Add(): React.JSX.Element {
-  return <AddIcon />
+export function Add(props: { className?: string }): React.JSX.Element {
+  return <AddIcon aria-hidden className={props.className} />
 }
 
+/**
+ * The webhook glyph in the current text colour.
+ *
+ * `text-ink` follows the theme tokens, so there is no dark-mode branch (the
+ * old MUI version needed `useTheme()` to pick black or white).
+ */
 export function WebhookBW(): React.JSX.Element {
-  const theme = useTheme()
-  return (
-    <Webhook
-      sx={{ color: theme.palette.mode === 'light' ? '#000000' : '#ffffff' }}
-    />
-  )
+  return <Webhook aria-hidden className='text-ink' />
 }

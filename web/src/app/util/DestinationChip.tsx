@@ -1,8 +1,8 @@
 import React from 'react'
-import { Chip } from '@mui/material'
+import { Chip } from '../ui'
 import { InlineDisplayInfo } from '../../schema'
 import { DestinationAvatar } from './DestinationAvatar'
-import { Edit } from '@mui/icons-material'
+import { Edit } from '../icons'
 
 export type DestinationChipProps = InlineDisplayInfo & {
   // If onDelete is provided, a delete icon will be shown.
@@ -10,7 +10,9 @@ export type DestinationChipProps = InlineDisplayInfo & {
 
   /* if onEdit is provided, an edit icon will be shown. Takes precedence over onDelete */
   onEdit?: () => void
-  onChipClick?: () => void
+
+  /* `ui/Chip` forwards the click event, so callers that use it can receive it */
+  onChipClick?: React.MouseEventHandler<HTMLElement>
 }
 
 /**
@@ -25,8 +27,12 @@ export default function DestinationChip(
 ): React.ReactNode {
   const deleteIcon = props.onEdit ? <Edit /> : undefined
   const onDel = props.onEdit || props.onDelete
+  /*
+   * `ui/Chip` calls `onDelete` with its own `SyntheticEvent`, so the handler
+   * has to accept that (not a `MouseEvent` specifically).
+   */
   const handleOnDelete = onDel
-    ? (e: React.MouseEvent) => {
+    ? (e: React.SyntheticEvent) => {
         e.stopPropagation()
         e.preventDefault()
         onDel()

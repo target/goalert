@@ -5,10 +5,9 @@ import {
   CardActions,
   CardContent,
   CardHeader,
-  Grid,
   Typography,
-} from '@mui/material'
-import { OpenInNew } from 'mdi-material-ui'
+} from '../ui'
+import { OpenInNew } from '../icons'
 import { ConfigID } from '../../schema'
 import AdminDialog from '../admin/AdminDialog'
 
@@ -29,8 +28,9 @@ export default function LocalDev(): React.JSX.Element {
 
   function DevTool(props: DevToolProps): React.JSX.Element {
     return (
-      <Grid item xs={6}>
-        <Card>
+      // One column on a phone, two from `sm` up.
+      <div className='w-full p-2 sm:w-1/2'>
+        <Card className='h-full'>
           <CardHeader title={props.name} />
           <CardContent>
             <Typography>{props.desc}</Typography>
@@ -38,8 +38,8 @@ export default function LocalDev(): React.JSX.Element {
           <CardActions>
             {props.config && (
               <Button
-                title={props.configDesc}
                 size='small'
+                title={props.configDesc}
                 onClick={() => {
                   setUpdateConfig(props.config || null)
                 }}
@@ -48,33 +48,25 @@ export default function LocalDev(): React.JSX.Element {
               </Button>
             )}
             {props.url && (
-              <Button target='_blank' size='small' href={props.url}>
-                Open <OpenInNew fontSize='small' />
+              <Button
+                endIcon={<OpenInNew className='h-4 w-4' />}
+                href={props.url}
+                size='small'
+                target='_blank'
+                variant='outlined'
+              >
+                Open
               </Button>
             )}
           </CardActions>
         </Card>
-      </Grid>
+      </div>
     )
   }
 
   return (
     <React.Fragment>
-      <Grid container spacing={2}>
-        <DevTool
-          name='SMTP'
-          desc='Enable email contact methods to the local mail server.'
-          config={{
-            'SMTP.Enable': 'true',
-            'SMTP.From': 'goalert@localhost',
-            'SMTP.Address': 'localhost:1025',
-            'SMTP.Username': '',
-            'SMTP.Password': '',
-            'SMTP.DisableTLS': 'true',
-          }}
-          url='http://localhost:8025'
-        />
-
+      <div className='-mx-2 flex flex-wrap'>
         <DevTool
           name='Prometheus'
           desc='Prometheus UI for viewing app metrics.'
@@ -102,7 +94,7 @@ export default function LocalDev(): React.JSX.Element {
           desc='Debug and profile the running server.'
           url='http://localhost:6060/debug/pprof/'
         />
-      </Grid>
+      </div>
 
       {updateConfig && (
         <AdminDialog

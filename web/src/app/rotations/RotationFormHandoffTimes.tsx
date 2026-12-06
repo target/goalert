@@ -1,9 +1,9 @@
 import React from 'react'
-import { Grid, Typography } from '@mui/material'
 import { DateTime } from 'luxon'
 import { gql, useQuery } from 'urql'
 import { RotationType, ISODuration, CreateRotationInput } from '../../schema'
 import { Time } from '../util/Time'
+import { Grid, Typography } from '../ui'
 
 const query = gql`
   query calcRotationHandoffTimes($input: CalcRotationHandoffTimesInput) {
@@ -52,19 +52,14 @@ export default function RotationFormHandoffTimes({
   const nextHandoffs = isCalculating ? [] : data.calcRotationHandoffTimes
 
   return (
-    <Grid item xs={12} sx={{ height: '7rem' }}>
-      <Typography variant='body2' sx={{ fontWeight: 'bolder' }}>
+    <Grid item xs={12} className='h-28'>
+      <Typography variant='body2' className='font-bold'>
         Upcoming Handoff times:
       </Typography>
       {isHandoffValid ? (
-        <ol style={{ margin: 0, padding: 0 }}>
+        <ol className='m-0 list-none p-0'>
           {nextHandoffs.map((time: string, i: number) => (
-            <Typography
-              key={i}
-              component='li'
-              variant='body2'
-              sx={{ listStyle: 'none' }}
-            >
+            <Typography key={i} component='li' variant='body2'>
               <Time time={time} zone={value.timeZone} />
             </Typography>
           ))}

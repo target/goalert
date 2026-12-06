@@ -8,9 +8,6 @@ const meta = {
   title: 'util/TelTextField',
   component: TelTextField,
   argTypes: {
-    component: { table: { disable: true } },
-    ref: { table: { disable: true } },
-
     value: { control: 'text', defaultValue: '+17635550123' },
     label: { control: 'text', defaultValue: 'Phone Number' },
     error: { control: 'boolean' },
@@ -18,7 +15,11 @@ const meta = {
   },
   render: function Component(args) {
     const [, setArgs] = useArgs()
-    const onChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+    const onChange = (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >,
+    ): void => {
       if (args.onChange) args.onChange(e)
       setArgs({ value: e.target.value })
     }

@@ -1,7 +1,6 @@
 import React, { ReactNode } from 'react'
 import { useQuery, gql } from 'urql'
-import MenuItem from '@mui/material/MenuItem'
-import TextField from '@mui/material/TextField'
+import { TextField } from '../ui'
 import { sortContactMethods } from './util'
 
 const query = gql`
@@ -46,17 +45,21 @@ export default function UserContactMethodSelect({
   return (
     <TextField select {...rest}>
       {sortContactMethods(cms)
-        .map((cm) => (
-          <MenuItem key={cm.id} value={cm.id}>
-            {cm.name} ({cm.type})
-          </MenuItem>
-        ))
+        .map(
+          (cm): ReactNode => (
+            <option key={cm.id} value={cm.id}>
+              {cm.name} ({cm.type})
+            </option>
+          ),
+        )
         .concat(
-          extraItems.map((item) => (
-            <MenuItem key={item.value} value={item.value}>
-              {item.label || item.value}
-            </MenuItem>
-          )),
+          extraItems.map(
+            (item): ReactNode => (
+              <option key={item.value} value={item.value}>
+                {item.label || item.value}
+              </option>
+            ),
+          ),
         )}
     </TextField>
   )

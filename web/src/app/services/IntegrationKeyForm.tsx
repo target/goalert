@@ -1,8 +1,6 @@
 import React from 'react'
-import Grid from '@mui/material/Grid'
-import TextField from '@mui/material/TextField'
-import MenuItem from '@mui/material/MenuItem'
 import { FormContainer, FormField } from '../forms'
+import { Grid, MenuItem, TextField } from '../ui'
 import { IntegrationKeyType } from '../../schema'
 import { FieldError } from '../util/errutil'
 import { useFeatures } from '../util/RequireConfig'
@@ -32,7 +30,7 @@ export default function IntegrationKeyForm(
   return (
     <FormContainer {...formProps} optionalLabels>
       <Grid container spacing={2}>
-        <Grid item style={{ flexGrow: 1 }} xs={12}>
+        <Grid item xs={12}>
           <FormField
             fullWidth
             component={TextField}

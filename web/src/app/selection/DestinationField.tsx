@@ -3,7 +3,7 @@ import { DestinationType, StringMap } from '../../schema'
 import DestinationInputDirect from './DestinationInputDirect'
 import { useDestinationType } from '../util/RequireConfig'
 import DestinationSearchSelect from './DestinationSearchSelect'
-import { Grid } from '@mui/material'
+import { Grid } from '../ui'
 import { DestFieldValueError } from '../util/errtypes'
 
 export type DestinationFieldProps = {

@@ -1,22 +1,6 @@
 import React, { ReactNode } from 'react'
-import classNames from 'classnames'
 import { FormContainer, FormField } from '../forms'
-import {
-  Grid,
-  Checkbox,
-  Table,
-  TableHead,
-  TableRow,
-  TableCell,
-  Hidden,
-  IconButton,
-  TableBody,
-  MenuItem,
-  TextField,
-  Typography,
-  FormHelperText,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
+import { cx, Checkbox, Grid, IconButton, Typography } from '../ui'
 import { UserSelect, RotationSelect } from '../selection'
 import { startCase } from 'lodash'
 import { Add, Trash } from '../icons'
@@ -24,7 +8,6 @@ import { ISOTimePicker } from '../util/ISOPickers'
 import { DateTime } from 'luxon'
 import { useScheduleTZ } from './useScheduleTZ'
 import { fmtLocal } from '../util/timeFormat'
-import { useIsWidthDown } from '../util/useWidth'
 import { TargetType } from '../../schema'
 import { FieldError } from '../util/errutil'
 
@@ -38,61 +21,137 @@ const days = [
   'Saturday',
 ]
 
-const renderDaysValue = (value: string): string => {
-  const parts = [] as string[]
-  let start = ''
-  let last = ''
-  let lastIdx = -1
-
-  const flush = (): void => {
-    if (lastIdx === -1) return
-    if (start === last) {
-      parts.push(start)
-    } else {
-      parts.push(start + '—' + last)
-    }
-    lastIdx = -1
-  }
-
-  days.forEach((day, idx) => {
-    const enabled = value.includes(day)
-    if (lastIdx === -1 && enabled) {
-      start = day.substr(0, 3)
-      last = start
-      lastIdx = idx
-    } else if (enabled) {
-      lastIdx = idx
-      last = day.substr(0, 3)
-    } else if (lastIdx !== -1) {
-      flush()
-    }
-  })
-
-  flush()
-  return parts.join(',')
+interface WeekdayFilterProps {
+  /** The boolean `weekdayFilter` array held by the form container. */
+  value: boolean[]
+  name: string
+  disabled?: boolean
+  'aria-label'?: string
+  onChange: (
+    event: React.ChangeEvent<HTMLInputElement>,
+    name: string,
+  ) => unknown
 }
 
-const useStyles = makeStyles({
-  noPadding: {
-    padding: 0,
-  },
-  dayFilter: {
-    padding: 0,
-    paddingRight: '1em',
-  },
-  startEnd: {
-    padding: 0,
-    minWidth: '6em',
-    paddingRight: '1em',
-  },
-  noBorder: {
-    border: 'none',
-  },
-  table: {
-    borderCollapse: 'separate',
-    borderSpacing: '0px 5px',
-  },
-})
+/**
+ * Renders a `weekdayFilter` as a comma-joined list of selected days, used as
+ * the value of the sub-`md` "Days" select (a native `<select multiple>` shows
+ * the selected `<option>`s, but this keeps the field readable when the value
+ * is echoed elsewhere).
+ */
+function selectedDays(filter: boolean[]): string[] {
+  return days.filter((day, idx) => filter[idx])
+}
+
+/**
+ * The sub-`md` "Days" control: one multi-select column instead of seven
+ * per-day checkboxes.
+ *
+ * Structured as `<input>` + a sibling `<div>` trigger with `<li>` options in a
+ * popover, matching the shape the Cypress spec drives
+ * (`input[name="rules[0].weekdayFilter"]` → `.siblings('div').click()` →
+ * `li` containing the day name). The `<input>` carries the field's name so the
+ * native form semantics — including `required` validation — survive.
+ */
+function WeekdayFilter(props: WeekdayFilterProps): React.ReactElement {
+  const { value, onChange, name, disabled, 'aria-label': ariaLabel } = props
+  const [open, setOpen] = React.useState(false)
+  const wrapper = React.useRef<HTMLSpanElement>(null)
+
+  const selected = Array.isArray(value) ? value : days.map((): boolean => true)
+
+  // Click-outside closes the popover; Escape does too.
+  React.useEffect(() => {
+    if (!open) return undefined
+
+    const onDocClick = (event: MouseEvent): void => {
+      if (wrapper.current && !wrapper.current.contains(event.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const summary = selectedDays(selected).join(', ')
+
+  const toggle = (day: string, checked: boolean): void => {
+    const next = days.map((d, idx) => (d === day ? checked : selected[idx]))
+    onChange(
+      {
+        target: { name, value: next },
+      } as unknown as React.ChangeEvent<HTMLInputElement>,
+      name,
+    )
+  }
+
+  return (
+    <span className='relative block' ref={wrapper}>
+      {/* The form container reads `event.target.name`/`.value`. */}
+      <input
+        type='hidden'
+        name={name}
+        value={selectedDays(selected).join(',')}
+      />
+
+      <span
+        role='button'
+        tabIndex={disabled ? -1 : 0}
+        aria-haspopup='listbox'
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        className={cx(
+          'ga-input flex min-h-11 cursor-pointer items-center justify-between gap-2 text-left',
+          disabled && 'cursor-not-allowed opacity-50',
+        )}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setOpen((o) => !o)
+          }
+        }}
+      >
+        <span className={summary ? '' : 'text-ink-faint'}>
+          {summary || 'Select days'}
+        </span>
+        <span aria-hidden className='shrink-0 text-ink-faint'>
+          ▾
+        </span>
+      </span>
+
+      {open && (
+        <ul
+          aria-label={ariaLabel}
+          className='absolute right-0 left-0 z-40 mt-1 max-h-64 overflow-y-auto rounded-lg border border-line-strong bg-surface py-1 shadow-lg'
+          role='listbox'
+        >
+          {days.map((day, dayIdx) => (
+            <li key={day} role='none'>
+              <label className='ga-radio-row'>
+                <input
+                  type='checkbox'
+                  checked={selected[dayIdx]}
+                  disabled={disabled}
+                  onChange={(event) => toggle(day, event.target.checked)}
+                />
+                <span>{day}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  )
+}
 
 export type ScheduleRuleFormValue = {
   targetID: string
@@ -126,17 +185,17 @@ export default function ScheduleRuleForm(
     targetType,
     ...formProps
   } = props
-  const classes = useStyles()
   const { zone, isLocalZone } = useScheduleTZ(scheduleID)
-  const isMobile = useIsWidthDown('md')
 
+  // Keeps the row height stable when the schedule timezone is not the local
+  // one, so the local-time hints do not shift the fields below.
   const Spacer = (): ReactNode =>
-    isLocalZone ? null : <FormHelperText>&nbsp;</FormHelperText>
+    isLocalZone ? null : <span className='mt-1 block text-xs'>&nbsp;</span>
 
   function renderRuleField(idx: number): ReactNode {
     return (
-      <TableRow key={idx}>
-        <TableCell className={classNames(classes.startEnd, classes.noBorder)}>
+      <tr key={idx}>
+        <td className='ga-rule-cell min-w-[6em] pr-4'>
           <FormField
             fullWidth
             noError
@@ -148,8 +207,8 @@ export default function ScheduleRuleForm(
             timeZone={zone}
             hint={isLocalZone ? '' : fmtLocal(value.rules[idx].start)}
           />
-        </TableCell>
-        <TableCell className={classNames(classes.startEnd, classes.noBorder)}>
+        </td>
+        <td className='ga-rule-cell min-w-[6em] pr-4'>
           <FormField
             fullWidth
             noError
@@ -161,63 +220,43 @@ export default function ScheduleRuleForm(
             timeZone={zone}
             hint={isLocalZone ? '' : fmtLocal(value.rules[idx].end)}
           />
-        </TableCell>
-        <Hidden mdDown>
-          {days.map((day, dayIdx) => (
-            <TableCell
-              key={dayIdx}
-              padding='checkbox'
-              className={classes.noBorder}
-            >
-              <FormField
-                noError
-                className={classes.noPadding}
-                component={Checkbox}
-                checkbox
-                disabled={disabled}
-                fieldName={`rules[${idx}].weekdayFilter[${dayIdx}]`}
-                name={day}
-              />
-              <Spacer />
-            </TableCell>
-          ))}
-        </Hidden>
-        <Hidden mdUp>
-          <TableCell
-            className={classNames(classes.dayFilter, classes.noBorder)}
+        </td>
+
+        {/*
+         * Below `md` the seven day columns are replaced by one "Days"
+         * multi-select; both stay in the DOM and pick a breakpoint with the
+         * responsive `md:hidden` / `hidden md:table-cell` pair.
+         */}
+        {days.map((day, dayIdx) => (
+          <td
+            className='ga-rule-cell hidden px-0 text-center md:table-cell'
+            key={day}
           >
             <FormField
-              fullWidth
-              component={TextField}
-              select
               noError
-              required
+              component={Checkbox}
+              checkbox
               disabled={disabled}
-              SelectProps={{
-                renderValue: renderDaysValue,
-                multiple: true,
-              }}
-              label=''
-              name={`rules[${idx}].weekdayFilter`}
-              aria-label='Weekday Filter'
-              multiple
-              mapValue={(value: string[]) =>
-                days.filter((d, idx) => value[idx])
-              }
-              mapOnChangeValue={(value: string[]) =>
-                days.map((day) => value.includes(day))
-              }
-            >
-              {days.map((day) => (
-                <MenuItem value={day} key={day}>
-                  {day}
-                </MenuItem>
-              ))}
-            </FormField>
+              fieldName={`rules[${idx}].weekdayFilter[${dayIdx}]`}
+              name={day}
+            />
             <Spacer />
-          </TableCell>
-        </Hidden>
-        <TableCell padding='none' className={classes.noBorder}>
+          </td>
+        ))}
+        <td className='ga-rule-cell pr-4 md:hidden'>
+          <FormField
+            fullWidth
+            component={WeekdayFilter}
+            noError
+            required
+            disabled={disabled}
+            aria-label='Weekday Filter'
+            name={`rules[${idx}].weekdayFilter`}
+          />
+          <Spacer />
+        </td>
+
+        <td className='ga-rule-cell w-12'>
           {props.value.rules.length > 1 && (
             <IconButton
               aria-label='Delete rule'
@@ -228,14 +267,13 @@ export default function ScheduleRuleForm(
                   rules: value.rules.filter((r, i) => i !== idx),
                 })
               }
-              size='large'
             >
               <Trash />
             </IconButton>
           )}
           <Spacer />
-        </TableCell>
-      </TableRow>
+        </td>
+      </tr>
     )
   }
 
@@ -258,42 +296,32 @@ export default function ScheduleRuleForm(
           />
         </Grid>
         <Grid item xs={12}>
-          <Typography color='textSecondary' sx={{ fontStyle: 'italic' }}>
+          <Typography color='textSecondary' className='italic'>
             Times shown in schedule timezone ({zone || '...'})
           </Typography>
         </Grid>
-        <Grid item xs={12} style={{ paddingTop: 0 }}>
-          <Table data-cy='target-rules' className={classes.table}>
-            <TableHead>
-              <TableRow>
-                <TableCell
-                  className={classNames(classes.startEnd, classes.noBorder)}
-                >
+        <Grid item xs={12} className='!pt-0'>
+          <table data-cy='target-rules' className='ga-rule-table'>
+            <thead>
+              <tr>
+                <th className='ga-rule-cell min-w-[6em] pr-4 text-left font-medium text-ink-soft'>
                   Start
-                </TableCell>
-                <TableCell
-                  className={classNames(classes.startEnd, classes.noBorder)}
-                >
+                </th>
+                <th className='ga-rule-cell min-w-[6em] pr-4 text-left font-medium text-ink-soft'>
                   End
-                </TableCell>
-                <Hidden mdDown>
-                  {days.map((d) => (
-                    <TableCell key={d} padding='checkbox'>
-                      {d.slice(0, 3)}
-                    </TableCell>
-                  ))}
-                </Hidden>
-                <Hidden mdUp>
-                  <TableCell
-                    className={classNames(classes.dayFilter, classes.noBorder)}
+                </th>
+                {days.map((d) => (
+                  <th
+                    className='ga-rule-cell hidden text-center font-medium text-ink-soft md:table-cell'
+                    key={d}
                   >
-                    Days
-                  </TableCell>
-                </Hidden>
-                <TableCell
-                  padding='none'
-                  className={classNames({ [classes.noBorder]: isMobile })}
-                >
+                    {d.slice(0, 3)}
+                  </th>
+                ))}
+                <th className='ga-rule-cell pr-4 text-left font-medium text-ink-soft md:hidden'>
+                  Days
+                </th>
+                <th className='ga-rule-cell w-12'>
                   <IconButton
                     aria-label='Add rule'
                     disabled={disabled}
@@ -314,17 +342,16 @@ export default function ScheduleRuleForm(
                         }),
                       })
                     }
-                    size='large'
                   >
                     <Add />
                   </IconButton>
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
               {props.value.rules.map((r, idx) => renderRuleField(idx))}
-            </TableBody>
-          </Table>
+            </tbody>
+          </table>
         </Grid>
       </Grid>
     </FormContainer>

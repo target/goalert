@@ -1,18 +1,14 @@
 import React, { useState, ReactNode, Suspense } from 'react'
 import { gql, useQuery } from 'urql'
-import { Button, Card, CardHeader, Grid, IconButton } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
-import { Add } from '@mui/icons-material'
+import { Button, Card, CardHeader, IconButton } from '../ui'
+import { Add, Warning } from '../icons'
 import { sortContactMethods } from './util'
-import OtherActions from '../util/OtherActions'
+import OtherActions, { OtherAction } from '../util/OtherActions'
 import UserContactMethodDeleteDialog from './UserContactMethodDeleteDialog'
-import { Warning } from '../icons'
 import UserContactMethodVerificationDialog from './UserContactMethodVerificationDialog'
 import { useIsWidthDown } from '../util/useWidth'
 import { GenericError, ObjectNotFound } from '../error-pages'
 import SendTestDialog from './SendTestDialog'
-import { styles as globalStyles } from '../styles/materialStyles'
 import { UserContactMethod, UserNotificationRule } from '../../schema'
 import { useSessionInfo, useContactMethodTypes } from '../util/RequireConfig'
 import UserContactMethodEditDialog from './UserContactMethodEditDialog'
@@ -54,26 +50,14 @@ const query = gql`
   }
 `
 
-interface ListItemAction {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  tooltip?: string
-}
-
 interface UserContactMethodListProps {
   userID: string
   readOnly?: boolean
 }
 
-const useStyles = makeStyles((theme: Theme) => ({
-  cardHeader: globalStyles(theme).cardHeader,
-}))
-
 export default function UserContactMethodList(
   props: UserContactMethodListProps,
 ): ReactNode {
-  const classes = useStyles()
   const mobile = useIsWidthDown('md')
 
   const [showAddDialog, setShowAddDialog] = useState(false)
@@ -118,26 +102,25 @@ export default function UserContactMethodList(
       <IconButton
         data-cy='cm-disabled'
         aria-label='Reactivate contact method'
-        onClick={() => setShowVerifyDialogByID(cm.id)}
+        onClick={(): void => setShowVerifyDialogByID(cm.id)}
         disabled={props.readOnly}
-        size='large'
       >
         <Warning message='Contact method disabled' />
       </IconButton>
     )
   }
 
-  function getActionMenuItems(cm: UserContactMethod): ListItemAction[] {
+  function getActionMenuItems(cm: UserContactMethod): OtherAction[] {
     const actions = [
       {
         label: 'Edit',
-        onClick: () => setShowEditDialogByID(cm.id),
+        onClick: (): void => setShowEditDialogByID(cm.id),
         disabled: false,
         tooltip: '',
       },
       {
         label: 'Delete',
-        onClick: () => setShowDeleteDialogByID(cm.id),
+        onClick: (): void => setShowDeleteDialogByID(cm.id),
         disabled: false,
         tooltip: '',
       },
@@ -147,7 +130,7 @@ export default function UserContactMethodList(
     if (!cm.disabled) {
       actions.push({
         label: 'Send Test',
-        onClick: () => setShowSendTestByID(cm.id),
+        onClick: (): void => setShowSendTestByID(cm.id),
         disabled: !isCurrentUser,
         tooltip: !isCurrentUser
           ? 'Send Test only available for your own contact methods'
@@ -156,7 +139,7 @@ export default function UserContactMethodList(
     } else {
       actions.push({
         label: 'Reactivate',
-        onClick: () => setShowVerifyDialogByID(cm.id),
+        onClick: (): void => setShowVerifyDialogByID(cm.id),
         disabled: !isCurrentUser,
         tooltip: !isCurrentUser
           ? 'Reactivate only available for your own contact methods'
@@ -168,24 +151,18 @@ export default function UserContactMethodList(
 
   function getSecondaryAction(cm: UserContactMethod): JSX.Element {
     return (
-      <Grid container spacing={2} alignItems='center' wrap='nowrap'>
+      <span className='flex shrink-0 items-center gap-2'>
         {cm.disabled && !props.readOnly && !mobile && isCurrentUser && (
-          <Grid item>
-            <Button
-              aria-label='Reactivate contact method'
-              onClick={() => setShowVerifyDialogByID(cm.id)}
-              variant='contained'
-            >
-              Reactivate
-            </Button>
-          </Grid>
+          <Button
+            aria-label='Reactivate contact method'
+            onClick={(): void => setShowVerifyDialogByID(cm.id)}
+            variant='contained'
+          >
+            Reactivate
+          </Button>
         )}
-        {!props.readOnly && (
-          <Grid item>
-            <OtherActions actions={getActionMenuItems(cm)} />
-          </Grid>
-        )}
-      </Grid>
+        {!props.readOnly && <OtherActions actions={getActionMenuItems(cm)} />}
+      </span>
     )
   }
 
@@ -205,11 +182,11 @@ export default function UserContactMethodList(
   }
 
   return (
-    <Grid item xs={12}>
+    <div className='w-full'>
       <Card>
         <CardHeader
-          className={classes.cardHeader}
-          titleTypographyProps={{ component: 'h2', variant: 'h5' }}
+          className='pb-0 m-0'
+          component='h2'
           title='Contact Methods'
           action={
             !mobile ? (
@@ -289,6 +266,6 @@ export default function UserContactMethodList(
           )}
         </Suspense>
       </Card>
-    </Grid>
+    </div>
   )
 }

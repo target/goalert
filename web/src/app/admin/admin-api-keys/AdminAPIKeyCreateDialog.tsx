@@ -5,9 +5,9 @@ import { fieldErrors, nonFieldErrors } from '../../util/errutil'
 import FormDialog from '../../dialogs/FormDialog'
 import AdminAPIKeyForm from './AdminAPIKeyForm'
 import { CreateGQLAPIKeyInput, GQLAPIKey } from '../../../schema'
-import { CheckCircleOutline as SuccessIcon } from '@mui/icons-material'
+import { CheckCircleOutline as SuccessIcon } from '../../icons'
 import { DateTime } from 'luxon'
-import { Grid, Typography, FormHelperText } from '@mui/material'
+import { Typography } from '../../ui'
 
 // query for creating new api key which accepts CreateGQLAPIKeyInput param
 // return token created upon successfull transaction
@@ -36,15 +36,15 @@ const fromExistingQuery = gql`
 
 function AdminAPIKeyToken(props: { token: string }): React.ReactNode {
   return (
-    <Grid item xs={12}>
-      <Typography sx={{ mb: 3 }}>
+    <div className='w-full min-w-0'>
+      <Typography className='mb-3'>
         <CopyText title={props.token} value={props.token} placement='bottom' />
       </Typography>
-      <FormHelperText>
+      <p className='ga-help'>
         Please copy and save the token as this is the only time you'll be able
         to view it.
-      </FormHelperText>
-    </Grid>
+      </p>
+    </div>
   )
 }
 
@@ -120,16 +120,10 @@ export default function AdminAPIKeyCreateDialog(props: {
       maxWidth='md'
       title={
         token ? (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              marginTop: '8px',
-            }}
-          >
-            <SuccessIcon sx={{ mr: (theme) => theme.spacing(1) }} />
+          <span className='mt-2 inline-flex items-center gap-2'>
+            <SuccessIcon aria-hidden />
             <Typography>Success!</Typography>
-          </div>
+          </span>
         ) : (
           'Create New API Key'
         )

@@ -119,7 +119,7 @@ updates:
     allow:
       - dependency-type: 'direct'
 
-  - package-ecosystem: 'bun'
+  - package-ecosystem: 'npm'
     directory: '/'
     schedule:
       interval: 'weekly'
@@ -129,12 +129,8 @@ updates:
     allow:
       - dependency-type: 'direct'
     groups:
-      js-mui-deps:
-        patterns: ['@mui/*']
       js-deps:
         patterns: ['*']
-        exclude-patterns:
-          - '@mui/*'
         update-types:
           - 'patch'
           - 'minor'

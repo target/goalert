@@ -1,30 +1,23 @@
 import React from 'react'
 import { PropTypes as p } from 'prop-types'
-import DialogContent from '@mui/material/DialogContent'
-import Typography from '@mui/material/Typography'
-import Error from '@mui/icons-material/Error'
-import { styles as globalStyles } from '../../styles/materialStyles'
-import { Zoom } from '@mui/material'
+import { DialogContent, Typography } from '../../ui'
+import { Error } from '../../icons'
 
-import makeStyles from '@mui/styles/makeStyles'
-
-const useStyles = makeStyles((theme) => ({
-  ...globalStyles(theme),
-}))
+/**
+ * The error line inside a dialog.
+ *
+ * Renders a reserved blank line when there is no error, so that adding one does
+ * not shift the rest of the dialog.
+ */
 function DialogContentError(props) {
-  const classes = useStyles()
   const { error, noPadding, ...other } = props
   const style = noPadding ? { paddingBottom: 0 } : null
 
   // maintains screen space if no error
   if (!error) {
     return (
-      <DialogContent style={style}>
-        <Typography
-          component='p'
-          variant='subtitle1'
-          style={{ display: 'flex' }}
-        >
+      <DialogContent style={style} {...other}>
+        <Typography component='p' variant='subtitle1' className='flex'>
           &nbsp;
         </Typography>
       </DialogContent>
@@ -33,17 +26,10 @@ function DialogContentError(props) {
 
   return (
     <DialogContent style={{ textAlign: 'center', ...style }} {...other}>
-      <Zoom in>
-        <Typography
-          component='p'
-          variant='subtitle1'
-          style={{ display: 'flex' }}
-        >
-          <Error className={classes.error} />
-          &nbsp;
-          <span className={classes.error}>{error}</span>
-        </Typography>
-      </Zoom>
+      <p className='ga-zoom-in flex items-center justify-center gap-1'>
+        <Error className='text-err' />
+        <span className='text-err'>{error}</span>
+      </p>
     </DialogContent>
   )
 }

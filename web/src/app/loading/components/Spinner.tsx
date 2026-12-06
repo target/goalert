@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import CircularProgress from '@mui/material/CircularProgress'
-import Typography from '@mui/material/Typography'
+import Typography from '../../ui/Typography'
 
 import { DEFAULT_SPIN_DELAY_MS, DEFAULT_SPIN_WAIT_MS } from '../../config'
+import { Spinner as SpinnerRing } from '../../ui'
 
 interface SpinnerProps {
   // Wait `delayMs` milliseconds before rendering a spinner.
@@ -49,7 +49,6 @@ export default function Spinner(props: SpinnerProps): React.JSX.Element | null {
   const style: React.CSSProperties = props.text
     ? {
         height: '1.5em',
-        color: 'gray',
         display: 'flex',
         alignItems: 'center',
       }
@@ -62,9 +61,10 @@ export default function Spinner(props: SpinnerProps): React.JSX.Element | null {
 
   return (
     <div style={style}>
-      <CircularProgress
+      <SpinnerRing
+        className='text-ink-faint'
         data-cy='loading-spinner'
-        size={props.text ? '1em' : '40px'}
+        size={props.text ? 20 : 40}
       />
       &nbsp;<Typography variant='body2'>{props.text}</Typography>
     </div>

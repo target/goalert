@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { TextField, TextFieldProps } from '@mui/material'
+import TextField, { TextFieldProps } from '../ui/TextField'
+import type { TextFieldEventParam } from '../ui/TextField'
 
 type NumberFieldProps = TextFieldProps & {
   // float indicates that decimals should be accepted
@@ -45,20 +46,22 @@ export default function NumberField(props: NumberFieldProps): JSX.Element {
         // fire change event to clamped value
         setInputValue(num.toString())
         e.target.value = num.toString()
-        onChange(e)
+        onChange(e as React.ChangeEvent<HTMLInputElement>)
       }}
-      onChange={(e) => {
-        const val = e.target.value
+      onChange={(e: TextFieldEventParam) => {
+        const val = (e as React.ChangeEvent<HTMLInputElement>).target.value
         const num = parse(val)
 
-        e.target.value = num.toString().replace(/[^0-9.-]/g, '')
-        setInputValue(e.target.value)
+        ;(e as React.ChangeEvent<HTMLInputElement>).target.value = num
+          .toString()
+          .replace(/[^0-9.-]/g, '')
+        setInputValue((e as React.ChangeEvent<HTMLInputElement>).target.value)
 
         if (typeof min === 'number' && min > num) return
         if (typeof max === 'number' && max < num) return
         if (Number.isNaN(num)) return
 
-        return onChange(e)
+        return onChange(e as React.ChangeEvent<HTMLInputElement>)
       }}
       inputProps={{ min, max, step }}
     />

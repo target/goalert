@@ -5,10 +5,10 @@ import {
   Button,
   Dialog,
   DialogActions,
-  DialogTitle,
   DialogContent,
   DialogContentText,
-} from '@mui/material'
+  DialogTitle,
+} from '../ui'
 import toTitleCase from '../util/toTitleCase'
 import { DateTime, Duration } from 'luxon'
 import {
@@ -43,14 +43,15 @@ const mutation = gql`
   }
 `
 
+/** Token class for a test-run status; MUI's palette name became a text colour. */
 function getTestStatusColor(status?: string | null): string {
   switch (status) {
     case 'OK':
-      return 'success'
+      return 'text-ok'
     case 'ERROR':
-      return 'error'
+      return 'text-err'
     default:
-      return 'warning'
+      return 'text-warn'
   }
 }
 
@@ -73,7 +74,7 @@ export function SendTestContent(props: SendTestContentProps): React.ReactNode {
         </DialogContentText>
 
         {props.sentTime && (
-          <DialogContentText style={{ marginTop: '1rem' }}>
+          <DialogContentText className='mt-4'>
             The test message was scheduled for delivery at{' '}
             <Time time={props.sentTime} />.
           </DialogContentText>
@@ -90,7 +91,7 @@ export function SendTestContent(props: SendTestContentProps): React.ReactNode {
           <Spinner text='Waiting in queue...' />
         ) : (
           <DialogContentText
-            color={getTestStatusColor(props.sentState?.status)}
+            className={getTestStatusColor(props.sentState?.status)}
           >
             <b>Status:</b> {toTitleCase(props.sentState?.details || '')}
           </DialogContentText>
@@ -105,6 +106,11 @@ export default function SendTestDialog(
 ): JSX.Element {
   const { onClose, contactMethodID } = props
   const [sendTestStatus, sendTest] = useMutation(mutation)
+
+  // ui/Dialog reports closes as a plain SyntheticEvent (backdrop click or
+  // Escape), so the event is normalized before it reaches the caller.
+  const closeDialog = (event: React.SyntheticEvent): void =>
+    onClose(event as unknown as React.MouseEvent)
 
   const [cmInfo, refreshCMInfo] = useQuery<{
     userContactMethod: UserContactMethod
@@ -126,7 +132,7 @@ export default function SendTestDialog(
   useEffect(() => {
     const t = setInterval(refreshCMInfo, 3000)
     return () => clearInterval(t)
-  }, [])
+  }, [refreshCMInfo])
 
   // We keep a stable timestamp to track how long the dialog has been open.
   const [now] = useState(DateTime.utc())
@@ -159,7 +165,7 @@ export default function SendTestDialog(
   }, [isWaitingToSend, alreadySent])
 
   return (
-    <Dialog open onClose={onClose}>
+    <Dialog open onClose={closeDialog}>
       <DialogTitle>Test Contact Method</DialogTitle>
       <SendTestContent
         dest={cm.dest}
@@ -175,7 +181,7 @@ export default function SendTestDialog(
         }
       />
       <DialogActions>
-        <Button color='primary' variant='contained' onClick={onClose}>
+        <Button color='primary' variant='contained' onClick={closeDialog}>
           Done
         </Button>
       </DialogActions>

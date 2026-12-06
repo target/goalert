@@ -1,11 +1,9 @@
 import React, { ReactElement, ReactNode } from 'react'
 import { sortBy } from 'lodash'
-import Chip from '@mui/material/Chip'
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
 import { Destination } from '../../schema'
 import DestinationChip from '../util/DestinationChip'
 import { Warning } from '../icons'
+import { Chip, Grid, Typography } from '../ui'
 
 export function renderChipsDest(_a: Destination[]): ReactElement {
   const actions = sortBy(_a.slice(), ['type', 'displayInfo.text'])
@@ -14,7 +12,7 @@ export function renderChipsDest(_a: Destination[]): ReactElement {
       <Chip
         label='No destinations'
         icon={
-          <div style={{ padding: '4px' }}>
+          <div className='p-1'>
             <Warning
               placement='bottom'
               message='With no destinations configured, nothing will happen when an alert reaches this step'
@@ -73,7 +71,7 @@ export function renderDelayMessage(
   }
 
   return (
-    <Typography variant='caption' component='p' sx={{ pt: 2 }}>
+    <Typography variant='caption' component='p' className='pt-2'>
       {repeatText}
     </Typography>
   )
@@ -90,7 +88,7 @@ export function renderMultiAckMessage(step: { multiAck: boolean }): ReactNode {
   }
 
   return (
-    <Typography variant='caption' component='p' sx={{ pt: 2 }}>
+    <Typography variant='caption' component='p' className='pt-2'>
       Notifications continue after acknowledgment (multi-ack)
     </Typography>
   )

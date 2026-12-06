@@ -1,37 +1,34 @@
-import React, { ReactNode } from 'react'
-import { CardHeader, Typography } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
+import React from 'react'
+import { cx } from '../ui'
 
-const useStyles = makeStyles(() => ({
-  headerNote: {
-    fontStyle: 'italic',
-  },
-}))
+export type ListHeaderProps = {
+  className?: string
 
-export interface ListHeaderProps {
-  // cardHeader will be displayed at the top of the card
-  cardHeader?: ReactNode
-  // header elements will be displayed at the top of the list.
-  headerNote?: string // left-aligned
-  headerAction?: React.JSX.Element // right-aligned
+  children?: React.ReactNode
+
+  // If true, the header will be hidden on mobile
+  hideOnMobile?: boolean
+  // If true, the header will have a bottom margin
+  bottomMargin?: boolean
 }
 
-export function ListHeader(props: ListHeaderProps): React.JSX.Element {
-  const classes = useStyles()
-  const { headerNote, headerAction, cardHeader } = props
+/**
+ * Header for a list.
+ *
+ * Flexes with wrap so that a long title plus a row of controls reflows onto
+ * multiple lines at narrow widths instead of overflowing the viewport.
+ */
+export default function ListHeader(props: ListHeaderProps): React.ReactNode {
   return (
-    <React.Fragment>
-      {cardHeader}
-      {(headerNote || headerAction) && (
-        <CardHeader
-          subheader={
-            <Typography color='textSecondary' className={classes.headerNote}>
-              {headerNote}
-            </Typography>
-          }
-          action={headerAction}
-        />
+    <div
+      className={cx(
+        'flex flex-wrap items-center gap-2',
+        props.bottomMargin ? 'mb-2' : undefined,
+        props.hideOnMobile && 'hidden sm:flex',
+        props.className,
       )}
-    </React.Fragment>
+    >
+      {props.children}
+    </div>
   )
 }

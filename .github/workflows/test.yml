@@ -24,12 +24,12 @@ jobs:
         with:
           node-version: '20'
       - name: Install tools and JS dependencies
-        run: make bin/tools/bun bin/tools/mailpit node_modules
+        run: make node_modules
       - name: JS format, lint and typecheck
         run: |
-          ./bin/tools/bun -b run fmt
-          ./bin/tools/bun -b run lint
-          ./bin/tools/bun -b run check
+          npm run fmt
+          npm run lint
+          npm run check
       - name: Go lint
         run: make check-go
       - name: Codecheck
@@ -44,7 +44,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: |
           make bin/tools/prometheus
-          ./bin/tools/bun run playwright install --with-deps chromium
+          npx playwright install --with-deps chromium
           sudo apt-get update
           sudo apt-get install -y xvfb dbus-x11
       - name: Playwright E2E

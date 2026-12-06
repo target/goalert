@@ -51,7 +51,7 @@ func TestGraphQLUserContactMethodsBatch(t *testing.T) {
 	h := harness.NewHarness(t, sql, "")
 	defer h.Close()
 
-	newCM := func(userID, name string, private bool) string {
+	newCM := func(userID, name, phone string, private bool) string {
 		t.Helper()
 		var resp struct {
 			CreateUserContactMethod struct{ ID string }
@@ -62,19 +62,19 @@ func TestGraphQLUserContactMethodsBatch(t *testing.T) {
 				"name": "%s",
 				"private": %t,
 				"dest":{
-					"type":"builtin-smtp-email",
-					"args":{"email_address":"%s@example.com"}
+					"type":"builtin-twilio-sms",
+					"args":{"phone_number":"%s"}
 				},
 				"newUserNotificationRule": {"delayMinutes": 0}
-			}}`, userID, name, private, name)))
+			}}`, userID, name, private, phone)))
 		require.Empty(t, g.Errors, "expected no errors")
 		require.NoError(t, json.Unmarshal(g.Data, &resp))
 		return resp.CreateUserContactMethod.ID
 	}
 
-	user1CM := newCM(h.UUID("user1"), "user1-cm", false)
-	user2CM := newCM(h.UUID("user2"), "user2-cm", false)
-	user2PrivCM := newCM(h.UUID("user2"), "user2-priv-cm", true)
+	user1CM := newCM(h.UUID("user1"), "user1-cm", "+17633000000", false)
+	user2CM := newCM(h.UUID("user2"), "user2-cm", "+17633000001", false)
+	user2PrivCM := newCM(h.UUID("user2"), "user2-priv-cm", "+17633000002", true)
 
 	var batch struct {
 		Users struct {

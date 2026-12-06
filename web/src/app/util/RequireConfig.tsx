@@ -177,7 +177,7 @@ export function useConfig(): ConfigData {
 //
 // Example:
 // ```js
-// const [twilio, smtp] = useConfigValue('Twilio.Enable', 'SMTP.Enable')
+// const [twilio, webhook] = useConfigValue('Twilio.Enable', 'Webhook.Enable')
 // ```
 export function useConfigValue(...fields: ConfigID[]): Value[] {
   const config = useConfig()

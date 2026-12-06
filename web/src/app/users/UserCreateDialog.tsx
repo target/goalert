@@ -3,7 +3,7 @@ import { gql, useMutation } from 'urql'
 import { fieldErrors, nonFieldErrors } from '../util/errutil'
 import FormDialog from '../dialogs/FormDialog'
 import { FormContainer, FormField } from '../forms'
-import { Checkbox, FormControlLabel, Grid, TextField } from '@mui/material'
+import { Checkbox, Grid, TextField } from '../ui'
 import { useConfigValue } from '../util/RequireConfig'
 import { useLocation } from 'wouter'
 
@@ -130,12 +130,11 @@ function UserCreateDialog(props: UserCreateDialogProps): React.ReactNode {
               />
             </Grid>
             <Grid item xs={12}>
-              <FormControlLabel
-                control={
-                  <FormField component={Checkbox} checkbox name='isAdmin' />
-                }
+              <FormField
+                component={Checkbox}
+                checkbox
+                name='isAdmin'
                 label='Admin'
-                labelPlacement='end'
               />
             </Grid>
           </Grid>

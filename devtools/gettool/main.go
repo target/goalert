@@ -43,10 +43,6 @@ func main() {
 		err = getPrometheus(*version, *output)
 	case "protoc":
 		err = getProtoC(*version, *output)
-	case "bun":
-		err = getBun(*version, *output)
-	case "mailpit":
-		err = getMailpit(*version, *output)
 	case "k6":
 		err = getK6(*version, *output)
 	case "golangci-lint":

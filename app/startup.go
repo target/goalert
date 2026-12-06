@@ -5,7 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/target/goalert/expflag"
-	"github.com/target/goalert/notification/email"
+	"github.com/target/goalert/notification/actiongroup"
 	"github.com/target/goalert/notification/webhook"
 	"github.com/target/goalert/permission"
 
@@ -61,6 +61,7 @@ func (app *App) startupAll(ctx context.Context) error {
 	app.initStartup(ctx, "Startup.Engine", app.initEngine)
 	app.initStartup(ctx, "Startup.Auth", app.initAuth)
 	app.initStartup(ctx, "Startup.GraphQL", app.initGraphQL)
+	app.initStartup(ctx, "Startup.EventHub", app.initEventHub)
 
 	app.initStartup(ctx, "Startup.HTTPServer", app.initHTTP)
 
@@ -70,11 +71,11 @@ func (app *App) startupAll(ctx context.Context) error {
 
 	app.DestRegistry.RegisterProvider(ctx, app.twilioSMS)
 	app.DestRegistry.RegisterProvider(ctx, app.twilioVoice)
-	app.DestRegistry.RegisterProvider(ctx, email.NewSender(ctx))
 	app.DestRegistry.RegisterProvider(ctx, app.ScheduleStore)
 	app.DestRegistry.RegisterProvider(ctx, app.UserStore)
 	app.DestRegistry.RegisterProvider(ctx, app.RotationStore)
 	app.DestRegistry.RegisterProvider(ctx, webhook.NewSender(ctx, app.httpClient))
+	app.DestRegistry.RegisterProvider(ctx, actiongroup.NewSender(app.httpClient))
 	if app.cfg.StubNotifiers {
 		app.DestRegistry.StubNotifiers()
 	}

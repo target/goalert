@@ -1,18 +1,9 @@
 import React, { useState, ReactNode, Suspense } from 'react'
 import { gql, useQuery } from 'urql'
-import {
-  Button,
-  Card,
-  CardHeader,
-  Grid,
-  IconButton,
-  Theme,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Add, Delete } from '@mui/icons-material'
+import { Button, Card, CardHeader, IconButton } from '../ui'
+import { Add, Delete } from '../icons'
 import { formatNotificationRule, sortNotificationRules } from './util'
 import UserNotificationRuleDeleteDialog from './UserNotificationRuleDeleteDialog'
-import { styles as globalStyles } from '../styles/materialStyles'
 import UserNotificationRuleCreateDialog from './UserNotificationRuleCreateDialog'
 import { useIsWidthDown } from '../util/useWidth'
 import { ObjectNotFound, GenericError } from '../error-pages'
@@ -51,21 +42,13 @@ const query = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => {
-  const { cardHeader } = globalStyles(theme)
-  return {
-    cardHeader,
-  }
-})
-
 export default function UserNotificationRuleList(props: {
   userID: string
   readOnly: boolean
 }): ReactNode {
-  const classes = useStyles()
   const mobile = useIsWidthDown('md')
   const [showAddDialog, setShowAddDialog] = useState(false)
-  const [deleteID, setDeleteID] = useState(null)
+  const [deleteID, setDeleteID] = useState<string | null>(null)
 
   const [{ data, error }] = useQuery({
     query,
@@ -79,18 +62,18 @@ export default function UserNotificationRuleList(props: {
   const { user }: { user: User } = data
 
   return (
-    <Grid item xs={12}>
+    <div className='w-full'>
       <Card>
         <CardHeader
-          className={classes.cardHeader}
-          titleTypographyProps={{ component: 'h2', variant: 'h5' }}
+          className='pb-0 m-0'
+          component='h2'
           title='Notification Rules'
           action={
             !mobile ? (
               <Button
                 title='Add Notification Rule'
                 variant='contained'
-                onClick={() => setShowAddDialog(true)}
+                onClick={(): void => setShowAddDialog(true)}
                 startIcon={<Add />}
                 disabled={user?.contactMethods.length === 0}
               >
@@ -125,7 +108,7 @@ export default function UserNotificationRuleList(props: {
                   props.readOnly ? null : (
                     <IconButton
                       aria-label='Delete notification rule'
-                      onClick={() => setDeleteID(nr.id)}
+                      onClick={(): void => setDeleteID(nr.id)}
                       color='secondary'
                     >
                       <Delete />
@@ -141,16 +124,16 @@ export default function UserNotificationRuleList(props: {
         {showAddDialog && (
           <UserNotificationRuleCreateDialog
             userID={props.userID}
-            onClose={() => setShowAddDialog(false)}
+            onClose={(): void => setShowAddDialog(false)}
           />
         )}
         {deleteID && (
           <UserNotificationRuleDeleteDialog
             ruleID={deleteID}
-            onClose={() => setDeleteID(null)}
+            onClose={(): void => setDeleteID(null)}
           />
         )}
       </Suspense>
-    </Grid>
+    </div>
   )
 }

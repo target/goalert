@@ -1,10 +1,6 @@
 import React, { useState } from 'react'
 import { gql, useMutation } from 'urql'
-import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import Grid from '@mui/material/Grid'
-import makeStyles from '@mui/styles/makeStyles'
-
+import { Button } from '../ui'
 import AlertsList from '../alerts/AlertsList'
 import FormDialog from '../dialogs/FormDialog'
 import AlertsListFilter from '../alerts/components/AlertsListFilter'
@@ -15,17 +11,9 @@ const mutation = gql`
   }
 `
 
-const useStyles = makeStyles({
-  filter: {
-    width: 'fit-content',
-  },
-})
-
 export default function ServiceAlerts(props: {
   serviceID: string
 }): JSX.Element {
-  const classes = useStyles()
-
   const [alertStatus, setAlertStatus] = useState('')
   const [showDialog, setShowDialog] = useState(false)
   const [mutationStatus, mutate] = useMutation(mutation)
@@ -49,17 +37,17 @@ export default function ServiceAlerts(props: {
   }
 
   const secondaryActions = (
-    <Grid className={classes.filter} container spacing={2} alignItems='center'>
-      <Grid item>
-        <AlertsListFilter />
-      </Grid>
-      <Grid item>
-        <ButtonGroup variant='outlined'>
-          <Button onClick={handleClickAckAll}>Acknowledge All</Button>
-          <Button onClick={handleClickCloseAll}>Close All</Button>
-        </ButtonGroup>
-      </Grid>
-    </Grid>
+    <div className='flex w-fit flex-wrap items-center gap-2'>
+      <AlertsListFilter />
+      <div className='flex items-center gap-1'>
+        <Button variant='outlined' onClick={handleClickAckAll}>
+          Acknowledge All
+        </Button>
+        <Button variant='outlined' onClick={handleClickCloseAll}>
+          Close All
+        </Button>
+      </div>
+    </div>
   )
 
   return (

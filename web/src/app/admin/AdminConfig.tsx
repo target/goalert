@@ -1,25 +1,11 @@
 import React, { useState } from 'react'
 import { useQuery, gql } from 'urql'
-import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import Divider from '@mui/material/Divider'
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
+import { Button, Card, Chip, Divider, TextField, Typography, cx } from '../ui'
+import { ExpandMore } from '../icons'
 import _, { startCase, isEmpty, uniq, chain } from 'lodash'
 import AdminSection from './AdminSection'
 import AdminDialog from './AdminDialog'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Form } from '../forms'
-import {
-  InputAdornment,
-  TextField,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  Chip,
-} from '@mui/material'
 import CopyText from '../util/CopyText'
 import Spinner from '../loading/components/Spinner'
 import { GenericError } from '../error-pages'
@@ -42,32 +28,6 @@ const query = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => ({
-  accordionDetails: {
-    padding: 0,
-    display: 'block',
-  },
-  form: {
-    width: '100%',
-  },
-  saveDisabled: {
-    color: 'rgba(255, 255, 255, 0.5)',
-  },
-  heading: {
-    fontSize: '1.1rem',
-    flexBasis: '33.33%',
-    flexShrink: 0,
-  },
-  secondaryHeading: {
-    fontSize: theme.typography.pxToRem(15),
-    color: theme.palette.text.secondary,
-    flexGrow: 1,
-  },
-  changeChip: {
-    justifyContent: 'flex-end',
-  },
-}))
-
 interface ConfigValues {
   [id: string]: string
 }
@@ -80,8 +40,67 @@ function formatHeading(s = ''): string {
     .replace(/R Ls\b/, 'RLs') // fix usages of `URLs`
 }
 
+/**
+ * A collapsible section of config values.
+ *
+ * Replaces MUI's `Accordion`/`AccordionSummary`/`AccordionDetails`: the summary
+ * is a real `<button>` (so it is a 44px tap target and keyboard-operable), and
+ * the panel is a plain div toggled by the `Collapse`-less `hidden` class.
+ */
+function ConfigAccordion(props: {
+  groupID: string
+  expanded: boolean
+  changeCount: number
+  heading: string
+  status: string
+  onToggle: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  const { groupID, expanded, changeCount, heading, status } = props
+  const panelID = `accordion-sect-${groupID}`
+
+  return (
+    <Card className='mb-2'>
+      <button
+        type='button'
+        id={`accordion-${groupID}`}
+        aria-expanded={expanded}
+        aria-controls={panelID}
+        onClick={props.onToggle}
+        className='ga-row w-full cursor-pointer text-left'
+      >
+        <Typography component='h2' variant='subtitle1' className='shrink-0'>
+          {heading}
+        </Typography>
+        <Typography className='min-w-0 flex-1 truncate text-sm text-ink-soft'>
+          {status}
+        </Typography>
+        {changeCount > 0 && (
+          <Chip
+            size='small'
+            color='warning'
+            label={`${changeCount} unsaved change${
+              changeCount === 1 ? '' : 's'
+            }`}
+          />
+        )}
+        <ExpandMore
+          aria-hidden
+          className={cx(
+            'shrink-0 transition-transform',
+            expanded && 'rotate-180',
+          )}
+        />
+      </button>
+      <div id={panelID} role='region' hidden={!expanded}>
+        <Divider />
+        {props.children}
+      </div>
+    </Card>
+  )
+}
+
 export default function AdminConfig(): React.JSX.Element {
-  const classes = useStyles()
   const [confirm, setConfirm] = useState(false)
   const [values, setValues] = useState({})
   const [section, setSection] = useState(false as false | string)
@@ -120,8 +139,10 @@ export default function AdminConfig(): React.JSX.Element {
 
   const hintName = (id: string): string => startCase(id.split('.')[1])
 
-  const handleExpandChange = (id: string) => () =>
-    setSection(id === section ? false : id)
+  const handleExpandChange =
+    (id: string): (() => void) =>
+    () =>
+      setSection(id === section ? false : id)
 
   const hasEnable = (sectionID: string): boolean =>
     configValues.some((v) => v.id === sectionID + '.Enable')
@@ -133,25 +154,25 @@ export default function AdminConfig(): React.JSX.Element {
     _.keys(values).filter((key) => key.startsWith(id + '.')).length
 
   return (
-    <Grid container spacing={2}>
-      <Grid item xs={12} container justifyContent='flex-end'>
-        <ButtonGroup variant='outlined'>
-          <Button
-            data-cy='reset'
-            disabled={isEmpty(values)}
-            onClick={() => setValues({})}
-          >
-            Reset
-          </Button>
-          <Button
-            data-cy='save'
-            disabled={isEmpty(values)}
-            onClick={() => setConfirm(true)}
-          >
-            Save
-          </Button>
-        </ButtonGroup>
-      </Grid>
+    <div className='flex w-full min-w-0 flex-col gap-2'>
+      <div className='flex flex-wrap justify-end gap-2'>
+        <Button
+          data-cy='reset'
+          variant='outlined'
+          disabled={isEmpty(values)}
+          onClick={(): void => setValues({})}
+        >
+          Reset
+        </Button>
+        <Button
+          data-cy='save'
+          variant='outlined'
+          disabled={isEmpty(values)}
+          onClick={(): void => setConfirm(true)}
+        >
+          Save
+        </Button>
+      </div>
 
       {confirm && (
         <AdminDialog
@@ -164,91 +185,57 @@ export default function AdminConfig(): React.JSX.Element {
         />
       )}
 
-      <Grid item xs={12}>
-        {groups.map((groupID: string, index: number) => (
-          <Accordion
-            key={groupID}
-            expanded={section === groupID}
-            onChange={handleExpandChange(groupID)}
-          >
-            <AccordionSummary
-              aria-expanded={section === groupID}
-              aria-controls={`accordion-sect-${groupID}`}
-              id={`accordion-${groupID}`}
-              expandIcon={<ExpandMoreIcon />}
-            >
-              <Typography
-                component='h2'
-                variant='subtitle1'
-                className={classes.heading}
-              >
-                {formatHeading(groupID)}
-              </Typography>
-              <Typography className={classes.secondaryHeading}>
-                {hasEnable(groupID) &&
-                  (isEnabled(groupID) ? 'Enabled' : 'Disabled')}
-              </Typography>
-              {(changeCount(groupID) && (
-                <Chip
-                  className={classes.changeChip}
-                  size='small'
-                  label={`${changeCount(groupID)} unsaved change${
-                    changeCount(groupID) === 1 ? '' : 's'
-                  }`}
-                />
-              )) ||
-                null}
-            </AccordionSummary>
-            <Divider />
-            <AccordionDetails
-              id={`accordion-sect-${groupID}`}
-              aria-labelledby={`accordion-${groupID}`}
-              className={classes.accordionDetails}
-              role='region'
-            >
-              <Form className={classes.form}>
-                <AdminSection
-                  value={values}
-                  onChange={(id: string, value: null | string) =>
-                    updateValue(id, value)
-                  }
-                  fields={configValues
-                    .filter(
-                      (f: ConfigValue) => f.id.split('.')[0] === groups[index],
-                    )
-                    .map((f: ConfigValue) => ({
-                      id: f.id,
-                      label: formatHeading(_.last(f.id.split('.'))),
-                      description: f.description,
-                      password: f.password,
-                      type: f.type,
-                      value: f.value,
-                      deprecated: f.deprecated,
-                    }))}
-                />
-              </Form>
-              {hintGroups[groupID] &&
-                hintGroups[groupID].map((h: ConfigHint) => (
-                  <TextField
-                    key={h.id}
-                    label={hintName(h.id)}
-                    value={h.value}
-                    variant='filled'
-                    margin='none'
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position='end'>
-                          <CopyText value={h.value} placement='left' asURL />
-                        </InputAdornment>
-                      ),
-                    }}
-                    fullWidth
-                  />
-                ))}
-            </AccordionDetails>
-          </Accordion>
-        ))}
-      </Grid>
-    </Grid>
+      {groups.map((groupID: string, index: number) => (
+        <ConfigAccordion
+          key={groupID}
+          groupID={groupID}
+          expanded={section === groupID}
+          changeCount={changeCount(groupID)}
+          heading={formatHeading(groupID)}
+          status={
+            hasEnable(groupID)
+              ? isEnabled(groupID)
+                ? 'Enabled'
+                : 'Disabled'
+              : ''
+          }
+          onToggle={handleExpandChange(groupID)}
+        >
+          <Form className='w-full'>
+            <AdminSection
+              value={values}
+              onChange={(id: string, value: null | string) =>
+                updateValue(id, value)
+              }
+              fields={configValues
+                .filter(
+                  (f: ConfigValue) => f.id.split('.')[0] === groups[index],
+                )
+                .map((f: ConfigValue) => ({
+                  id: f.id,
+                  label: formatHeading(_.last(f.id.split('.'))),
+                  description: f.description,
+                  password: f.password,
+                  type: f.type,
+                  value: f.value,
+                  deprecated: f.deprecated,
+                }))}
+            />
+          </Form>
+          {hintGroups[groupID] &&
+            hintGroups[groupID].map((h: ConfigHint) => (
+              <TextField
+                key={h.id}
+                label={hintName(h.id)}
+                value={h.value}
+                fullWidth
+                endAdornment={
+                  <CopyText value={h.value} placement='left' asURL />
+                }
+              />
+            ))}
+        </ConfigAccordion>
+      ))}
+    </div>
   )
 }

@@ -73,8 +73,8 @@ func TestPrivateCM(t *testing.T) {
 				"userID": "%s",
 				"name": "cm1",
 				"dest":{
-					"type":"builtin-smtp-email",
-					"args":{"email_address":"foobar@example.com"}
+					"type":"builtin-twilio-sms",
+					"args":{"phone_number":"+17633000000"}
 				},
 				"newUserNotificationRule": {"delayMinutes": 0}
 			}}`, h.UUID("user1"))))
@@ -88,8 +88,8 @@ func TestPrivateCM(t *testing.T) {
 			"name": "cm2",
 			"private": true,
 			"dest":{
-				"type":"builtin-smtp-email",
-				"args":{"email_address":"foobar-priv@example.com"}
+				"type":"builtin-twilio-sms",
+				"args":{"phone_number":"+17633000001"}
 			},
 			"newUserNotificationRule": {"delayMinutes": 0}
 		}}`, h.UUID("user1"))))

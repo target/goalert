@@ -29,6 +29,17 @@ func (app *App) _Run(ctx context.Context) error {
 		}
 	}()
 
+	if app.eventHub != nil {
+		go func() {
+			// reading stops when the context ends, which _Shutdown does
+			// before the Event Hub itself is closed.
+			err := app.eventHub.Run(ctx)
+			if err != nil && !errors.Is(err, context.Canceled) {
+				app.Logger.ErrorContext(ctx, "Failed to read the Event Hub.", slog.Any("error", err))
+			}
+		}()
+	}
+
 	app.Logger.InfoContext(ctx, "Listening.",
 		slog.String("address", app.l.Addr().String()),
 		slog.String("url", app.ConfigStore.Config().PublicURL()),

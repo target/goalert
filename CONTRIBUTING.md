@@ -20,6 +20,13 @@ It should always be safe to roll out a new version of GoAlert into an existing e
 
 As an example, a change to how data is stored must be readable by the version before it, which may still be running (docs/filestore-failure-modes.md, F19 and F30).
 
+Before placing a change, read [the architecture description](./docs/architecture/): it names the stakeholders and concerns
+([stakeholders.md](./docs/architecture/stakeholders.md)), the viewpoint and view that cover each of them
+([viewpoints.md](./docs/architecture/viewpoints.md)), and where a concern is answered in code
+([traceability.md](./docs/architecture/traceability.md)). A new Go package has to pick a layer, and an import
+that points outward has to be a recorded deviation ([dependency-rules.md](./docs/architecture/dependency-rules.md));
+`go test ./docs/architecture/` fails on either.
+
 ## Pull Requests
 
 Patches are welcome, but we ask that any significant change start as an [issue](https://github.com/target/goalert/issues/new) in the tracker, preferably before work is started.

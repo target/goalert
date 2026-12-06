@@ -10,8 +10,9 @@ type Source string
 
 // Source types
 const (
-	SourceManual  Source = "manual"  // manually triggered
-	SourceGeneric Source = "generic" // generic API
+	SourceManual   Source = "manual"   // manually triggered
+	SourceGeneric  Source = "generic"  // generic API
+	SourceEventHub Source = "eventhub" // Azure Event Hub reception
 )
 
 func (s Source) Value() (driver.Value, error) {

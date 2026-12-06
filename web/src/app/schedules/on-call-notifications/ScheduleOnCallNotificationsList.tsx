@@ -1,21 +1,18 @@
 import React, { Suspense, useState } from 'react'
-import { Button, Grid, Card, Typography, Tooltip, Theme } from '@mui/material'
 import OtherActions from '../../util/OtherActions'
 import { onCallRuleSummary } from './util'
 import ScheduleOnCallNotificationsDeleteDialog from './ScheduleOnCallNotificationsDeleteDialog'
 import CreateFAB from '../../lists/CreateFAB'
 import { useIsWidthDown } from '../../util/useWidth'
-import { Add } from '@mui/icons-material'
-import Error from '@mui/icons-material/Error'
 import { gql, useQuery } from 'urql'
 import { Schedule } from '../../../schema'
 import { DestinationAvatar } from '../../util/DestinationAvatar'
-import { styles as globalStyles } from '../../styles/materialStyles'
-import makeStyles from '@mui/styles/makeStyles'
 import ScheduleOnCallNotificationsCreateDialog from './ScheduleOnCallNotificationsCreateDialog'
 import ScheduleOnCallNotificationsEditDialog from './ScheduleOnCallNotificationsEditDialog'
 import CompList from '../../lists/CompList'
 import { CompListItemText } from '../../lists/CompListItems'
+import { Button, Card, Tooltip, Typography } from '../../ui'
+import { Add, Error } from '../../icons'
 
 export type ScheduleOnCallNotificationsListProps = {
   scheduleID: string
@@ -47,10 +44,6 @@ const query = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => ({
-  ...globalStyles(theme),
-}))
-
 export default function ScheduleOnCallNotificationsList({
   scheduleID,
 }: ScheduleOnCallNotificationsListProps): JSX.Element {
@@ -59,8 +52,6 @@ export default function ScheduleOnCallNotificationsList({
   const [deleteRuleID, setDeleteRuleID] = useState('')
   const isMobile = useIsWidthDown('md')
 
-  const classes = useStyles()
-
   const [q] = useQuery<{ schedule: Schedule }>({
     query,
     variables: { scheduleID },
@@ -68,29 +59,23 @@ export default function ScheduleOnCallNotificationsList({
 
   if (q.error || !q.data) {
     return (
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <Card>
-            <CompList
-              note={
-                <Typography
-                  component='p'
-                  variant='subtitle1'
-                  style={{ display: 'flex' }}
-                >
-                  <Tooltip title={q.error?.message}>
-                    <Error className={classes.error} />
-                  </Tooltip>
-                  &nbsp;
-                  <span className={classes.error}>
-                    Error loading notification rules.
-                  </span>
-                </Typography>
-              }
-            />
-          </Card>
-        </Grid>
-      </Grid>
+      <Card>
+        <CompList
+          note={
+            <Typography
+              component='p'
+              variant='subtitle1'
+              className='flex text-err'
+            >
+              <Tooltip title={q.error?.message}>
+                <Error />
+              </Tooltip>
+              &nbsp;
+              <span>Error loading notification rules.</span>
+            </Typography>
+          }
+        />
+      </Card>
     )
   }
 
@@ -99,82 +84,78 @@ export default function ScheduleOnCallNotificationsList({
 
   return (
     <React.Fragment>
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
-          <Card>
-            <CompList
-              note={`Showing times for schedule in ${timeZone}.`}
-              emptyMessage='No notification rules.'
-              hideActionOnMobile
-              action={
-                <Button
-                  variant='contained'
-                  onClick={() => setCreateRule(true)}
-                  startIcon={<Add />}
-                >
-                  Create Notification Rule
-                </Button>
-              }
+      <Card>
+        <CompList
+          note={`Showing times for schedule in ${timeZone}.`}
+          emptyMessage='No notification rules.'
+          hideActionOnMobile
+          action={
+            <Button
+              size='small'
+              onClick={() => setCreateRule(true)}
+              startIcon={<Add />}
             >
-              {q.data.schedule.onCallNotificationRules.map((rule) => {
-                const display = rule.dest.displayInfo
-                if ('error' in display) {
-                  return (
-                    <CompListItemText
-                      key={rule.id}
-                      icon={<DestinationAvatar error />}
-                      title={`ERROR: ${display.error}`}
-                      subText={`Notifies ${onCallRuleSummary(timeZone, rule)}`}
-                      action={
-                        <OtherActions
-                          actions={[
-                            {
-                              label: 'Edit',
-                              onClick: () => setEditRuleID(rule.id),
-                            },
-                            {
-                              label: 'Delete',
-                              onClick: () => setDeleteRuleID(rule.id),
-                            },
-                          ]}
-                        />
-                      }
+              Create Notification Rule
+            </Button>
+          }
+        >
+          {q.data.schedule.onCallNotificationRules.map((rule) => {
+            const display = rule.dest.displayInfo
+            if ('error' in display) {
+              return (
+                <CompListItemText
+                  key={rule.id}
+                  icon={<DestinationAvatar error />}
+                  title={`ERROR: ${display.error}`}
+                  subText={`Notifies ${onCallRuleSummary(timeZone, rule)}`}
+                  action={
+                    <OtherActions
+                      actions={[
+                        {
+                          label: 'Edit',
+                          onClick: () => setEditRuleID(rule.id),
+                        },
+                        {
+                          label: 'Delete',
+                          onClick: () => setDeleteRuleID(rule.id),
+                        },
+                      ]}
                     />
-                  )
-                }
+                  }
+                />
+              )
+            }
 
-                return (
-                  <CompListItemText
-                    key={rule.id}
-                    icon={
-                      <DestinationAvatar
-                        iconURL={display.iconURL}
-                        iconAltText={display.iconAltText}
-                      />
-                    }
-                    title={display.text}
-                    subText={'Notifies ' + onCallRuleSummary(timeZone, rule)}
-                    action={
-                      <OtherActions
-                        actions={[
-                          {
-                            label: 'Edit',
-                            onClick: () => setEditRuleID(rule.id),
-                          },
-                          {
-                            label: 'Delete',
-                            onClick: () => setDeleteRuleID(rule.id),
-                          },
-                        ]}
-                      />
-                    }
+            return (
+              <CompListItemText
+                key={rule.id}
+                icon={
+                  <DestinationAvatar
+                    iconURL={display.iconURL}
+                    iconAltText={display.iconAltText}
                   />
-                )
-              })}
-            </CompList>
-          </Card>
-        </Grid>
-      </Grid>
+                }
+                title={display.text}
+                subText={'Notifies ' + onCallRuleSummary(timeZone, rule)}
+                action={
+                  <OtherActions
+                    actions={[
+                      {
+                        label: 'Edit',
+                        onClick: () => setEditRuleID(rule.id),
+                      },
+                      {
+                        label: 'Delete',
+                        onClick: () => setDeleteRuleID(rule.id),
+                      },
+                    ]}
+                  />
+                }
+              />
+            )
+          })}
+        </CompList>
+      </Card>
       {isMobile && (
         <CreateFAB
           onClick={() => setCreateRule(true)}

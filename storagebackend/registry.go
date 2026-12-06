@@ -24,8 +24,8 @@ type Config struct {
 	Objects string
 
 	// Log is what decides commits. Empty, or "delta", is the Delta log in the
-	// object store itself. Anything else is the URL of a log's driver, such as
-	// "iceberg+https://catalog/...".
+	// object store itself, which is all this build registers; anything else is
+	// the URL of a log's driver.
 	Log string
 
 	// Warn, if set, receives problems that fail nothing.
@@ -36,7 +36,7 @@ type Config struct {
 type Objects struct {
 	Store objstore.Store
 
-	// Location is the URI by which other software, such as an Iceberg reader,
+	// Location is the URI by which other software, such as a Delta reader,
 	// reaches the store's root. It is empty if none can, as with a document
 	// database.
 	Location string

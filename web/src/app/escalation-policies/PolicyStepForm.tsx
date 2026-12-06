@@ -1,34 +1,18 @@
 import React, { useState, ReactNode, useEffect } from 'react'
 import { FormContainer, FormField } from '../forms'
-import Grid from '@mui/material/Grid'
 
 import NumberField from '../util/NumberField'
 import { DestinationInput, StringMap } from '../../schema'
 import DestinationInputChip from '../util/DestinationInputChip'
-import {
-  Checkbox,
-  FormControlLabel,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { renderMenuItem } from '../selection/DisableableMenuItem'
 import DestinationField from '../selection/DestinationField'
 import { useEPTargetTypes } from '../util/RequireConfig'
 import { gql, useClient, CombinedError } from 'urql'
 import DialogContentError from '../dialogs/components/DialogContentError'
-import makeStyles from '@mui/styles/makeStyles'
 import { useErrorConsumer } from '../util/ErrorConsumer'
 import { Add } from '../icons'
 import LoadingButton from '../loading/components/LoadingButton'
-
-const useStyles = makeStyles(() => {
-  return {
-    errorContainer: {
-      flexGrow: 0,
-      overflowY: 'visible',
-    },
-  }
-})
+import { Checkbox, Grid, TextField, Typography, isTextFieldEvent } from '../ui'
 
 export type FormValue = {
   delayMinutes: number
@@ -55,7 +39,6 @@ const query = gql`
 
 export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
   const types = useEPTargetTypes()
-  const classes = useStyles()
   const [destType, setDestType] = useState(types[0].type)
   const [args, setArgs] = useState<StringMap>({})
   const validationClient = useClient()
@@ -81,7 +64,7 @@ export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
         error={err}
         key={idx}
         noPadding
-        className={classes.errorContainer}
+        className='shrink-0 overflow-y-visible'
       />
     ))
   }
@@ -96,7 +79,7 @@ export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
       optionalLabels
     >
       <Grid container spacing={2}>
-        <Grid container spacing={1} item xs={12} sx={{ p: 1 }}>
+        <Grid container spacing={1} item xs={12} className='p-1'>
           {props.value.actions.map((a) => (
             <Grid item key={JSON.stringify(a.values)}>
               <DestinationInputChip
@@ -107,7 +90,7 @@ export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
           ))}
           {props.value.actions.length === 0 && (
             <Grid item xs={12}>
-              <Typography variant='body2' color='textSecondary'>
+              <Typography variant='body2' className='text-ink-soft'>
                 No destinations
               </Typography>
             </Grid>
@@ -121,7 +104,9 @@ export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
             value={destType}
             label='Destination Type'
             name='dest.type'
-            onChange={(e) => setDestType(e.target.value)}
+            onChange={(event) =>
+              setDestType(isTextFieldEvent(event) ? event.target.value : event)
+            }
           >
             {types.map((t) =>
               renderMenuItem({
@@ -147,13 +132,11 @@ export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
             )}
           />
         </Grid>
-        <Grid container item xs={12} justifyContent='flex-end'>
+        <Grid item xs={12} className='flex justify-end'>
           {errs.hasErrors() && renderErrors(errs.remaining())}
           <LoadingButton
             variant='contained'
-            color='secondary'
             fullWidth
-            style={{ width: '100%' }}
             loading={validating}
             disabled={props.disabled}
             startIcon={<Add />}
@@ -209,18 +192,13 @@ export default function PolicyStepForm(props: PolicyStepFormProps): ReactNode {
         </Grid>
 
         <Grid item xs={12}>
-          <FormControlLabel
-            control={
-              <FormField
-                component={Checkbox}
-                checkbox
-                name='multiAck'
-                fieldName='multiAck'
-                disabled={props.disabled}
-              />
-            }
+          <FormField
+            component={Checkbox}
+            checkbox
+            name='multiAck'
+            fieldName='multiAck'
+            disabled={props.disabled}
             label='Continue notifications after acknowledgment (multi-ack)'
-            labelPlacement='end'
           />
         </Grid>
       </Grid>

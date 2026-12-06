@@ -2,15 +2,11 @@ import React, { useState } from 'react'
 import { gql, useQuery, useMutation } from 'urql'
 
 import { fieldErrors, nonFieldErrors } from '../util/errutil'
-import Checkbox from '@mui/material/Checkbox'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormControl from '@mui/material/FormControl'
-import FormHelperText from '@mui/material/FormHelperText'
-import Typography from '@mui/material/Typography'
 import FormDialog from '../dialogs/FormDialog'
 import Spinner from '../loading/components/Spinner'
 import _ from 'lodash'
 import { useLocation } from 'wouter'
+import { Checkbox, Typography } from '../ui'
 
 function DeleteForm(props: {
   epName: string
@@ -19,23 +15,19 @@ function DeleteForm(props: {
   onChange: (deleteEP: boolean) => void
 }): JSX.Element {
   return (
-    <FormControl error={Boolean(props.error)} style={{ width: '100%' }}>
-      <FormControlLabel
-        control={
-          <Checkbox
-            checked={props.value}
-            onChange={(e) => props.onChange(e.target.checked)}
-            value='delete-escalation-policy'
-          />
-        }
+    <div className='w-full'>
+      <Checkbox
+        checked={props.value}
+        onChange={(e) => props.onChange(e.target.checked)}
+        value='delete-escalation-policy'
         label={
           <React.Fragment>
             Also delete escalation policy: {props.epName}
           </React.Fragment>
         }
       />
-      <FormHelperText>{props.error}</FormHelperText>
-    </FormControl>
+      {props.error && <p className='ga-error'>{props.error}</p>}
+    </div>
   )
 }
 

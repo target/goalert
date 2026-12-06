@@ -1,37 +1,16 @@
 import React from 'react'
 import { PropTypes as p } from 'prop-types'
-import AppBar from '@mui/material/AppBar'
-import DialogTitle from '@mui/material/DialogTitle'
-import IconButton from '@mui/material/IconButton'
-import Toolbar from '@mui/material/Toolbar'
-import Typography from '@mui/material/Typography'
-import CloseIcon from '@mui/icons-material/Close'
-import { styles as globalStyles } from '../../styles/materialStyles'
-import { DialogContent } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
+import { DialogTitle, IconButton, Typography } from '../../ui'
+import { Close } from '../../icons'
 import OtherActions from '../../util/OtherActions'
-
-const useStyles = makeStyles((theme) => {
-  const { topRightActions } = globalStyles(theme)
-
-  return {
-    subtitle: {
-      overflowY: 'unset',
-      flexGrow: 0,
-    },
-    topRightActions,
-  }
-})
 
 /**
  * Renders a fullscreen dialog with an app bar if on a small
  * or mobile screen, and a standard dialog title otherwise.
  */
 function DialogTitleWrapper(props) {
-  const classes = useStyles()
-
   const {
-    closeIcon = <CloseIcon />,
+    closeIcon = <Close />,
     fullScreen = false,
     toolbarItems = [],
     onClose = undefined,
@@ -44,10 +23,14 @@ function DialogTitleWrapper(props) {
   if (actions.length === 0) {
     menu = null
   } else if (fullScreen) {
-    menu = <OtherActions actions={actions} />
+    menu = (
+      <div className='ml-auto'>
+        <OtherActions actions={actions} />
+      </div>
+    )
   } else {
     menu = (
-      <div className={classes.topRightActions}>
+      <div className='ml-auto pr-4'>
         <OtherActions actions={actions} />
       </div>
     )
@@ -56,7 +39,7 @@ function DialogTitleWrapper(props) {
   let subtitle
   if (subTitle) {
     subtitle = (
-      <DialogContent className={classes.subtitle}>
+      <div className='shrink-0 px-4 pt-3'>
         {typeof subTitle !== 'string' ? (
           subTitle
         ) : (
@@ -64,41 +47,40 @@ function DialogTitleWrapper(props) {
             {subTitle}
           </Typography>
         )}
-      </DialogContent>
+      </div>
     )
   }
 
   if (fullScreen) {
     return (
       <React.Fragment>
-        <AppBar position='sticky' sx={{ mb: 2 }}>
-          <Toolbar>
-            {onClose && (
-              <IconButton
-                color='inherit'
-                onClick={onClose}
-                aria-label='Close'
-                sx={{ mr: 2 }}
-              >
-                {closeIcon}
-              </IconButton>
-            )}
-            {typeof title === 'string' ? (
-              <Typography
-                data-cy='dialog-title'
-                color='inherit'
-                variant='h6'
-                component='h6'
-              >
-                {title}
-              </Typography>
-            ) : (
-              <div data-cy='dialog-title'>{title}</div>
-            )}
-            {toolbarItems}
-            {menu}
-          </Toolbar>
-        </AppBar>
+        <div className='sticky top-0 z-10 mb-4 flex min-h-14 flex-wrap items-center gap-2 border-b border-line bg-surface px-4 shadow-sm'>
+          {onClose && (
+            <IconButton
+              onClick={onClose}
+              aria-label='Close'
+              className='order-first'
+            >
+              {closeIcon}
+            </IconButton>
+          )}
+          {typeof title === 'string' ? (
+            <Typography
+              data-cy='dialog-title'
+              variant='h6'
+              component='h6'
+              className='min-w-0 flex-1 truncate'
+            >
+              {title}
+            </Typography>
+          ) : (
+            <div data-cy='dialog-title' className='min-w-0 flex-1'>
+              {title}
+            </div>
+          )}
+          {toolbarItems}
+          {menu}
+        </div>
         {subtitle}
       </React.Fragment>
     )
@@ -106,7 +88,7 @@ function DialogTitleWrapper(props) {
 
   return (
     <React.Fragment>
-      <DialogTitle key='title' data-cy='dialog-title'>
+      <DialogTitle key='title' data-cy='dialog-title' className='pr-14'>
         {title}
       </DialogTitle>
       {subtitle}

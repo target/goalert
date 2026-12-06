@@ -1,17 +1,13 @@
 import React from 'react'
 import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
   Button,
   Card,
   CardActions,
   CardContent,
   CardHeader,
-  Grid,
   Typography,
-} from '@mui/material'
-import { ExpandMore } from '@mui/icons-material'
+} from '../ui'
+import { ExpandMore } from '../icons'
 import { gql, useMutation } from 'urql'
 import Markdown from '../util/Markdown'
 import KeyRotation from './KeyRotation.md'
@@ -58,40 +54,54 @@ type AdminMaintToolProps = {
   children: React.ReactNode
 }
 
+/** One maintenance card, with an optional collapsible "Guide" panel. */
 function AdminMaintTool(props: AdminMaintToolProps): React.ReactNode {
+  const [guideOpen, setGuideOpen] = React.useState(false)
+
   return (
-    <Grid item xs={12} xl={6}>
+    <div className='w-full min-w-0 md:w-1/2 xl:w-1/3'>
       <Card>
         <CardHeader title={props.name} />
         <CardContent>
           <Typography>{props.desc}</Typography>
           {props.guide && (
-            <Accordion>
-              <AccordionSummary
-                expandIcon={<ExpandMore />}
+            <div className='mt-2'>
+              <button
+                type='button'
                 id='panel-header'
+                aria-expanded={guideOpen}
                 aria-controls='panel-content'
+                onClick={(): void => setGuideOpen(!guideOpen)}
+                className='ga-row w-full cursor-pointer text-left'
               >
                 <Typography component='div'>Guide</Typography>
-              </AccordionSummary>
-              <AccordionDetails>
+                <ExpandMore
+                  aria-hidden
+                  className={
+                    guideOpen
+                      ? 'shrink-0 rotate-180 transition-transform'
+                      : 'shrink-0 transition-transform'
+                  }
+                />
+              </button>
+              <div id='panel-content' hidden={!guideOpen}>
                 <Typography component='div'>
                   <Markdown value={props.guide} />
                 </Typography>
-              </AccordionDetails>
-            </Accordion>
+              </div>
+            </div>
           )}
         </CardContent>
         <CardActions>{props.children}</CardActions>
       </Card>
-    </Grid>
+    </div>
   )
 }
 
 export default function AdminMaint(): React.JSX.Element {
   const [reEncryptOpen, setReEncryptOpen] = React.useState(false)
   return (
-    <Grid container spacing={2}>
+    <div className='flex w-full min-w-0 flex-wrap gap-2'>
       <AdminMaintTool
         name='Encryption Key Rotation'
         desc='Keyrings and configuration are encryped at-rest, you may wish to rotate the encryption key periodically.'
@@ -99,16 +109,16 @@ export default function AdminMaint(): React.JSX.Element {
       >
         <Button
           size='small'
-          onClick={() => {
+          onClick={(): void => {
             setReEncryptOpen(true)
           }}
         >
           Re-Encrypt Data
         </Button>
         {reEncryptOpen && (
-          <ReEncryptData onClose={() => setReEncryptOpen(false)} />
+          <ReEncryptData onClose={(): void => setReEncryptOpen(false)} />
         )}
       </AdminMaintTool>
-    </Grid>
+    </div>
   )
 }

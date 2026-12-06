@@ -1,133 +1,91 @@
 import React, { Suspense, useLayoutEffect, useState } from 'react'
-import AppBar from '@mui/material/AppBar'
-import Hidden from '@mui/material/Hidden'
-import Toolbar from '@mui/material/Toolbar'
 import ToolbarPageTitle from './components/ToolbarPageTitle'
 import ToolbarAction from './components/ToolbarAction'
 import ErrorBoundary from './ErrorBoundary'
-import Grid from '@mui/material/Grid'
 import { PageActionContainer, PageActionProvider } from '../util/PageActions'
-import SwipeableDrawer from '@mui/material/SwipeableDrawer'
-import LazyWideSideBar, { drawerWidth } from './WideSideBar'
-import LazyNewUserSetup from './components/NewUserSetup'
+import LazyWideSideBar from './LazyWideSideBar'
+import LazyNewUserSetup from './LazyNewUserSetup'
 import { SkipToContentLink } from '../util/SkipToContentLink'
 import { SearchContainer, SearchProvider } from '../util/AppBarSearchContainer'
-import makeStyles from '@mui/styles/makeStyles'
-import { useIsWidthDown } from '../util/useWidth'
-import { isIOS } from '../util/browsers'
+import MobileSideBar from './MobileSideBar'
 import UserSettingsPopover from './components/UserSettingsPopover'
-import { Theme } from '@mui/material/styles'
 import AppRoutes from './AppRoutes'
 import { useURLKey } from '../actions'
 import NavBar from './NavBar'
 import { useExpFlag } from '../util/useExpFlag'
+import { useIsWidthDown } from '../util/useWidth'
 import { NotificationProvider } from './SnackbarNotification'
 import Spinner from '../loading/components/Spinner'
 
-const useStyles = makeStyles((theme: Theme) => ({
-  root: {
-    flexGrow: 1,
-    zIndex: 1,
-    position: 'relative',
-    display: 'flex',
-    backgroundColor: theme.palette.background.default,
-    height: '100%',
-  },
-  main: {
-    width: '100%',
-    overflowY: 'auto',
-    marginTop: '64px',
-  },
-  mainContainer: { position: 'relative', height: '100%' },
-  appBar: {
-    [theme.breakpoints.up('md')]: { width: `calc(100% - ${drawerWidth})` },
-    zIndex: theme.zIndex.drawer + 1,
-  },
-  containerClass: {
-    padding: '1em',
-    [theme.breakpoints.up('md')]: { width: '75%' },
-    [theme.breakpoints.down('md')]: { width: '100%' },
-  },
-}))
-
+/*
+ * The app shell.
+ *
+ * Mobile-first: a sticky top bar plus an overlay drawer below `md`, and a
+ * permanent side bar at `md` and up (with `<main>` padded to match). The
+ * `md:` variants do the switching; `useIsWidthDown` is only used for the
+ * `data-cy-format` attribute that the tests read.
+ */
 export default function App(): React.JSX.Element {
-  const classes = useStyles()
   const [showMobile, setShowMobile] = useState(false)
-  const fullScreen = useIsWidthDown('md')
-  const marginLeft = fullScreen ? 0 : drawerWidth
+  const isMobile = useIsWidthDown('md')
   const urlKey = useURLKey()
   const hasExampleFlag = useExpFlag('example')
 
+  // Navigate to a new page and the drawer is out of the way.
   useLayoutEffect(() => {
     setShowMobile(false)
   }, [urlKey])
 
-  let cyFormat = 'wide'
-  if (fullScreen) cyFormat = 'mobile'
   return (
-    <div className={classes.root} id='app-root'>
+    <div className='relative flex h-full flex-grow bg-canvas' id='app-root'>
       <PageActionProvider>
         <SearchProvider>
           <NotificationProvider>
-            <AppBar
-              position='fixed'
-              className={classes.appBar}
+            <header
+              className='sticky top-0 z-30 flex min-h-14 w-full items-center gap-1 border-b border-line bg-surface px-1 sm:px-2'
               data-cy='app-bar'
-              data-cy-format={cyFormat}
+              data-cy-format={isMobile ? 'mobile' : 'wide'}
             >
               <SkipToContentLink />
-              <Toolbar>
-                <ToolbarAction
-                  showMobileSidebar={showMobile}
-                  openMobileSidebar={() => setShowMobile(true)}
-                />
-                <Suspense>
-                  <ToolbarPageTitle />
-                </Suspense>
-                <div style={{ flex: 1 }} />
-                <PageActionContainer />
-                <SearchContainer />
-                <UserSettingsPopover />
-              </Toolbar>
-            </AppBar>
 
-            <Hidden mdDown>
-              <LazyWideSideBar>
-                <NavBar />
-              </LazyWideSideBar>
-            </Hidden>
-            <Hidden mdUp>
-              <SwipeableDrawer
-                disableDiscovery={isIOS}
-                open={showMobile}
-                onOpen={() => setShowMobile(true)}
-                onClose={() => setShowMobile(false)}
-                SlideProps={{
-                  unmountOnExit: true,
-                }}
-              >
-                <NavBar />
-              </SwipeableDrawer>
-            </Hidden>
+              <ToolbarAction
+                openMobileSidebar={() => setShowMobile(true)}
+                showMobileSidebar={showMobile}
+              />
+
+              <Suspense>
+                <ToolbarPageTitle />
+              </Suspense>
+
+              <div className='min-w-0 flex-1' />
+
+              <PageActionContainer />
+              <SearchContainer />
+              <UserSettingsPopover />
+            </header>
+
+            {/* Permanent sidebar at >= md. */}
+            <LazyWideSideBar>
+              <NavBar />
+            </LazyWideSideBar>
+
+            {/* Overlay drawer below md. */}
+            <MobileSideBar
+              onClose={() => setShowMobile(false)}
+              open={showMobile}
+            />
 
             <main
-              id='content'
-              className={classes.main}
-              style={{ marginLeft }}
+              className='min-w-0 flex-1 overflow-y-auto md:pl-54'
               data-exp-flag-example={String(hasExampleFlag)}
+              id='content'
             >
               <ErrorBoundary>
                 <Suspense fallback={<Spinner />}>
                   <LazyNewUserSetup />
-                  <Grid
-                    container
-                    justifyContent='center'
-                    className={classes.mainContainer}
-                  >
-                    <Grid className={classes.containerClass} item>
-                      <AppRoutes />
-                    </Grid>
-                  </Grid>
+                  <div className='relative mx-auto w-full max-w-3xl px-4 py-4 sm:px-6'>
+                    <AppRoutes />
+                  </div>
                 </Suspense>
               </ErrorBoundary>
             </main>

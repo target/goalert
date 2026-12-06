@@ -47,11 +47,12 @@ If the form is submitted with non-digits, an error will be displayed in the form
       // required indicates the field must not be empty
       required
       // validate allows custom validation & error messages
-      validate={value =>
+      validate={(value) =>
         /^\d+$/.test(value) ? null : new Error('Only numbers allowed.')
       }
     />
   </FormContainer>
-  // ... Multiple FormContainers can be placed in the same form (e.g. SetupWizard)
+  // ... Multiple FormContainers can be placed in the same form (e.g.
+  SetupWizard)
 </Form>
 ```

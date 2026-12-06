@@ -52,11 +52,6 @@ const config = {
   ],
   webServer: [
     {
-      command:
-        './bin/tools/mailpit -l=localhost:6125 -s=localhost:6105 --allow-internal-http-requests',
-      port: 6125,
-    },
-    {
       command: 'go tool mockoidc -addr=127.0.0.1:9997',
       port: 9997,
     },

@@ -1,11 +1,9 @@
 import React from 'react'
-import Grid from '@mui/material/Grid'
-import TextField from '@mui/material/TextField'
 import { EscalationPolicySelect } from '../selection/EscalationPolicySelect'
 import { FormContainer, FormField } from '../forms'
 import { useConfigValue } from '../util/RequireConfig'
 import { Label } from '../../schema'
-import { InputAdornment } from '@mui/material'
+import { Grid, TextField } from '../ui'
 
 const MaxDetailsLength = 6 * 1024 // 6KiB
 
@@ -115,11 +113,7 @@ export default function ServiceForm(props: ServiceFormProps): JSX.Element {
                       : ''
                 }
                 InputProps={{
-                  startAdornment: (
-                    <InputAdornment position='start'>
-                      {labelName}:
-                    </InputAdornment>
-                  ),
+                  startAdornment: <React.Fragment>{labelName}:</React.Fragment>,
                 }}
                 mapOnChangeValue={(newVal: string, value: Value) => {
                   return [

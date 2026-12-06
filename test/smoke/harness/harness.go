@@ -77,9 +77,9 @@ func envExpFlags() expflag.FlagSet {
 
 // Harness is a helper for smoketests. It deals with assertions, database management, and backend monitoring during tests.
 type Harness struct {
-	phoneCCG, uuidG, emailG *DataGen
-	t                       *testing.T
-	closing                 bool
+	phoneCCG, uuidG *DataGen
+	t               *testing.T
+	closing         bool
 
 	storage storage
 
@@ -93,8 +93,6 @@ type Harness struct {
 
 	appCfg app.Config
 	url    string
-
-	email *emailServer
 
 	ignoreErrors []string
 
@@ -195,7 +193,6 @@ func NewStoppedHarnessWithFlags(t *testing.T, initSQL string, sqlData interface{
 	h := &Harness{
 		uuidG:    NewDataGen(t, "UUID", DataGenFunc(GenUUID)),
 		phoneCCG: NewDataGen(t, "Phone", DataGenArgFunc(GenPhoneCC)),
-		emailG:   NewDataGen(t, "Email", DataGenFunc(func() string { return GenUUID() + "@example.com" })),
 		storage:  st,
 
 		gqlSessions: make(map[string]string),
@@ -204,8 +201,6 @@ func NewStoppedHarnessWithFlags(t *testing.T, initSQL string, sqlData interface{
 
 		t: t,
 	}
-	h.email = newEmailServer(h)
-
 	h.tw = newTwilioAssertionAPI(func() {
 		h.FastForward(time.Minute)
 		h.Trigger()
@@ -239,11 +234,6 @@ func (h *Harness) StartWithAppCfgHook(fn func(*app.Config)) {
 	cfg.Twilio.AccountSID = twilioAccountSID
 	cfg.Twilio.AuthToken = twilioAuthToken
 	cfg.Twilio.FromNumber = h.phoneCCG.Get("twilio")
-
-	cfg.SMTP.Enable = true
-	cfg.SMTP.Address = h.email.Addr()
-	cfg.SMTP.DisableTLS = true
-	cfg.SMTP.From = "goalert-test@localhost"
 
 	cfg.Webhook.Enable = true
 	h.cfg = cfg
@@ -395,7 +385,6 @@ func (h *Harness) execQuery(sql string, data interface{}) {
 		"uuidJSON": func(id string) string { return fmt.Sprintf(`"%s"`, h.uuidG.Get(id)) },
 		"uuid":     func(id string) string { return fmt.Sprintf("'%s'", h.uuidG.Get(id)) },
 		"phone":    func(id string) string { return fmt.Sprintf("'%s'", h.phoneCCG.Get(id)) },
-		"email":    func(id string) string { return fmt.Sprintf("'%s'", h.emailG.Get(id)) },
 		"phoneCC":  func(cc, id string) string { return fmt.Sprintf("'%s'", h.phoneCCG.GetWithArg(cc, id)) },
 
 		// autoDedupKey returns the dedup key GoAlert gives an open alert
@@ -638,7 +627,6 @@ func (h *Harness) Close() {
 	// skip assertions that depend on driving engine cycles.
 	if h.backend != nil && h.backend.Engine != nil {
 		h.tw.WaitAndAssert(h.t)
-		h.email.WaitAndAssert()
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { useQuery, gql } from 'urql'
-import TextField, { TextFieldProps } from '@mui/material/TextField'
-import { InputProps } from '@mui/material/Input'
-import { Check, Close } from '@mui/icons-material'
+import TextField, {
+  TextFieldChangeEvent,
+  TextFieldProps,
+} from '../ui/TextField'
+import type { TextFieldInputProps } from '../ui/TextField'
+import { Check, Close } from '../icons'
 import _ from 'lodash'
-import InputAdornment from '@mui/material/InputAdornment'
-import makeStyles from '@mui/styles/makeStyles'
 import { DEBOUNCE_DELAY } from '../config'
 
 const isValidNumber = gql`
@@ -17,21 +18,11 @@ const isValidNumber = gql`
   }
 `
 
-const useStyles = makeStyles({
-  valid: {
-    fill: 'green',
-  },
-  invalid: {
-    fill: 'red',
-  },
-})
-
 const noSuspense = { suspense: false }
 
 export default function TelTextField(
   props: TextFieldProps & { value: string },
-): JSX.Element {
-  const classes = useStyles()
+): React.JSX.Element {
   const [phoneNumber, setPhoneNumber] = useState('')
 
   // debounce to set the phone number
@@ -54,22 +45,17 @@ export default function TelTextField(
   // fetch validation
   const valid = _.get(data, 'phoneNumberInfo.valid', null)
 
-  let adorn
+  let adorn: React.ReactNode
   if (!props.value) {
     // no adornment if empty
   } else if (valid) {
-    adorn = <Check className={classes.valid} />
+    adorn = <Check className='fill-ok' />
   } else if (valid === false) {
-    adorn = <Close className={classes.invalid} />
+    adorn = <Close className='fill-err' />
   }
 
-  let iprops: Partial<InputProps>
-  iprops = {
-    startAdornment: (
-      <InputAdornment position='start' style={{ marginBottom: '0.1em' }}>
-        +
-      </InputAdornment>
-    ),
+  let iprops: Partial<TextFieldInputProps> = {
+    startAdornment: '+',
   }
 
   // if has inputProps from parent component, spread it in the iprops
@@ -83,21 +69,24 @@ export default function TelTextField(
   // add live validation icon to the right of the textfield as an endAdornment
   if (adorn) {
     iprops = {
-      endAdornment: <InputAdornment position='end'>{adorn}</InputAdornment>,
+      endAdornment: adorn,
       ...iprops,
     }
   }
 
   // remove unwanted character
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>): void {
-    if (!props.onChange) return
-    if (!e.target.value) return props.onChange(e)
+  function handleChange(event: TextFieldChangeEvent): void {
+    const onChange = props.onChange
+    if (!onChange) return
+
+    const raw = event.target.value
+    if (!raw) return (onChange as (v: string) => void)(raw)
 
     // ignore SID being pasted in
-    if (e.target.value.toLowerCase().startsWith('mg')) return
+    if (raw.toLowerCase().startsWith('mg')) return
 
-    e.target.value = '+' + e.target.value.replace(/[^0-9]/g, '')
-    return props.onChange(e)
+    event.target.value = '+' + raw.replace(/[^0-9]/g, '')
+    return (onChange as (v: string) => void)(event.target.value)
   }
 
   return (

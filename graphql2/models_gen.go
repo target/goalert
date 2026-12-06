@@ -968,22 +968,22 @@ func (e ConfigType) MarshalJSON() ([]byte, error) {
 type ContactMethodType string
 
 const (
-	ContactMethodTypeSms     ContactMethodType = "SMS"
-	ContactMethodTypeVoice   ContactMethodType = "VOICE"
-	ContactMethodTypeEmail   ContactMethodType = "EMAIL"
-	ContactMethodTypeWebhook ContactMethodType = "WEBHOOK"
+	ContactMethodTypeSms         ContactMethodType = "SMS"
+	ContactMethodTypeVoice       ContactMethodType = "VOICE"
+	ContactMethodTypeWebhook     ContactMethodType = "WEBHOOK"
+	ContactMethodTypeActionGroup ContactMethodType = "ACTION_GROUP"
 )
 
 var AllContactMethodType = []ContactMethodType{
 	ContactMethodTypeSms,
 	ContactMethodTypeVoice,
-	ContactMethodTypeEmail,
 	ContactMethodTypeWebhook,
+	ContactMethodTypeActionGroup,
 }
 
 func (e ContactMethodType) IsValid() bool {
 	switch e {
-	case ContactMethodTypeSms, ContactMethodTypeVoice, ContactMethodTypeEmail, ContactMethodTypeWebhook:
+	case ContactMethodTypeSms, ContactMethodTypeVoice, ContactMethodTypeWebhook, ContactMethodTypeActionGroup:
 		return true
 	}
 	return false

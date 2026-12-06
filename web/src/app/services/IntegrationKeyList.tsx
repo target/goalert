@@ -1,31 +1,17 @@
 import React, { Suspense, useState } from 'react'
 import { gql, useQuery } from 'urql'
-import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
+import { Button, Card, CardContent, Chip, IconButton } from '../ui'
 import CreateFAB from '../lists/CreateFAB'
-import IconButton from '@mui/material/IconButton'
-import { Trash } from '../icons'
+import { ChevronDown, Trash, Add } from '../icons'
 import IntegrationKeyCreateDialog from './IntegrationKeyCreateDialog'
 import IntegrationKeyDeleteDialog from './IntegrationKeyDeleteDialog'
 import CopyText from '../util/CopyText'
 import AppLink from '../util/AppLink'
 import { useIsWidthDown } from '../util/useWidth'
-import { Add } from '@mui/icons-material'
-import makeStyles from '@mui/styles/makeStyles'
 import Spinner from '../loading/components/Spinner'
 import { GenericError } from '../error-pages'
 import { IntegrationKey } from '../../schema'
 import { useFeatures } from '../util/RequireConfig'
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  Chip,
-  Typography,
-} from '@mui/material'
-import { ChevronDown } from 'mdi-material-ui'
 import CompList from '../lists/CompList'
 import { CompListItemText } from '../lists/CompListItems'
 
@@ -43,21 +29,6 @@ const query = gql`
     }
   }
 `
-
-const useStyles = makeStyles({
-  copyIcon: {
-    paddingRight: '0.25em',
-    color: 'black',
-  },
-  keyLink: {
-    display: 'flex',
-    alignItems: 'center',
-    width: 'fit-content',
-  },
-  spacing: {
-    marginBottom: 96,
-  },
-})
 
 const sortItems = (a: IntegrationKey, b: IntegrationKey): number => {
   const extA = a.externalSystemName || ''
@@ -98,10 +69,10 @@ export function IntegrationKeyDetails(props: {
 export default function IntegrationKeyList(props: {
   serviceID: string
 }): JSX.Element {
-  const classes = useStyles()
   const isMobile = useIsWidthDown('md')
   const [create, setCreate] = useState<boolean>(false)
   const [deleteDialog, setDeleteDialog] = useState<string | null>(null)
+  const [showExternal, setShowExternal] = useState<boolean>(false)
 
   const [{ fetching, error, data }] = useQuery({
     query,
@@ -116,17 +87,14 @@ export default function IntegrationKeyList(props: {
 
   const keyActions = (key: IntegrationKey): React.ReactNode => {
     return (
-      <Grid container spacing={2} alignItems='center' wrap='nowrap'>
-        <Grid item>
-          <IconButton
-            title='Delete this key.'
-            onClick={(): void => setDeleteDialog(key.id)}
-            size='large'
-          >
-            <Trash />
-          </IconButton>
-        </Grid>
-      </Grid>
+      <IconButton
+        title='Delete this key.'
+        onClick={(): void => setDeleteDialog(key.id)}
+        size='medium'
+        aria-label='Delete this key.'
+      >
+        <Trash />
+      </IconButton>
     )
   }
 
@@ -158,14 +126,14 @@ export default function IntegrationKeyList(props: {
       <CompListItemText
         key={key.id}
         title={key.name}
-        subText={<Chip label={key.externalSystemName} sx={{ mt: 1 }} />}
+        subText={<Chip label={key.externalSystemName} className='mt-1' />}
         action={keyActions(key)}
       />
     ))
 
   return (
     <React.Fragment>
-      <Grid item xs={12} className={classes.spacing}>
+      <div className='mb-24'>
         <Card>
           <CardContent>
             <CompList
@@ -192,27 +160,39 @@ export default function IntegrationKeyList(props: {
               {items}
             </CompList>
             {!!extItems.length && (
-              <Accordion disableGutters elevation={0}>
-                <AccordionSummary
-                  expandIcon={<ChevronDown />}
-                  sx={{ ml: '6px', mr: '12px' }}
+              <div className='mr-3 ml-1.5'>
+                <button
+                  type='button'
+                  onClick={(): void => setShowExternal(!showExternal)}
+                  aria-expanded={showExternal}
+                  className='flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-base font-medium text-ink'
                 >
-                  <Typography>Externally Managed Keys</Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                  <CompList note='These keys are managed by other applications.'>
-                    {extItems}
-                  </CompList>
-                </AccordionDetails>
-              </Accordion>
+                  <ChevronDown
+                    aria-hidden
+                    className={
+                      showExternal
+                        ? 'transition-transform'
+                        : '-rotate-90 transition-transform'
+                    }
+                  />
+                  Externally Managed Keys
+                </button>
+                {showExternal && (
+                  <div className='pt-2'>
+                    <CompList note='These keys are managed by other applications.'>
+                      {extItems}
+                    </CompList>
+                  </div>
+                )}
+              </div>
             )}
           </CardContent>
         </Card>
-      </Grid>
+      </div>
       {isMobile && (
         <CreateFAB
           onClick={(): void => setCreate(true)}
-          title='Create Integration Key'
+          tooltip='Create Integration Key'
         />
       )}
       <Suspense>

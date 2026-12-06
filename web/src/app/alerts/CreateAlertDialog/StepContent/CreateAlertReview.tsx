@@ -1,5 +1,5 @@
 import React from 'react'
-import { Grid, List } from '@mui/material'
+import { Grid, List } from '../../../ui'
 import CreateAlertListItem from './CreateAlertListItem'
 import CreateAlertServiceListItem from './CreateAlertServiceListItem'
 

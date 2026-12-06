@@ -22,17 +22,17 @@ Metadata can be used to attach additional information to the alert, form or quer
 ```
 
 Or as a map for JSON requests:
+
 ```json
 {
-   "summary": "test",
-   "details": "test",
-   "meta": {
-      "example_key": "example_value",
-      "example_key2": "example_value2"
-   }
+  "summary": "test",
+  "details": "test",
+  "meta": {
+    "example_key": "example_value",
+    "example_key2": "example_value2"
+  }
 }
 ```
-
 
 ### Response:
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { gql, useQuery, useMutation } from 'urql'
 import { SetFavoriteButton } from './SetFavoriteButton'
-import { Button, Dialog, DialogActions, DialogTitle } from '@mui/material'
+import { Button, Dialog, DialogActions, DialogTitle } from '../ui'
 import DialogContentError from '../dialogs/components/DialogContentError'
 import toTitleCase from './toTitleCase'
 

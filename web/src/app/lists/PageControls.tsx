@@ -1,106 +1,111 @@
 import React from 'react'
-import { CircularProgress, Grid, IconButton, Theme } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { ChevronLeft, ChevronRight } from '@mui/icons-material'
-import { ITEMS_PER_PAGE } from '../config'
+import { Button, IconButton } from '../ui'
+import { Delete, Edit } from '../icons'
 
-const useStyles = makeStyles((theme: Theme) => ({
-  progress: {
-    color: theme.palette.secondary.main,
-    position: 'absolute',
-  },
-  controls: {
-    [theme.breakpoints.down('sm')]: {
-      '&:not(:first-child)': {
-        marginBottom: '4.5em',
-        paddingBottom: '1em',
-      },
-    },
-  },
-}))
-
-export function PageControls(props: {
-  loadMore?: (numberToLoad?: number) => void
-  pageCount: number
+export type PageControlsProps = {
+  /** Number of the current page. Used in the pagination message. */
   page: number
-  setPage: (page: number) => void
-  isLoading: boolean
-}): React.JSX.Element {
-  const classes = useStyles()
-  const { loadMore, pageCount, page, setPage, isLoading } = props
+  /** Number of pages in total. Used in the pagination message. */
+  totalPageCount: number
+  /** If the current page is the first page. */
+  isFirstPage?: boolean
+  /** If the current page is the last page. */
+  isLastPage?: boolean
+  /** Click handler for back button. */
+  onBack?: () => void
+  /** Click handler for next button. */
+  onNext?: () => void
 
-  const hasNextPage = (() => {
-    const nextPage = page + 1
+  // Optional edit handler
+  onEdit?: () => void
+  // Optional edit tooltip
+  editTooltip?: string
+  // Optional delete handler
+  onDelete?: () => void
+  // Optional delete tooltip
+  deleteTooltip?: string
+  // Optional delete button enabled/disabled state
+  isDeleteEnabled?: boolean
 
-    // Check that we have at least 1 item already for the next page
-    if (nextPage < pageCount) return true
+  /* If true, the back and next buttons will be hidden on mobile. */
+  hideBackNextOnMobile?: boolean
+  /* If true, the edit and delete buttons will be hidden on mobile. */
+  hideEditDeleteOnMobile?: boolean
+  /* If true, the pagination message will be hidden on mobile. */
+  hideMessageOnMobile?: boolean
+}
 
-    // If we're on the last page, not already loading, and can load more
-    if (nextPage === pageCount && !isLoading && loadMore) {
-      return true
-    }
-
-    return false
-  })()
-
-  function handleNextPage(): void {
-    const nextPage = page + 1
-    setPage(nextPage)
-
-    // If we're on a not-fully-loaded page, or the last page when > the first page
-    if (
-      (nextPage >= pageCount || (nextPage > 1 && nextPage + 1 === pageCount)) &&
-      loadMore
-    )
-      loadMore(ITEMS_PER_PAGE * 2)
-  }
-
-  const onBack = page > 0 ? () => setPage(page - 1) : undefined
-  const onNext = hasNextPage ? handleNextPage : undefined
+/**
+ * Pagination controls: a page indicator plus back/next buttons.
+ *
+ * The controls wrap — and the page indicator drops to its own line — rather
+ * than overflowing at narrow widths.
+ */
+export default function PageControls(
+  props: PageControlsProps,
+): React.ReactNode {
+  const { page, totalPageCount, isFirstPage, isLastPage, onBack, onNext } =
+    props
+  const hideBackNext = props.hideBackNextOnMobile
+  const hideEditDelete = props.hideEditDeleteOnMobile
+  const showMessage = props.hideMessageOnMobile !== true
 
   return (
-    <Grid
-      item // item within main render grid
-      xs={12}
-      container // container for control items
-      spacing={1}
-      justifyContent='flex-end'
-      alignItems='center'
-      className={classes.controls}
-    >
-      <Grid item>
-        <IconButton
-          title='back page'
-          data-cy='back-button'
-          disabled={!onBack}
-          onClick={() => {
-            if (onBack) onBack()
-            window.scrollTo(0, 0)
-          }}
-        >
-          <ChevronLeft />
-        </IconButton>
-      </Grid>
-      <Grid item>
-        <IconButton
-          title='next page'
-          data-cy='next-button'
-          disabled={!onNext}
-          onClick={() => {
-            if (onNext) onNext()
-            window.scrollTo(0, 0)
-          }}
-        >
-          {isLoading && !onNext && (
-            <CircularProgress
-              color='secondary'
-              size={24}
-              className={classes.progress}
-            />
-          )}
-          <ChevronRight />
-        </IconButton>
-      </Grid>
-    </Grid>
+    <div className='flex flex-wrap items-center justify-between gap-2 py-2'>
+      {showMessage && (
+        <span className='text-sm text-ink-soft'>
+          Page {page} of {totalPageCount}
+        </span>
+      )}
+
+      <div className='flex flex-wrap items-center gap-2'>
+        {onBack && (
+          <Button
+            variant='outlined'
+            size='small'
+            disabled={isFirstPage}
+            onClick={onBack}
+            data-cy='back-button'
+            className={hideBackNext ? 'hidden sm:inline-flex' : undefined}
+          >
+            Back
+          </Button>
+        )}
+        {onNext && (
+          <Button
+            variant='outlined'
+            size='small'
+            disabled={isLastPage}
+            onClick={onNext}
+            data-cy='next-button'
+            className={hideBackNext ? 'hidden sm:inline-flex' : undefined}
+          >
+            Next
+          </Button>
+        )}
+      </div>
+
+      <span className='flex items-center gap-1'>
+        {props.onEdit && (
+          <IconButton
+            title={props.editTooltip ?? 'Edit'}
+            onClick={props.onEdit}
+            className={hideEditDelete ? 'hidden sm:inline-flex' : undefined}
+          >
+            <Edit />
+          </IconButton>
+        )}
+        {props.onDelete && (
+          <IconButton
+            title={props.deleteTooltip ?? 'Delete'}
+            onClick={props.onDelete}
+            disabled={props.isDeleteEnabled === false}
+            className={hideEditDelete ? 'hidden sm:inline-flex' : undefined}
+          >
+            <Delete />
+          </IconButton>
+        )}
+      </span>
+    </div>
   )
 }

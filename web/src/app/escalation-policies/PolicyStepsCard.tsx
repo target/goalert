@@ -1,10 +1,4 @@
 import React, { Suspense, useEffect, useState } from 'react'
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import CardHeader from '@mui/material/CardHeader'
-import Dialog from '@mui/material/Dialog'
-import Typography from '@mui/material/Typography'
-import { Add } from '@mui/icons-material'
 import { gql, useMutation } from 'urql'
 import CreateFAB from '../lists/CreateFAB'
 import PolicyStepCreateDialog from './PolicyStepCreateDialog'
@@ -26,6 +20,8 @@ import CompList from '../lists/CompList'
 import ReorderGroup from '../lists/ReorderGroup'
 import { ReorderableItem } from '../lists/ReorderableItem'
 import { CompListItemText } from '../lists/CompListItems'
+import { Add } from '../icons'
+import { Button, Card, CardHeader, Dialog, Typography } from '../ui'
 
 const mutation = gql`
   mutation UpdateEscalationPolicyMutation(
@@ -111,7 +107,7 @@ export default function PolicyStepsCard(
     else text = `Repeat ${props.repeat} times`
 
     return (
-      <Typography variant='subtitle1' component='p' sx={{ pl: 2, pb: 2 }}>
+      <Typography variant='subtitle1' component='p' className='pt-2 pl-2'>
         {text}
       </Typography>
     )
@@ -120,7 +116,7 @@ export default function PolicyStepsCard(
   return (
     <React.Fragment>
       {isMobile && (
-        <CreateFAB onClick={() => setCreateStep(true)} title='Create Step' />
+        <CreateFAB onClick={() => setCreateStep(true)} tooltip='Create Step' />
       )}
       {createStep && (
         <PolicyStepCreateDialog
@@ -132,7 +128,7 @@ export default function PolicyStepsCard(
         <CardHeader
           title='Escalation Steps'
           component='h3'
-          sx={{ paddingBottom: 0, margin: 0 }}
+          className='m-0 pb-0'
           action={
             !isMobile && (
               <Button
@@ -158,7 +154,7 @@ export default function PolicyStepsCard(
                     <Typography
                       component='h4'
                       variant='subtitle1'
-                      sx={{ pb: 1 }}
+                      className='pb-1'
                     >
                       <b>Step #{idx + 1}:</b>
                     </Typography>

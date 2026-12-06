@@ -153,7 +153,7 @@ export interface ConfigValueInput {
   value: string
 }
 
-export type ContactMethodType = 'EMAIL' | 'SMS' | 'VOICE' | 'WEBHOOK'
+export type ContactMethodType = 'SMS' | 'VOICE' | 'WEBHOOK' | 'ACTION_GROUP'
 
 export interface CreateAlertInput {
   dedup?: null | string
@@ -1296,13 +1296,15 @@ type ConfigID =
   | 'Twilio.AlternateAuthToken'
   | 'Twilio.FromNumber'
   | 'Twilio.MessagingServiceSID'
-  | 'SMTP.Enable'
-  | 'SMTP.From'
-  | 'SMTP.Address'
-  | 'SMTP.DisableTLS'
-  | 'SMTP.SkipVerify'
-  | 'SMTP.Username'
-  | 'SMTP.Password'
+  | 'ActionGroup.Enable'
+  | 'ActionGroup.SubscriptionID'
+  | 'ActionGroup.ResourceGroup'
+  | 'ActionGroup.Name'
   | 'Webhook.Enable'
   | 'Webhook.AllowedURLs'
   | 'Webhook.BlockPrivateAddresses'
+  | 'EventHub.Enable'
+  | 'EventHub.ConnectionString'
+  | 'EventHub.EventHub'
+  | 'EventHub.ConsumerGroup'
+  | 'EventHub.StartAtEarliest'

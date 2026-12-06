@@ -5,21 +5,7 @@ import React, {
   MouseEvent,
   ReactNode,
 } from 'react'
-import ButtonBase from '@mui/material/ButtonBase'
-import List, { ListProps } from '@mui/material/List'
-import MUIListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
-import ListSubheader from '@mui/material/ListSubheader'
-import makeStyles from '@mui/styles/makeStyles'
 import { CSSTransition, TransitionGroup } from 'react-transition-group'
-import {
-  Alert,
-  AlertTitle,
-  ListItemButton,
-  ListItemIcon,
-  Collapse,
-} from '@mui/material'
 import {
   closestCenter,
   DndContext,
@@ -36,56 +22,40 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
+import {
+  Alert,
+  AlertTitle,
+  cx,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  ListProps,
+  ListSubheader,
+  Typography,
+} from '../ui'
 import { Notice, toSeverity } from '../details/Notices'
 import FlatListItem from './FlatListItem'
 import { DraggableListItem, getAnnouncements } from './DraggableListItem'
-import { ExpandLess, ExpandMore } from '@mui/icons-material'
-
-const useStyles = makeStyles({
-  alertAsButton: {
-    width: '100%',
-    marginTop: '6px',
-    marginBottom: '6px',
-    '&:hover, &.Mui-focusVisible': {
-      filter: 'brightness(90%)',
-    },
-  },
-  buttonBase: {
-    width: '100%',
-    borderRadius: 4,
-  },
-  slideEnter: {
-    maxHeight: '0px',
-    opacity: 0,
-    transform: 'translateX(-100%)',
-  },
-  slideEnterActive: {
-    maxHeight: '60px',
-    opacity: 1,
-    transform: 'translateX(0%)',
-    transition: 'all 500ms',
-  },
-  slideExit: {
-    maxHeight: '60px',
-    opacity: 1,
-    transform: 'translateX(0%)',
-  },
-  slideExitActive: {
-    maxHeight: '0px',
-    opacity: 0,
-    transform: 'translateX(-100%)',
-    transition: 'all 500ms',
-  },
-  subheader: {
-    backgroundColor: 'transparent',
-    paddingBottom: '4px',
-  },
-})
+import Collapse from './Collapse'
+import { ExpandLess, ExpandMore } from '../icons'
 
 const measuringConfig = {
   droppable: {
     strategy: MeasuringStrategy.Always,
   },
+}
+
+/*
+ * `react-transition-group` needs real class names to toggle for its
+ * enter/exit states; they are defined in `styles/tailwind.css`.
+ */
+const TRANSITION_CLASSES = {
+  enter: 'ga-slide-enter',
+  enterActive: 'ga-slide-enter-active',
+  exit: 'ga-slide-exit',
+  exitActive: 'ga-slide-exit-active',
 }
 
 export interface FlatListSub {
@@ -169,9 +139,12 @@ export default function FlatList({
   sections,
   transition,
   collapsable,
+  className,
   ...listProps
 }: FlatListProps): React.JSX.Element {
-  const classes = useStyles()
+  // `inset` indents every row's text, matching MUI's `List`/`ListItemText`
+  // behaviour; the class is applied to the container so all rows inherit it.
+  const listClasses = cx(inset && '[&_li>span]:pl-12', className)
 
   // collapsable sections state
   const [openSections, setOpenSections] = useState<React.ReactNode[]>(
@@ -227,7 +200,7 @@ export default function FlatList({
 
   function renderEmptyMessage(): React.JSX.Element {
     return (
-      <MUIListItem>
+      <ListItem>
         <ListItemText
           disableTypography
           secondary={
@@ -236,7 +209,7 @@ export default function FlatList({
             </Typography>
           }
         />
-      </MUIListItem>
+      </ListItem>
     )
   }
 
@@ -246,13 +219,14 @@ export default function FlatList({
   ): React.JSX.Element {
     if (item.handleOnClick) {
       return (
-        <ButtonBase
-          className={classes.buttonBase}
+        <button
+          type='button'
+          className='ga-flat-notice'
           onClick={item.handleOnClick}
           data-cy={item['data-cy']}
         >
           <Alert
-            className={classes.alertAsButton}
+            className='w-full'
             key={idx}
             severity={toSeverity(item.type)}
             icon={item.icon}
@@ -261,7 +235,7 @@ export default function FlatList({
             {item.message && <AlertTitle>{item.message}</AlertTitle>}
             {item.details}
           </Alert>
-        </ButtonBase>
+        </button>
       )
     }
 
@@ -270,7 +244,7 @@ export default function FlatList({
         key={idx}
         severity={toSeverity(item.type)}
         icon={item.icon}
-        sx={{ mt: '16px', mb: '16px' }}
+        className='mx-4 my-4'
       >
         {item.message && <AlertTitle>{item.message}</AlertTitle>}
         {item.details}
@@ -285,8 +259,7 @@ export default function FlatList({
     return (
       <ListSubheader
         key={idx}
-        className={classes.subheader}
-        sx={item.disableGutter ? { pl: 0 } : null}
+        className={cx('bg-transparent', item.disableGutter && 'pl-0')}
       >
         <Typography
           component='h2'
@@ -321,12 +294,7 @@ export default function FlatList({
             timeout={500}
             exit={Boolean(item.transition)}
             enter={Boolean(item.transition)}
-            classNames={{
-              enter: classes.slideEnter,
-              enterActive: classes.slideEnterActive,
-              exit: classes.slideExit,
-              exitActive: classes.slideExitActive,
-            }}
+            classNames={TRANSITION_CLASSES}
           >
             {renderNoticeItem(item, idx)}
           </CSSTransition>
@@ -336,12 +304,7 @@ export default function FlatList({
         <CSSTransition
           key={'item_' + item.id}
           timeout={500}
-          classNames={{
-            enter: classes.slideEnter,
-            enterActive: classes.slideEnterActive,
-            exit: classes.slideExit,
-            exitActive: classes.slideExitActive,
-          }}
+          classNames={TRANSITION_CLASSES}
         >
           <FlatListItem index={idx} item={item} />
         </CSSTransition>
@@ -390,7 +353,7 @@ export default function FlatList({
       const open = openSections?.includes(section.title)
       return (
         <React.Fragment key={idx}>
-          <ListItemButton onClick={() => toggleSection(section.title)}>
+          <ListItemButton onClick={(): void => toggleSection(section.title)}>
             {section.icon && <ListItemIcon>{section.icon}</ListItemIcon>}
             <ListItemText primary={section.title} secondary={section.subText} />
             {open ? <ExpandLess /> : <ExpandMore />}
@@ -422,32 +385,28 @@ export default function FlatList({
       return renderItems()
     }
 
-    // if drag and drop is enabled, this is needed
-    // to resolve z-index issues when dragging an
-    // item down the y-axis
-    let sx = listProps.sx
-    if (onReorder) {
-      sx = {
-        ...sx,
-        display: 'grid',
-      }
-    }
-
     return (
-      <List {...listProps} sx={sx}>
+      <List
+        {...listProps}
+        // `grid` resolves z-index issues when dragging an item down the
+        // y-axis, and is what makes drag reordering behave.
+        className={cx(onReorder && 'grid', listClasses)}
+      >
         {(headerNote || headerAction || onReorder) && (
-          <MUIListItem>
+          <ListItem className='flex-wrap gap-2 py-2'>
             {headerNote && (
               <ListItemText
                 disableTypography
                 secondary={
-                  <Typography color='textSecondary'>{headerNote}</Typography>
+                  <Typography color='textSecondary' className='italic'>
+                    {headerNote}
+                  </Typography>
                 }
-                sx={{ fontStyle: 'italic', pr: 2 }}
+                className='min-w-0 pr-2'
               />
             )}
-            {headerAction && <div>{headerAction}</div>}
-          </MUIListItem>
+            {headerAction && <span className='ml-auto'>{headerAction}</span>}
+          </ListItem>
         )}
         {!items.length && renderEmptyMessage()}
         {renderListItems()}

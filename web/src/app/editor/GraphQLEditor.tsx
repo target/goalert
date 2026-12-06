@@ -1,12 +1,12 @@
 import React from 'react'
+import { AutoFixHigh } from '../icons'
+import { bracketMatching } from '@codemirror/language'
+import { IconButton } from '../ui'
 import CodeMirror from '@uiw/react-codemirror'
 import { graphql as graphqlLang } from 'cm6-graphql'
 import { buildClientSchema, getIntrospectionQuery, parse, print } from 'graphql'
 import { gql, useQuery } from 'urql'
 import { useTheme } from '../theme/useTheme'
-import { bracketMatching } from '@codemirror/language'
-import { Grid, IconButton } from '@mui/material'
-import { AutoFixHigh } from '@mui/icons-material'
 import { EditorView } from '@codemirror/view'
 import { nonce } from '../env'
 
@@ -20,6 +20,11 @@ export type GraphQLEditorProps = {
   readOnly?: boolean
 }
 
+/*
+ * CodeMirror's `theme` prop takes `'light' | 'dark'`; GoAlert's own `useTheme`
+ * already resolves `'system'` for us, so `undefined` (i.e. CodeMirror's own
+ * default) is only used when the app is following the OS.
+ */
 export default function GraphQLEditor(
   props: GraphQLEditorProps,
 ): React.ReactNode {
@@ -29,11 +34,11 @@ export default function GraphQLEditor(
   const theme = useTheme()
 
   return (
-    <Grid container>
-      <Grid item flexGrow={1}>
+    <div className='flex w-full items-start gap-1'>
+      <div className='min-w-0 flex-1'>
         <CodeMirror
           value={props.value}
-          theme={theme}
+          theme={theme === 'system' ? undefined : theme}
           readOnly={props.readOnly}
           onChange={props.onChange}
           extensions={[
@@ -44,19 +49,18 @@ export default function GraphQLEditor(
           minHeight={props.minHeight}
           maxHeight={props.maxHeight}
         />
-      </Grid>
+      </div>
       {!props.readOnly && (
-        <Grid item>
-          <IconButton
-            onClick={() => {
-              props.onChange(print(parse(props.value)) + '\n')
-            }}
-            title='Format query'
-          >
-            <AutoFixHigh />
-          </IconButton>
-        </Grid>
+        <IconButton
+          aria-label='Format query'
+          onClick={() => {
+            props.onChange(print(parse(props.value)) + '\n')
+          }}
+          title='Format query'
+        >
+          <AutoFixHigh aria-hidden />
+        </IconButton>
       )}
-    </Grid>
+    </div>
   )
 }

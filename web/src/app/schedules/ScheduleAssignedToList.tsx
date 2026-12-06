@@ -1,8 +1,8 @@
 import React from 'react'
 import { useQuery, gql } from 'urql'
-import Card from '@mui/material/Card'
 import Spinner from '../loading/components/Spinner'
 import { GenericError } from '../error-pages'
+import { Card } from '../ui'
 import CompList from '../lists/CompList'
 import { CompListItemNav } from '../lists/CompListItems'
 
@@ -36,7 +36,7 @@ export default function ScheduleAssignedToList(props: {
   }
 
   return (
-    <Card sx={{ width: '100%' }}>
+    <Card className='w-full'>
       <CompList emptyMessage='This schedule is not assigned to any escalation policies.'>
         {data.schedule.assignedTo.map((t: { name: string; id: string }) => (
           <CompListItemNav

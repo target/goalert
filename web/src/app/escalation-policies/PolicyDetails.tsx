@@ -1,7 +1,6 @@
 import React, { Suspense, useState } from 'react'
 import { useQuery, gql } from 'urql'
 import _ from 'lodash'
-import { Edit, Delete } from '@mui/icons-material'
 import PolicyStepsQuery from './PolicyStepsQuery'
 import PolicyDeleteDialog from './PolicyDeleteDialog'
 import { QuerySetFavoriteButton } from '../util/QuerySetFavoriteButton'
@@ -12,6 +11,7 @@ import Spinner from '../loading/components/Spinner'
 import { EPAvatar } from '../util/avatars'
 import { Redirect } from 'wouter'
 import { Target } from 'web/src/schema'
+import { Delete, Edit } from '../icons'
 
 const query = gql`
   query ($id: ID!) {

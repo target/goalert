@@ -1,15 +1,15 @@
 import {
-  Collapse,
   List,
   ListItem,
   ListItemButton,
   ListItemIcon,
   ListItemSecondaryAction,
   ListItemText,
-} from '@mui/material'
+} from '../ui'
 import React from 'react'
 import AppLink from '../util/AppLink'
-import { ExpandLess, ExpandMore } from '@mui/icons-material'
+import { ExpandLess, ExpandMore } from '../icons'
+import Collapse from './Collapse'
 
 export type CompListItemTextProps = {
   title?: React.ReactNode
@@ -28,7 +28,7 @@ export function CompListItemText(
   props: CompListItemTextProps,
 ): React.ReactNode {
   return (
-    <ListItem className={props.highlight ? 'Mui-selected' : ''}>
+    <ListItem divider className={props.highlight ? 'bg-surface-2' : undefined}>
       {(props.icon || props.alwaysShowIcon) && (
         <ListItemIcon tabIndex={-1}>{props.icon}</ListItemIcon>
       )}
@@ -79,7 +79,7 @@ export function CompListSection(props: CompListSectionProps): React.ReactNode {
 
   return (
     <React.Fragment>
-      <ListItemButton onClick={() => setOpen(!open)}>
+      <ListItemButton onClick={(): void => setOpen(!open)}>
         {props.icon && <ListItemIcon>{props.icon}</ListItemIcon>}
         <ListItemText primary={props.title} secondary={props.subText} />
         {open ? <ExpandLess /> : <ExpandMore />}

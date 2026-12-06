@@ -1,18 +1,13 @@
-import React, { Suspense, useEffect, useMemo, useState } from 'react'
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ClickAwayListener,
+  Button,
   Divider,
-  Drawer,
-  Grid,
   List,
   ListItem,
   ListItemText,
-  Toolbar,
   Typography,
-  Button,
-  ButtonGroup,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
+  cx,
+} from '../../ui'
 import { GQLAPIKey } from '../../../schema'
 import AdminAPIKeyDeleteDialog from './AdminAPIKeyDeleteDialog'
 import AdminAPIKeyEditDialog from './AdminAPIKeyEditDialog'
@@ -58,14 +53,6 @@ interface Props {
   onDuplicateClick: () => void
 }
 
-const useStyles = makeStyles(() => ({
-  buttons: {
-    textAlign: 'right',
-    width: '30vw',
-    padding: '15px 10px',
-  },
-}))
-
 function ActionBy(props: {
   label: string
   time?: string
@@ -89,13 +76,20 @@ function ActionBy(props: {
   )
 }
 
+/**
+ * The details panel.
+ *
+ * A fixed right-hand column from `md` up (replacing MUI's `Drawer`) and a full
+ * width stack below it, so nothing overflows a 375px screen. Clicks outside it
+ * close the panel, which is what MUI's `ClickAwayListener` used to do.
+ */
 export default function AdminAPIKeyDrawer(props: Props): React.JSX.Element {
   const { onClose, apiKeyID } = props
-  const classes = useStyles()
   const isOpen = Boolean(apiKeyID)
   const [deleteDialog, setDialogDialog] = useState(false)
   const [editDialog, setEditDialog] = useState(false)
   const [showQuery, setShowQuery] = useState(false)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   // Get API Key triggers/actions
   const context = useMemo(() => ({ additionalTypenames: ['GQLAPIKey'] }), [])
@@ -113,6 +107,23 @@ export default function AdminAPIKeyDrawer(props: Props): React.JSX.Element {
     onClose()
   }, [isOpen, data, apiKey.id])
 
+  useEffect(() => {
+    if (!isOpen) return
+
+    // `mouseup` so the drag that opened the panel does not close it again.
+    const onMouseUp = (event: MouseEvent): void => {
+      const panel = panelRef.current
+      if (
+        panel &&
+        event.target instanceof Node &&
+        !panel.contains(event.target)
+      )
+        onClose()
+    }
+    document.addEventListener('mouseup', onMouseUp)
+    return () => document.removeEventListener('mouseup', onMouseUp)
+  }, [isOpen, onClose])
+
   const lastUsed = apiKey?.lastUsed || null
 
   if (error) {
@@ -124,104 +135,98 @@ export default function AdminAPIKeyDrawer(props: Props): React.JSX.Element {
   }
 
   return (
-    <ClickAwayListener onClickAway={onClose} mouseEvent='onMouseUp'>
-      <Drawer
-        anchor='right'
-        open={isOpen}
-        variant='persistent'
-        data-cy='debug-message-details'
-      >
-        <Toolbar />
-        <Suspense>
-          {showQuery && (
-            <AdminAPIKeyShowQueryDialog
-              apiKeyID={apiKey.id}
-              onClose={() => setShowQuery(false)}
-            />
-          )}
-          {deleteDialog ? (
-            <AdminAPIKeyDeleteDialog
-              onClose={(yes: boolean): void => {
-                setDialogDialog(false)
+    <div
+      ref={panelRef}
+      data-cy='debug-message-details'
+      className={cx(
+        'w-full min-w-0 overflow-y-auto border-b border-line bg-surface p-4',
+        'md:fixed md:inset-y-0 md:right-0 md:w-[30vw] md:border-b-0 md:border-l',
+      )}
+    >
+      <Suspense>
+        {showQuery && (
+          <AdminAPIKeyShowQueryDialog
+            apiKeyID={apiKey.id}
+            onClose={() => setShowQuery(false)}
+          />
+        )}
+        {deleteDialog ? (
+          <AdminAPIKeyDeleteDialog
+            onClose={(yes: boolean): void => {
+              setDialogDialog(false)
 
-                if (yes) {
-                  onClose()
-                }
-              }}
-              apiKeyID={apiKey.id}
-            />
-          ) : null}
-          {editDialog ? (
-            <AdminAPIKeyEditDialog
-              onClose={() => setEditDialog(false)}
-              apiKeyID={apiKey.id}
-            />
-          ) : null}
-        </Suspense>
-        <Grid style={{ width: '30vw' }}>
-          <Typography variant='h6' style={{ margin: '16px' }}>
-            API Key Details
-          </Typography>
-          <Divider />
-          <List disablePadding>
-            <ListItem divider>
-              <ListItemText primary='Name' secondary={apiKey.name} />
-            </ListItem>
-            <ListItem divider>
-              <ListItemText
-                primary='Description'
-                secondary={apiKey.description}
-              />
-            </ListItem>
-            <ListItem divider>
-              <ListItemText primary='Role' secondary={apiKey.role} />
-            </ListItem>
-            <ListItem divider>
-              <ListItemText
-                primary='Query'
-                secondary={
-                  <Button
-                    variant='outlined'
-                    onClick={() => setShowQuery(true)}
-                    sx={{ mt: 0.5 }}
-                  >
-                    Show Query
-                  </Button>
-                }
-              />
-            </ListItem>
-            <ActionBy
-              label='Created'
-              time={apiKey.createdAt}
-              name={apiKey.createdBy?.name}
-            />
-            <ActionBy
-              label='Updated'
-              time={apiKey.updatedAt}
-              name={apiKey.updatedBy?.name}
-            />
-            <ActionBy label='Expires' time={apiKey.expiresAt} />
+              if (yes) {
+                onClose()
+              }
+            }}
+            apiKeyID={apiKey.id}
+          />
+        ) : null}
+        {editDialog ? (
+          <AdminAPIKeyEditDialog
+            onClose={() => setEditDialog(false)}
+            apiKeyID={apiKey.id}
+          />
+        ) : null}
+      </Suspense>
 
-            <ActionBy
-              label='Last Used'
-              time={lastUsed?.time}
-              name={lastUsed ? lastUsed.ua + ' from ' + lastUsed.ip : ''}
-            />
-          </List>
-          <Grid className={classes.buttons}>
-            <ButtonGroup variant='contained'>
-              <Button onClick={() => setDialogDialog(true)}>Delete</Button>
-              <Button onClick={() => setEditDialog(true)}>Edit</Button>
+      <Typography variant='h6' className='mb-4'>
+        API Key Details
+      </Typography>
+      <Divider />
+      <List>
+        <ListItem divider>
+          <ListItemText primary='Name' secondary={apiKey.name} />
+        </ListItem>
+        <ListItem divider>
+          <ListItemText primary='Description' secondary={apiKey.description} />
+        </ListItem>
+        <ListItem divider>
+          <ListItemText primary='Role' secondary={apiKey.role} />
+        </ListItem>
+        <ListItem divider>
+          <ListItemText
+            primary='Query'
+            secondary={
               <Button
-                onClick={() => props.onDuplicateClick()}
-                title='Create a new API Key with the same settings as this one.'
+                variant='outlined'
+                size='small'
+                className='mt-2'
+                onClick={() => setShowQuery(true)}
               >
-                Duplicate
+                Show Query
               </Button>
-            </ButtonGroup>
-          </Grid>
-        </Grid>
-      </Drawer>
-    </ClickAwayListener>
+            }
+          />
+        </ListItem>
+        <ActionBy
+          label='Created'
+          time={apiKey.createdAt}
+          name={apiKey.createdBy?.name}
+        />
+        <ActionBy
+          label='Updated'
+          time={apiKey.updatedAt}
+          name={apiKey.updatedBy?.name}
+        />
+        <ActionBy label='Expires' time={apiKey.expiresAt} />
+
+        <ActionBy
+          label='Last Used'
+          time={lastUsed?.time}
+          name={lastUsed ? lastUsed.ua + ' from ' + lastUsed.ip : ''}
+        />
+      </List>
+      <div className='flex flex-wrap justify-end gap-2 p-4'>
+        <Button onClick={(): void => setDialogDialog(true)}>Delete</Button>
+        <Button onClick={(): void => setEditDialog(true)}>Edit</Button>
+        <Button
+          onClick={() => props.onDuplicateClick()}
+          title='Create a new API Key with the same settings as this one.'
+        >
+          Duplicate
+        </Button>
+      </div>
+    </div>
   )
 }

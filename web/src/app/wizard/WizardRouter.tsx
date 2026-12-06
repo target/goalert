@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import CardActions from '@mui/material/CardActions'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogContentText from '@mui/material/DialogContentText'
-import DialogActions from '@mui/material/DialogActions'
-import makeStyles from '@mui/styles/makeStyles'
+import {
+  Button,
+  Card,
+  CardActions,
+  CardContent,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+} from '../ui'
 import { DateTime } from 'luxon'
 import { fieldErrors, nonFieldErrors } from '../util/errutil'
 import WizardForm, { WizardFormValue } from './WizardForm'
@@ -38,14 +39,7 @@ const mutation = gql`
   }
 `
 
-const useStyles = makeStyles(() => ({
-  cardActions: {
-    justifyContent: 'flex-end',
-  },
-}))
-
 export default function WizardRouter(): React.JSX.Element {
-  const classes = useStyles()
   const fullScreen = useIsWidthDown('md')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [complete, setComplete] = useState(false)
@@ -221,7 +215,7 @@ export default function WizardRouter(): React.JSX.Element {
               onChange={(value) => setValue(value)}
             />
           </CardContent>
-          <CardActions className={classes.cardActions}>
+          <CardActions>
             <LoadingButton
               attemptCount={fieldErrors(error).length ? 1 : 0}
               buttonText='Submit'

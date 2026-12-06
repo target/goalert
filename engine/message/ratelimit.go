@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/target/goalert/notification"
-	"github.com/target/goalert/notification/email"
+	"github.com/target/goalert/notification/actiongroup"
 	"github.com/target/goalert/notification/twilio"
 )
 
@@ -17,9 +17,9 @@ var PerCMThrottle ThrottleConfig
 func init() {
 	var perCM ThrottleConfigBuilder
 
-	// Rate limit sms, voice and email types
+	// Rate limit sms, voice and action group types
 	perCM.
-		WithDestTypes(twilio.DestTypeTwilioVoice, twilio.DestTypeTwilioSMS, email.DestTypeEmail).
+		WithDestTypes(twilio.DestTypeTwilioVoice, twilio.DestTypeTwilioSMS, actiongroup.DestTypeActionGroup).
 		AddRules([]ThrottleRule{{Count: 1, Per: time.Minute}})
 
 	// On-Call Status Notifications
@@ -33,7 +33,7 @@ func init() {
 	// status notifications
 	perCM.
 		WithMsgTypes(notification.MessageTypeAlertStatus).
-		WithDestTypes(twilio.DestTypeTwilioVoice, twilio.DestTypeTwilioSMS, email.DestTypeEmail).
+		WithDestTypes(twilio.DestTypeTwilioVoice, twilio.DestTypeTwilioSMS, actiongroup.DestTypeActionGroup).
 		AddRules([]ThrottleRule{
 			{Count: 1, Per: 3 * time.Minute},
 			{Count: 3, Per: 20 * time.Minute},

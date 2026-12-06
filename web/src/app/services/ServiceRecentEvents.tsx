@@ -1,13 +1,5 @@
 import React, { useState } from 'react'
-import {
-  Card,
-  CardHeader,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
-  SelectChangeEvent,
-} from '@mui/material'
+import { Card, CardHeader, Select, isTextFieldEvent } from '../ui'
 import { gql, useQuery } from 'urql'
 import { GenericError } from '../error-pages'
 import CompList from '../lists/CompList'
@@ -80,10 +72,6 @@ export default function ServiceRecentEvents({
     context: noSuspense,
   })
 
-  const handleTimeRangeChange = (event: SelectChangeEvent<TimeRange>): void => {
-    setTimeRange(event.target.value as TimeRange)
-  }
-
   if (error) {
     return <GenericError error={error.message} />
   }
@@ -95,20 +83,24 @@ export default function ServiceRecentEvents({
       <CardHeader
         title='Most recent events'
         action={
-          <FormControl size='small' sx={{ minWidth: 120 }}>
-            <InputLabel>Time Range</InputLabel>
-            <Select
-              value={timeRange}
-              label='Time Range'
-              onChange={handleTimeRangeChange}
-            >
-              {timeRangeOptions.map((option) => (
-                <MenuItem key={option.value} value={option.value}>
-                  {option.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <Select
+            aria-label='Time Range'
+            value={timeRange}
+            className='min-w-30 text-sm'
+            onChange={(event) =>
+              setTimeRange(
+                (isTextFieldEvent(event)
+                  ? event.target.value
+                  : event) as TimeRange,
+              )
+            }
+          >
+            {timeRangeOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
         }
       />
       <CompList

@@ -34,9 +34,9 @@ func TestMapGSM(t *testing.T) {
 }
 
 func TestSMS_RenderAlert(t *testing.T) {
-	check := func(name string, a notification.Alert, link string, code int, exp string) {
+	check := func(name string, a notification.Alert, link string, exp string) {
 		t.Run(name, func(t *testing.T) {
-			res, err := renderAlertMessage("TestApp", a, link, code)
+			res, err := renderAlertMessage("TestApp", a, link)
 			resultCheck(t, exp, res, err)
 		})
 	}
@@ -47,19 +47,6 @@ func TestSMS_RenderAlert(t *testing.T) {
 			Summary: "Testing",
 		},
 		"https://example.com/alerts/123",
-		1,
-		`TestApp: Alert #123: Testing
-
-https://example.com/alerts/123`,
-	)
-
-	check("no-reply-code",
-		notification.Alert{
-			AlertID: 123,
-			Summary: "Testing",
-		},
-		"https://example.com/alerts/123",
-		0,
 		`TestApp: Alert #123: Testing
 
 https://example.com/alerts/123`,
@@ -71,17 +58,6 @@ https://example.com/alerts/123`,
 			Summary: "Testing",
 		},
 		"",
-		1,
-		`TestApp: Alert #123: Testing`,
-	)
-
-	check("no-link-or-reply-code",
-		notification.Alert{
-			AlertID: 123,
-			Summary: "Testing",
-		},
-		"",
-		0,
 		`TestApp: Alert #123: Testing`,
 	)
 
@@ -91,7 +67,6 @@ https://example.com/alerts/123`,
 			Summary: "Testing with a really really obnoxiously long message that will be need to be truncated at some point.",
 		},
 		"https://example.com/alerts/123",
-		1,
 		`TestApp: Alert #123: Testing with a really really obnoxiously long message that will be need to be truncated at some point.
 
 https://example.com/alerts/123`,
@@ -103,7 +78,6 @@ https://example.com/alerts/123`,
 			Summary: "Testing with a really really obnoxiously long message that will be need to be truncated at some point.",
 		},
 		"https://example.com/alerts/123",
-		1,
 		`TestApp: Alert #123456789: Testing with a really really obnoxiously long message that will be need to be truncated at some point
 
 https://example.com/alerts/123`,
@@ -116,7 +90,6 @@ https://example.com/alerts/123`,
 			Summary: "Testing with a really really obnoxiously long message that will be need to be truncated at some point.",
 		},
 		"https://example.com/alerts/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff",
-		123456789,
 		`TestApp: Alert #123456789: Testing with a really really obnoxiousl
 
 https://example.com/alerts/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff`,
@@ -124,9 +97,9 @@ https://example.com/alerts/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff/123ff
 }
 
 func TestSMS_RenderAlertBundle(t *testing.T) {
-	check := func(name string, a notification.AlertBundle, link string, code int, exp string) {
+	check := func(name string, a notification.AlertBundle, link string, exp string) {
 		t.Run(name, func(t *testing.T) {
-			res, err := renderAlertBundleMessage("TestApp", a, link, code)
+			res, err := renderAlertBundleMessage("TestApp", a, link)
 			resultCheck(t, exp, res, err)
 		})
 	}
@@ -137,7 +110,6 @@ func TestSMS_RenderAlertBundle(t *testing.T) {
 			ServiceName: "My Service",
 		},
 		"https://example.com/services/321-654/alerts",
-		100,
 		"TestApp: Svc 'My Service': 1 unacked alert\n\n\thttps://example.com/services/321-654/alerts\n",
 	)
 
@@ -147,7 +119,6 @@ func TestSMS_RenderAlertBundle(t *testing.T) {
 			ServiceName: "My Service",
 		},
 		"https://example.com/services/321-654/alerts",
-		100,
 		"TestApp: Svc 'My Service': 5 unacked alerts\n\n\thttps://example.com/services/321-654/alerts\n",
 	)
 }

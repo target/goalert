@@ -1,6 +1,6 @@
 import React from 'react'
 import { Notice } from '../details/Notices'
-import { FormControlLabel, Checkbox } from '@mui/material'
+import { Checkbox } from '../ui'
 
 export function getNotice(
   hasSubmitted: boolean,
@@ -16,13 +16,9 @@ export function getNotice(
       details:
         'If you submit with no destinations, nothing will happen on this step',
       action: (
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={hasConfirmed}
-              onChange={() => setHasConfirmed(!hasConfirmed)}
-            />
-          }
+        <Checkbox
+          checked={hasConfirmed}
+          onChange={() => setHasConfirmed(!hasConfirmed)}
           label='I acknowledge the impact of this'
         />
       ),

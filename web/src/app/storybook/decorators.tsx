@@ -2,7 +2,6 @@ import React from 'react'
 import { ConfigProvider } from '../util/RequireConfig'
 import { Client, Provider as URQLProvider } from 'urql'
 import { newClient } from '../urql'
-import { StyledEngineProvider } from '@mui/material'
 import { ThemeProvider } from '../theme/themeConfig'
 import { ErrorBoundary } from 'react-error-boundary'
 
@@ -47,20 +46,16 @@ export default function DefaultDecorator(
     newClient('/' + encodeURIComponent(args.id) + '/api/graphql')
   clientCache[args.id] = client
   return (
-    <StyledEngineProvider injectFirst>
-      <ThemeProvider
-        mode={
-          args?.globals?.backgrounds?.value === '#333333' ? 'dark' : 'light'
-        }
-      >
-        <URQLProvider value={client}>
-          <ConfigProvider>
-            <ErrorBoundary fallbackRender={fallbackRender}>
-              <Story />
-            </ErrorBoundary>
-          </ConfigProvider>
-        </URQLProvider>
-      </ThemeProvider>
-    </StyledEngineProvider>
+    <ThemeProvider
+      mode={args?.globals?.backgrounds?.value === '#333333' ? 'dark' : 'light'}
+    >
+      <URQLProvider value={client}>
+        <ConfigProvider>
+          <ErrorBoundary fallbackRender={fallbackRender}>
+            <Story />
+          </ErrorBoundary>
+        </ConfigProvider>
+      </URQLProvider>
+    </ThemeProvider>
   )
 }

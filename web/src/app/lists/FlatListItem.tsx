@@ -1,42 +1,22 @@
 import React, { useLayoutEffect } from 'react'
-import classnames from 'classnames'
-import ListItem from '@mui/material/ListItem'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
-import makeStyles from '@mui/styles/makeStyles'
+import { cx, ListItem, ListItemButton, ListItemIcon, ListItemText } from '../ui'
 import AppLink, { AppLinkListItem } from '../util/AppLink'
 import { FlatListItemOptions } from './FlatList'
-
-const useStyles = makeStyles(() => ({
-  listItem: {
-    width: '100%',
-    marginTop: '8px',
-    marginBottom: '8px',
-    borderRadius: '4px',
-  },
-  listItemDisabled: {
-    opacity: 0.6,
-    width: '100%',
-  },
-  listItemDraggable: {
-    paddingLeft: '75px',
-  },
-  secondaryText: {
-    whiteSpace: 'pre-line',
-  },
-}))
 
 export interface FlatListItemProps {
   item: FlatListItemOptions
   index: number
 }
 
+/**
+ * One row of a `FlatList`.
+ *
+ * The whole row is the click target (`ListItemButton`), so the row's padding
+ * and hover state cover the icon, the text and the empty space between them.
+ */
 export default function FlatListItem(
   props: FlatListItemProps,
 ): React.JSX.Element {
-  const classes = useStyles()
-
   const {
     highlight,
     selected,
@@ -48,11 +28,10 @@ export default function FlatListItem(
     url,
     draggable,
     disabled,
-    disableTypography,
     onClick,
     primaryText,
-    section,
-    ...muiListItemProps
+    section: _section,
+    ...restItemProps
   } = props.item
 
   const ref = React.useRef<HTMLLIElement>(null)
@@ -83,24 +62,20 @@ export default function FlatListItem(
     <ListItemButton
       {...linkProps}
       {...onClickProps}
-      {...muiListItemProps}
-      className={classnames({
-        [classes.listItem]: !needsLiWrapper,
-        [classes.listItemDisabled]: disabled,
-        [classes.listItemDraggable]: draggable,
-      })}
-      selected={highlight}
+      {...restItemProps}
+      className={cx('w-full items-start', draggable && 'pl-16 sm:pl-[75px]')}
+      disabled={disabled}
+      selected={highlight || selected}
     >
       {icon && <ListItemIcon tabIndex={-1}>{icon}</ListItemIcon>}
       <ListItemText
         primary={title || primaryText}
         secondary={subText}
-        disableTypography={disableTypography}
+        // Sub-text can be long (or a component); let it wrap and keep
+        // line breaks the caller wrote.
+        className='whitespace-pre-line break-words'
         secondaryTypographyProps={{
-          className: classnames({
-            [classes.secondaryText]: true,
-            [classes.listItemDisabled]: disabled,
-          }),
+          className: 'whitespace-pre-line break-words',
           tabIndex: 0,
           component: typeof subText === 'string' ? 'p' : 'div',
         }}
@@ -114,10 +89,8 @@ export default function FlatListItem(
     <ListItem
       ref={ref}
       disablePadding
+      className={cx('relative', secondaryAction && 'pr-14')}
       secondaryAction={secondaryAction}
-      className={classnames({
-        [classes.listItem]: true,
-      })}
     >
       {button}
     </ListItem>

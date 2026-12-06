@@ -52,16 +52,18 @@ func MapConfigValues(cfg config.Config) []ConfigValue {
 		{ID: "Twilio.AlternateAuthToken", Type: ConfigTypeString, Description: "An alternate Auth Token for validating incoming requests. During a key change, set this to the Primary, and Auth Token to the Secondary, then promote and clear this field.", Value: cfg.Twilio.AlternateAuthToken, Password: true},
 		{ID: "Twilio.FromNumber", Type: ConfigTypeString, Description: "The Twilio number to use for outgoing notifications.", Value: cfg.Twilio.FromNumber},
 		{ID: "Twilio.MessagingServiceSID", Type: ConfigTypeString, Description: "If set, replaces the use of From Number for SMS notifications.", Value: cfg.Twilio.MessagingServiceSID},
-		{ID: "SMTP.Enable", Type: ConfigTypeBoolean, Description: "Enables email as a contact method.", Value: fmt.Sprintf("%t", cfg.SMTP.Enable)},
-		{ID: "SMTP.From", Type: ConfigTypeString, Description: "The email address messages should be sent from.", Value: cfg.SMTP.From},
-		{ID: "SMTP.Address", Type: ConfigTypeString, Description: "The server address to use for sending email. Port is optional and defaults to 465, or 25 if Disable TLS is set. Common ports are: 25 or 587 for STARTTLS (or unencrypted) and 465 for TLS.", Value: cfg.SMTP.Address},
-		{ID: "SMTP.DisableTLS", Type: ConfigTypeBoolean, Description: "Disables TLS on the connection (STARTTLS will still be used if supported).", Value: fmt.Sprintf("%t", cfg.SMTP.DisableTLS)},
-		{ID: "SMTP.SkipVerify", Type: ConfigTypeBoolean, Description: "Disables certificate validation for TLS/STARTTLS (insecure).", Value: fmt.Sprintf("%t", cfg.SMTP.SkipVerify)},
-		{ID: "SMTP.Username", Type: ConfigTypeString, Description: "Username for authentication.", Value: cfg.SMTP.Username},
-		{ID: "SMTP.Password", Type: ConfigTypeString, Description: "Password for authentication.", Value: cfg.SMTP.Password, Password: true},
 		{ID: "Webhook.Enable", Type: ConfigTypeBoolean, Description: "Enables webhook as a contact method.", Value: fmt.Sprintf("%t", cfg.Webhook.Enable)},
 		{ID: "Webhook.AllowedURLs", Type: ConfigTypeStringList, Description: "If set, allows webhooks for these domains only. If empty, any URL is allowed, including internal/private network addresses.", Value: strings.Join(cfg.Webhook.AllowedURLs, "\n")},
 		{ID: "Webhook.BlockPrivateAddresses", Type: ConfigTypeBoolean, Description: "If enabled, webhook requests to private, loopback, and link-local addresses (e.g., 10.0.0.0/8, 127.0.0.1, 169.254.169.254) are rejected. The check is applied at connection time, so it also covers DNS names and redirects that resolve to such addresses. If requests are routed through an HTTP proxy, destination policy must be enforced at the proxy.", Value: fmt.Sprintf("%t", cfg.Webhook.BlockPrivateAddresses)},
+		{ID: "ActionGroup.Enable", Type: ConfigTypeBoolean, Description: "Enables Azure Action Groups as a contact method.", Value: fmt.Sprintf("%t", cfg.ActionGroup.Enable)},
+		{ID: "ActionGroup.SubscriptionID", Type: ConfigTypeString, Description: "The Azure subscription that holds the action group.", Value: cfg.ActionGroup.SubscriptionID},
+		{ID: "ActionGroup.ResourceGroup", Type: ConfigTypeString, Description: "The resource group that holds the action group.", Value: cfg.ActionGroup.ResourceGroup},
+		{ID: "ActionGroup.Name", Type: ConfigTypeString, Description: "The name of the action group to send to. One action group per GoAlert installation.", Value: cfg.ActionGroup.Name},
+		{ID: "EventHub.Enable", Type: ConfigTypeBoolean, Description: "Receives alerts from an Azure Event Hub.", Value: fmt.Sprintf("%t", cfg.EventHub.Enable)},
+		{ID: "EventHub.ConnectionString", Type: ConfigTypeString, Description: "An Event Hubs connection string. Names the namespace, the shared access policy, and the hub.", Value: cfg.EventHub.ConnectionString, Password: true},
+		{ID: "EventHub.EventHub", Type: ConfigTypeString, Description: "The name of the hub. Only needed if the connection string does not name one.", Value: cfg.EventHub.EventHub},
+		{ID: "EventHub.ConsumerGroup", Type: ConfigTypeString, Description: "The consumer group to read from. Defaults to $Default.", Value: cfg.EventHub.ConsumerGroup},
+		{ID: "EventHub.StartAtEarliest", Type: ConfigTypeBoolean, Description: "Read an uncheckpointed partition from its first event instead of the newest one.", Value: fmt.Sprintf("%t", cfg.EventHub.StartAtEarliest)},
 	}
 }
 
@@ -85,10 +87,10 @@ func MapPublicConfigValues(cfg config.Config) []ConfigValue {
 		{ID: "Twilio.Enable", Type: ConfigTypeBoolean, Description: "Enables sending and processing of Voice and SMS messages through the Twilio notification provider.", Value: fmt.Sprintf("%t", cfg.Twilio.Enable)},
 		{ID: "Twilio.FromNumber", Type: ConfigTypeString, Description: "The Twilio number to use for outgoing notifications.", Value: cfg.Twilio.FromNumber},
 		{ID: "Twilio.MessagingServiceSID", Type: ConfigTypeString, Description: "If set, replaces the use of From Number for SMS notifications.", Value: cfg.Twilio.MessagingServiceSID},
-		{ID: "SMTP.Enable", Type: ConfigTypeBoolean, Description: "Enables email as a contact method.", Value: fmt.Sprintf("%t", cfg.SMTP.Enable)},
-		{ID: "SMTP.From", Type: ConfigTypeString, Description: "The email address messages should be sent from.", Value: cfg.SMTP.From},
 		{ID: "Webhook.Enable", Type: ConfigTypeBoolean, Description: "Enables webhook as a contact method.", Value: fmt.Sprintf("%t", cfg.Webhook.Enable)},
 		{ID: "Webhook.AllowedURLs", Type: ConfigTypeStringList, Description: "If set, allows webhooks for these domains only. If empty, any URL is allowed, including internal/private network addresses.", Value: strings.Join(cfg.Webhook.AllowedURLs, "\n")},
+		{ID: "ActionGroup.Enable", Type: ConfigTypeBoolean, Description: "Enables Azure Action Groups as a contact method.", Value: fmt.Sprintf("%t", cfg.ActionGroup.Enable)},
+		{ID: "EventHub.Enable", Type: ConfigTypeBoolean, Description: "Receives alerts from an Azure Event Hub.", Value: fmt.Sprintf("%t", cfg.EventHub.Enable)},
 	}
 }
 
@@ -226,32 +228,6 @@ func ApplyConfigValues(cfg config.Config, vals []ConfigValueInput) (config.Confi
 			cfg.Twilio.FromNumber = v.Value
 		case "Twilio.MessagingServiceSID":
 			cfg.Twilio.MessagingServiceSID = v.Value
-		case "SMTP.Enable":
-			val, err := parseBool(v.ID, v.Value)
-			if err != nil {
-				return cfg, err
-			}
-			cfg.SMTP.Enable = val
-		case "SMTP.From":
-			cfg.SMTP.From = v.Value
-		case "SMTP.Address":
-			cfg.SMTP.Address = v.Value
-		case "SMTP.DisableTLS":
-			val, err := parseBool(v.ID, v.Value)
-			if err != nil {
-				return cfg, err
-			}
-			cfg.SMTP.DisableTLS = val
-		case "SMTP.SkipVerify":
-			val, err := parseBool(v.ID, v.Value)
-			if err != nil {
-				return cfg, err
-			}
-			cfg.SMTP.SkipVerify = val
-		case "SMTP.Username":
-			cfg.SMTP.Username = v.Value
-		case "SMTP.Password":
-			cfg.SMTP.Password = v.Value
 		case "Webhook.Enable":
 			val, err := parseBool(v.ID, v.Value)
 			if err != nil {
@@ -266,6 +242,36 @@ func ApplyConfigValues(cfg config.Config, vals []ConfigValueInput) (config.Confi
 				return cfg, err
 			}
 			cfg.Webhook.BlockPrivateAddresses = val
+		case "ActionGroup.Enable":
+			val, err := parseBool(v.ID, v.Value)
+			if err != nil {
+				return cfg, err
+			}
+			cfg.ActionGroup.Enable = val
+		case "ActionGroup.SubscriptionID":
+			cfg.ActionGroup.SubscriptionID = v.Value
+		case "ActionGroup.ResourceGroup":
+			cfg.ActionGroup.ResourceGroup = v.Value
+		case "ActionGroup.Name":
+			cfg.ActionGroup.Name = v.Value
+		case "EventHub.Enable":
+			val, err := parseBool(v.ID, v.Value)
+			if err != nil {
+				return cfg, err
+			}
+			cfg.EventHub.Enable = val
+		case "EventHub.ConnectionString":
+			cfg.EventHub.ConnectionString = v.Value
+		case "EventHub.EventHub":
+			cfg.EventHub.EventHub = v.Value
+		case "EventHub.ConsumerGroup":
+			cfg.EventHub.ConsumerGroup = v.Value
+		case "EventHub.StartAtEarliest":
+			val, err := parseBool(v.ID, v.Value)
+			if err != nil {
+				return cfg, err
+			}
+			cfg.EventHub.StartAtEarliest = val
 		default:
 			return cfg, validation.NewFieldError("ID", fmt.Sprintf("unknown config ID '%s'", v.ID))
 		}

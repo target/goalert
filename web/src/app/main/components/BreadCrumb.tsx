@@ -1,8 +1,7 @@
 import React from 'react'
-import { Theme, Typography } from '@mui/material'
-import AppLink from '../../util/AppLink'
 import { camelCase, startCase } from 'lodash'
 import { useQuery } from 'urql'
+import AppLink from '../../util/AppLink'
 
 interface BreadCrumbProps {
   crumb: Routes | string
@@ -19,15 +18,6 @@ type Routes =
   | 'escalation-policies'
   | 'services'
   | 'integration-keys'
-
-// todo: not needed once appbar is using same color prop for dark/light modes
-const getContrastColor = (theme: Theme): string => {
-  return theme.palette.getContrastText(
-    theme.palette.mode === 'dark'
-      ? theme.palette.background.paper
-      : theme.palette.primary.main,
-  )
-}
 
 const typeMap: { [key: string]: string } = {
   alerts: 'Alert',
@@ -86,42 +76,23 @@ export default function BreadCrumb(props: BreadCrumbProps): React.JSX.Element {
   const name = useName(crumb, index, urlParts)
 
   const text = (
-    <Typography
+    <span
+      className='block max-w-[10rem] truncate px-1 text-lg leading-7 text-ink
+        sm:max-w-none'
       data-cy={`breadcrumb-${index}`}
-      noWrap
       key={index}
-      component='h6'
-      sx={{
-        padding: '0 4px 0 4px',
-        fontSize: '1.25rem',
-        color: getContrastColor,
-      }}
     >
       {name}
-    </Typography>
+    </span>
   )
 
-  if (!link) {
-    return text
-  }
+  if (!link) return text
 
   return (
     <AppLink
+      className='min-w-0 rounded-md text-ink hover:bg-surface-2 hover:no-underline'
       key={link}
       to={link}
-      underline='hover'
-      color='inherit'
-      sx={{
-        '&:hover': {
-          textDecoration: 'none',
-        },
-        '&:hover > h6': {
-          cursor: 'pointer',
-          backgroundColor: 'rgba(255, 255, 255, 0.2)',
-          borderRadius: '6px',
-          padding: '4px',
-        },
-      }}
     >
       {text}
     </AppLink>

@@ -41,6 +41,15 @@ type Config struct {
 
 	TwilioBaseURL string
 
+	// EventHubConnection, when set, makes the app read alerts from an Azure
+	// Event Hub (see eventhub). It is the app-level equivalent of the
+	// EventHub config fields, for environments that keep secrets out of the
+	// config store.
+	EventHubConnectionString string
+	EventHubName             string
+	EventHubConsumerGroup    string
+	EventHubStartAtEarliest  bool
+
 	// StorageObjects and StorageLog are where GoAlert's data is
 	// (storagebackend.Config).
 	StorageObjects string

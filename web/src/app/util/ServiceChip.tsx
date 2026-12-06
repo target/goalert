@@ -1,5 +1,5 @@
 import React from 'react'
-import Chip, { ChipProps } from '@mui/material/Chip'
+import Chip, { ChipProps } from '../ui/Chip'
 import { useLocation } from 'wouter'
 import { useQuery, gql } from 'urql'
 

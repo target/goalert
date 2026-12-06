@@ -127,16 +127,20 @@ export default function ReorderGroup(
       onDragEnd={handleDragEnd}
       measuring={measuringConfig}
     >
+      {/* `grid` gives each row its own stacking context, which is what lets a
+          dragged row paint above the ones below it. */}
       <SortableContext items={dndItems} strategy={verticalListSortingStrategy}>
-        {React.Children.map(props.children, (child, index) => {
-          if (React.isValidElement(child)) {
-            return React.cloneElement(
-              child as React.ReactElement<ReorderableItemProps>,
-              { index },
-            )
-          }
-          return child
-        })}
+        <div className='grid'>
+          {React.Children.map(props.children, (child, index) => {
+            if (React.isValidElement(child)) {
+              return React.cloneElement(
+                child as React.ReactElement<ReorderableItemProps>,
+                { index },
+              )
+            }
+            return child
+          })}
+        </div>
       </SortableContext>
     </DndContext>
   )

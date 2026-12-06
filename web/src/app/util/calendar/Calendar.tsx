@@ -1,11 +1,5 @@
 import React, { ReactElement, useContext } from 'react'
-import { Card, Button } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { darken, lighten, useTheme, Theme } from '@mui/material/styles'
-import Grid from '@mui/material/Grid'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import Switch from '@mui/material/Switch'
-import Typography from '@mui/material/Typography'
+import { Button, Card, Switch, Typography } from '../../ui'
 import { Calendar as RBCalendar } from 'react-big-calendar'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import ScheduleCalendarToolbar from './CalendarToolbar'
@@ -14,8 +8,7 @@ import { DateTime, Interval } from 'luxon'
 import LuxonLocalizer from '../LuxonLocalizer'
 import { parseInterval, trimSpans } from '../shifts'
 import _ from 'lodash'
-import GroupAdd from '@mui/icons-material/GroupAdd'
-import { AccountSwitch, AccountMinus, AccountPlus } from 'mdi-material-ui'
+import { AccountSwitch, AccountMinus, AccountPlus, GroupAdd } from '../../icons'
 import FilterContainer from '../FilterContainer'
 import { UserSelect } from '../../selection'
 import { useCalendarNavigation } from './hooks'
@@ -30,50 +23,25 @@ import CalendarEventWrapper from './CalendarEventWrapper'
 
 const localizer = LuxonLocalizer(DateTime, { firstDayOfWeek: 0 })
 
-function getBorder(theme: Theme): string {
-  if (theme.palette.mode === 'dark') {
-    return '0.5px solid ' + lighten(theme.palette.background.paper, 0.2)
-  }
-
-  return '0.5px solid ' + darken(theme.palette.background.paper, 0.2)
+/*
+ * react-big-calendar only ever reads `eventPropGetter()`'s `style`, so the
+ * event colours have to stay inline; the rest of the grid (borders, fonts,
+ * the weekly "now" line, off-range days) is re-skinned by the `ga-calendar*`
+ * classes in `styles/tailwind.css`.
+ *
+ * MUI's `primary.main`/`secondary.main` pair is gone, so temporary schedules
+ * and overrides use a muted surface token rather than a second brand colour.
+ */
+const EVENT_STYLE_ON_CALL: React.CSSProperties = {
+  backgroundColor: 'var(--color-brand)',
+  color: 'var(--color-brand-ink)',
 }
 
-const useStyles = makeStyles((theme: Theme) => ({
-  calendar: {
-    height: '45rem',
-    fontFamily: theme.typography.body2.fontFamily,
-    fontSize: theme.typography.body2.fontSize,
-    '& .rbc-month-view, .rbc-header, .rbc-time-view, .rbc-timeslot-group': {
-      border: getBorder(theme),
-    },
-    '& .rbc-month-row, .rbc-time-header, .rbc-time-header-content, .rbc-time-slot, .rbc-time-content, .rbc-events-container':
-      {
-        border: 'none',
-      },
-    // weekly current time divider line
-    '& .rbc-time-content .rbc-current-time-indicator': {
-      backgroundColor: theme.palette.primary.main,
-    },
-  },
-  card: {
-    padding: theme.spacing(2),
-  },
-  filterBtn: {
-    marginRight: theme.spacing(1.75),
-  },
-  tempSchedBtn: {
-    marginLeft: theme.spacing(1.75),
-  },
-  overrideTitleIcon: {
-    verticalAlign: 'middle',
-    borderRadius: '50%',
-    background: theme.palette.secondary.main,
-    padding: '3px',
-    height: '100%',
-    width: '18px',
-    marginRight: '0.25rem',
-  },
-}))
+const EVENT_STYLE_MUTED: React.CSSProperties = {
+  backgroundColor: 'var(--color-surface-2)',
+  color: 'var(--color-ink)',
+  boxShadow: 'inset 0 0 0 1px var(--color-line-strong)',
+}
 
 interface CalendarEvent {
   title: React.ReactNode
@@ -145,9 +113,6 @@ function CalendarEventWrapperWithLink(
 }
 
 export default function Calendar(props: CalendarProps): JSX.Element {
-  const classes = useStyles()
-  const theme = useTheme()
-
   const { scheduleID, shifts, temporarySchedules, showScheduleLink } = props
   const { weekly, start } = useCalendarNavigation()
   const { setOverrideDialog } = useContext(OverrideDialogContext)
@@ -160,20 +125,10 @@ export default function Calendar(props: CalendarProps): JSX.Element {
     event: ScheduleCalendarEvent,
   ): React.HTMLAttributes<HTMLDivElement> {
     if (event.type === 'tempSched' || event.type === 'override') {
-      return {
-        style: {
-          backgroundColor: theme.palette.secondary.main,
-          color: theme.palette.getContrastText(theme.palette.secondary.main),
-        },
-      }
+      return { style: EVENT_STYLE_MUTED }
     }
 
-    return {
-      style: {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.getContrastText(theme.palette.primary.main),
-      },
-    }
+    return { style: EVENT_STYLE_ON_CALL }
   }
 
   function dayStyleGetter(date: Date): React.HTMLAttributes<HTMLDivElement> {
@@ -184,29 +139,13 @@ export default function Calendar(props: CalendarProps): JSX.Element {
       'day',
     )
 
-    if (theme.palette.mode === 'dark' && (outOfBounds || currentDay)) {
-      return {
-        style: {
-          backgroundColor: lighten(theme.palette.background.paper, 0.1),
-          border: getBorder(theme),
-        },
-      }
-    }
-
     if (outOfBounds || currentDay) {
-      return {
-        style: {
-          backgroundColor: darken(theme.palette.background.paper, 0.1),
-          border: getBorder(theme),
-        },
-      }
+      // Today's cell and the neighbouring months' days get a subtle tint; the
+      // cell borders themselves come from the `ga-calendar` stylesheet.
+      return { style: { backgroundColor: 'var(--color-surface-2)' } }
     }
 
-    return {
-      style: {
-        border: getBorder(theme),
-      },
-    }
+    return {}
   }
 
   const getOverrideTitle = (o: UserOverride): JSX.Element => {
@@ -215,9 +154,8 @@ export default function Calendar(props: CalendarProps): JSX.Element {
       return (
         <div>
           <AccountSwitch
-            fontSize='small'
-            className={classes.overrideTitleIcon}
-            aria-label='Replace Override'
+            className='ga-override-icon'
+            title='Replace Override'
           />
           Override
         </div>
@@ -227,11 +165,7 @@ export default function Calendar(props: CalendarProps): JSX.Element {
       // add override
       return (
         <div>
-          <AccountPlus
-            fontSize='small'
-            className={classes.overrideTitleIcon}
-            aria-label='Add Override'
-          />
+          <AccountPlus className='ga-override-icon' title='Add Override' />
           Override
         </div>
       )
@@ -239,11 +173,7 @@ export default function Calendar(props: CalendarProps): JSX.Element {
     // remove override
     return (
       <div>
-        <AccountMinus
-          fontSize='small'
-          className={classes.overrideTitleIcon}
-          aria-label='Remove Override'
-        />
+        <AccountMinus className='ga-override-icon' title='Remove Override' />
         Override
       </div>
     )
@@ -340,81 +270,82 @@ export default function Calendar(props: CalendarProps): JSX.Element {
           Times shown are in {Intl.DateTimeFormat().resolvedOptions().timeZone}
         </i>
       </Typography>
-      <Card className={classes.card} data-cy='calendar'>
+      <Card className='p-4' data-cy='calendar'>
         <ScheduleCalendarToolbar
           filter={
             <FilterContainer
               onReset={resetFilter}
               iconButtonProps={{
                 size: 'small',
-                className: classes.filterBtn,
+                className: 'mr-3.5',
               }}
             >
-              <Grid item xs={12}>
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={activeOnly}
-                      onChange={(e) => setActiveOnly(e.target.checked)}
-                      value='activeOnly'
-                    />
-                  }
-                  label='Active shifts only'
-                />
-              </Grid>
+              <Switch
+                checked={activeOnly}
+                label='Active shifts only'
+                onChange={(e) => setActiveOnly(e.target.checked)}
+              />
               {scheduleID && (
-                <Grid item xs={12}>
-                  <UserSelect
-                    label='Filter users...'
-                    multiple
-                    value={userFilter}
-                    onChange={setUserFilter}
-                  />
-                </Grid>
+                <UserSelect
+                  label='Filter users...'
+                  multiple
+                  value={userFilter}
+                  onChange={setUserFilter}
+                />
               )}
             </FilterContainer>
           }
           endAdornment={
             scheduleID && (
               <Button
-                variant='contained'
+                className='ml-3.5'
                 data-cy='new-override'
-                onClick={() =>
+                onClick={(): void =>
                   setOverrideDialog({
                     variantOptions: ['replace', 'remove', 'add', 'temp'],
                     removeUserReadOnly: false,
                   })
                 }
-                className={classes.tempSchedBtn}
                 startIcon={<GroupAdd />}
                 title='Make temporary change to schedule'
+                variant='contained'
               >
                 Override
               </Button>
             )
           }
         />
-        <RBCalendar
-          date={DateTime.fromISO(start).toJSDate()}
-          localizer={localizer}
-          events={getCalEvents(shifts, temporarySchedules, props.overrides)}
-          className={classes.calendar}
-          tooltipAccessor={() => ''}
-          views={['month', 'week']}
-          view={weekly ? 'week' : 'month'}
-          showAllEvents
-          eventPropGetter={eventStyleGetter}
-          dayPropGetter={dayStyleGetter}
-          onNavigate={() => {}} // stub to hide false console err
-          onView={() => {}} // stub to hide false console err
-          components={{
-            // @ts-expect-error Property 'children' does not exist on type - yes it does
-            eventWrapper: showScheduleLink
-              ? CalendarEventWrapperWithLink
-              : CalendarEventWrapper,
-            toolbar: () => null,
-          }}
-        />
+        {/*
+         * The 7-column grid cannot shrink much further before it becomes
+         * unreadable, so it scrolls inside its own container instead of
+         * pushing the page into horizontal overflow. `relative` makes that
+         * scroll box the containing block for the event tooltip.
+         */}
+        <div className='ga-calendar-scroll relative'>
+          <div className='ga-calendar-grid'>
+            <RBCalendar
+              date={DateTime.fromISO(start).toJSDate()}
+              localizer={localizer}
+              events={getCalEvents(shifts, temporarySchedules, props.overrides)}
+              className='ga-calendar h-[45rem]'
+              tooltipAccessor={() => ''}
+              views={['month', 'week']}
+              view={weekly ? 'week' : 'month'}
+              showAllEvents
+              eventPropGetter={eventStyleGetter}
+              dayPropGetter={dayStyleGetter}
+              onNavigate={(): void => {}} // stub to hide false console err
+              onView={(): void => {}} // stub to hide false console err
+              components={{
+                // @ts-expect-error Property 'children' does not exist on type - yes it does
+                eventWrapper: showScheduleLink
+                  ? CalendarEventWrapperWithLink
+                  : CalendarEventWrapper,
+                toolbar: () => null,
+              }}
+            />
+          </div>
+        </div>
       </Card>
     </React.Fragment>
   )

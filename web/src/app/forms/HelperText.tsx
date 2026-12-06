@@ -1,7 +1,5 @@
 import React from 'react'
-import FormHelperText from '@mui/material/FormHelperText'
 import AppLink from '../util/AppLink'
-import { Grid } from '@mui/material'
 
 export type HelperTextProps = {
   hint?: string
@@ -24,14 +22,10 @@ export function HelperText(props: HelperTextProps): React.ReactNode {
       str.toUpperCase(),
     )
     if (isMultiLine) {
-      msg = (
-        <span style={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
-          {msg}
-        </span>
-      )
+      msg = <span className='font-mono whitespace-pre-wrap'>{msg}</span>
     }
     content = props.errorURL ? (
-      <AppLink to={props.errorURL} newTab data-cy='error-help-link'>
+      <AppLink data-cy='error-help-link' newTab to={props.errorURL}>
         {msg}
       </AppLink>
     ) : (
@@ -39,7 +33,7 @@ export function HelperText(props: HelperTextProps): React.ReactNode {
     )
   } else {
     content = props.hintURL ? (
-      <AppLink to={props.hintURL} newTab data-cy='hint-help-link'>
+      <AppLink data-cy='hint-help-link' newTab to={props.hintURL}>
         {props.hint}
       </AppLink>
     ) : (
@@ -49,22 +43,14 @@ export function HelperText(props: HelperTextProps): React.ReactNode {
 
   if (props.maxLength) {
     return (
-      <Grid container spacing={2} sx={{ ml: 0 }}>
-        <Grid item xs={10}>
-          <FormHelperText component='span'>{content}</FormHelperText>
-        </Grid>
-        <Grid item xs={2}>
-          <FormHelperText style={{ textAlign: 'right' }}>
-            {props.value?.length || 0}/{props.maxLength}
-          </FormHelperText>
-        </Grid>
-      </Grid>
+      <span className='flex items-baseline justify-between gap-3'>
+        <span className='text-xs text-ink-faint'>{content}</span>
+        <span className='shrink-0 text-right text-xs text-ink-faint'>
+          {props.value?.length || 0}/{props.maxLength}
+        </span>
+      </span>
     )
   }
 
-  return (
-    <FormHelperText component='span' sx={{ ml: 0 }}>
-      {content}
-    </FormHelperText>
-  )
+  return <span className='text-xs text-ink-faint'>{content}</span>
 }

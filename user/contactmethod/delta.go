@@ -122,11 +122,10 @@ func destArgsKey(args map[string]string) string {
 // compatTypes are the destination types with a value of their own in
 // enum_user_contact_method_type, and the argument in their value column.
 var compatTypes = []struct{ typ, destType, arg string }{
-	{"EMAIL", "builtin-smtp-email", "email_address"},
 	{"VOICE", "builtin-twilio-voice", "phone_number"},
 	{"SMS", "builtin-twilio-sms", "phone_number"},
 	{"WEBHOOK", "builtin-webhook", "webhook_url"},
-	{"SLACK_DM", "builtin-slack-dm", "slack_user_id"},
+	{"ACTION_GROUP", "builtin-action-group", "action_group_name"},
 }
 
 // typeValueToDest is cm_type_val_to_dest.

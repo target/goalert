@@ -1,10 +1,8 @@
 import React, { useEffect } from 'react'
 import { useMutation, gql } from 'urql'
-import Grid from '@mui/material/Grid'
-import TextField from '@mui/material/TextField'
 import LoadingButton from '../loading/components/LoadingButton'
-import makeStyles from '@mui/styles/makeStyles'
 import { FormContainer, FormField } from '../forms'
+import { Grid, TextField } from '../ui'
 
 /*
  * Triggers sending a verification code to the specified cm
@@ -18,16 +16,6 @@ const sendVerificationCodeMutation = gql`
   }
 `
 
-const useStyles = makeStyles({
-  fieldGridItem: {
-    flexGrow: 1,
-  },
-  sendGridItem: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-})
-
 interface UserContactMethodVerificationFormProps {
   contactMethodID: string
   disabled: boolean
@@ -38,11 +26,10 @@ interface UserContactMethodVerificationFormProps {
     code: string
   }
 }
+
 export default function UserContactMethodVerificationForm(
   props: UserContactMethodVerificationFormProps,
 ): React.ReactNode {
-  const classes = useStyles()
-
   const [sendCodeStatus, sendCode] = useMutation(sendVerificationCodeMutation)
 
   function sendAndCatch(): void {
@@ -68,17 +55,21 @@ export default function UserContactMethodVerificationForm(
 
   return (
     <FormContainer optionalLabels {...props}>
-      <Grid container spacing={2}>
-        <Grid item className={classes.sendGridItem}>
+      <Grid container spacing={2} alignItems='end'>
+        {/*
+         * The button stays on the field's row: `items-end` lines its box up
+         * with the input, and the field takes the remaining width.
+         */}
+        <Grid item className='w-auto shrink-0 basis-auto'>
           <LoadingButton
             loading={sendCodeStatus.fetching}
             disabled={props.disabled}
             buttonText='Resend Code'
             noSubmit
-            onClick={() => sendAndCatch()}
+            onClick={(): void => sendAndCatch()}
           />
         </Grid>
-        <Grid item className={classes.fieldGridItem}>
+        <Grid item className='grow basis-0'>
           <FormField
             fullWidth
             name='code'
@@ -87,7 +78,7 @@ export default function UserContactMethodVerificationForm(
             component={TextField}
             type='number'
             step='1'
-            mapOnChangeValue={(value: number) => value.toString()}
+            mapOnChangeValue={(value: number): string => value.toString()}
           />
         </Grid>
       </Grid>

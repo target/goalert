@@ -1,10 +1,10 @@
 import React, { Ref, useEffect, useState } from 'react'
-import Grid from '@mui/material/Grid'
-import { Filter as LabelFilterIcon } from 'mdi-material-ui'
+import { Filter as LabelFilterIcon } from '../icons'
 import FilterContainer from '../util/FilterContainer'
 import TelTextField from '../util/TelTextField'
 import { useURLParam } from '../actions'
 import { DEBOUNCE_DELAY } from '../config'
+import type { TextFieldChangeEvent } from '../ui'
 
 interface UserPhoneNumberFilterContainerProps {
   anchorRef?: Ref<HTMLElement>
@@ -43,17 +43,18 @@ export default function UserPhoneNumberFilterContainer(
       onReset={() => setSearch('')}
       anchorRef={props.anchorRef}
     >
-      <Grid data-cy='phone-number-container' item xs={12}>
+      <div className='w-full' data-cy='phone-number-container'>
         <TelTextField
-          onChange={(e) =>
-            setSearch(e.target.value ? 'phone=' + e.target.value : '')
-          }
+          onChange={(e: TextFieldChangeEvent | string): void => {
+            const value = typeof e === 'string' ? e : e.target.value
+            setSearch(value ? 'phone=' + value : '')
+          }}
           value={search.replace(/^phone=/, '')}
           fullWidth
           name='user-phone-search'
           label='Search by Phone Number'
         />
-      </Grid>
+      </div>
     </FilterContainer>
   )
 }

@@ -2,7 +2,9 @@
   "extends": "../../../tsconfig.json",
   "compilerOptions": {
     "jsx": "react",
-    "lib": ["es6", "dom"]
+    "lib": ["es6", "dom"],
+    "incremental": true,
+    "tsBuildInfoFile": "../../../node_modules/.cache/tsc-app.tsbuildinfo"
   },
   "include": ["**/*", "../*.d.ts"]
 }

@@ -1,0 +1,455 @@
+/*
+ * GoAlert stylesheet (Tailwind CSS v4).
+ *
+ * Tailwind discovers UI files on its own: with no `@source` of its own it walks
+ * up from this file to the repository root and scans everything that is not
+ * gitignored. The compiled result is written to web/src/build/static/app.css,
+ * which is what web/index.html links to.
+ */
+@import 'tailwindcss';
+
+/*
+ * Semantic color tokens.
+ *
+ * Every component references these (e.g. `bg-surface`, `text-ink`, `border-line`)
+ * so that light/dark mode and the user-selected accent color are a matter of
+ * swapping CSS variables rather than writing `dark:` variants everywhere.
+ */
+@theme {
+  --color-brand: #cc0000;
+  --color-brand-strong: #a30000;
+  --color-brand-soft: #fde8e8;
+  --color-brand-ink: #ffffff;
+
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f2f4f7;
+  --color-ink: #16191d;
+  --color-ink-soft: #5b6472;
+  --color-ink-faint: #8a93a2;
+  --color-line: #e2e6ec;
+  --color-line-strong: #cbd2dc;
+
+  --color-ok: #1c7c4a;
+  --color-ok-soft: #e5f5ec;
+  --color-warn: #a16207;
+  --color-warn-soft: #fdf3dd;
+  --color-err: #b42318;
+  --color-err-soft: #fdeceb;
+  --color-info: #1d4ed8;
+  --color-info-soft: #e8effd;
+}
+
+/* Dark mode is driven by the `dark` class the ThemeProvider puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-brand: #ff5c5c;
+  --color-brand-strong: #ff8080;
+  --color-brand-soft: #43161a;
+  --color-brand-ink: #1a0b0b;
+
+  --color-canvas: #0e1116;
+  --color-surface: #171b22;
+  --color-surface-2: #1f242d;
+  --color-ink: #e7eaef;
+  --color-ink-soft: #a4adbb;
+  --color-ink-faint: #7b8493;
+  --color-line: #2a313c;
+  --color-line-strong: #3a434f;
+
+  --color-ok: #4ade80;
+  --color-ok-soft: #14301f;
+  --color-warn: #fbbf24;
+  --color-warn-soft: #32270c;
+  --color-err: #f87171;
+  --color-err-soft: #38181a;
+  --color-info: #93b4fd;
+  --color-info-soft: #17233c;
+}
+
+@layer base {
+  html {
+    /* Avoid a 300ms tap delay and keep text readable on small screens. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  html,
+  body,
+  #app,
+  #graceful-unmount {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family:
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      'Helvetica Neue',
+      Arial,
+      sans-serif;
+    line-height: 1.5;
+    overscroll-behavior-y: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  /* Keyboard focus should be obvious, but mouse clicks should not shout. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Touch devices should not get the gray tap highlight. */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+@layer components {
+  /*
+   * Reusable building blocks. Component wrappers in web/src/app/components
+   * compose these so that the vast majority of styling stays as utility
+   * classes next to the markup it applies to.
+   */
+  .ga-card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+
+  .ga-input {
+    @apply block w-full rounded-lg border border-line-strong bg-surface px-3 py-2
+      text-base text-ink shadow-sm transition-colors placeholder:text-ink-faint
+      focus:border-brand focus:ring-2 focus:ring-brand/30 focus:outline-none
+      disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .ga-label {
+    @apply mb-1 block text-sm font-medium text-ink-soft;
+  }
+
+  .ga-help {
+    @apply mt-1 text-xs text-ink-faint;
+  }
+
+  .ga-error {
+    @apply mt-1 text-xs font-medium text-err;
+  }
+
+  /* Buttons: `.ga-btn` is the base, modifiers pick the variant. */
+  .ga-btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2
+      rounded-lg border border-transparent px-4 text-sm font-semibold
+      whitespace-nowrap transition-colors select-none
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ga-btn-primary {
+    @apply bg-brand text-brand-ink hover:bg-brand-strong;
+  }
+
+  .ga-btn-outline {
+    @apply border-line-strong bg-surface text-ink hover:bg-surface-2;
+  }
+
+  .ga-btn-ghost {
+    @apply text-ink-soft hover:bg-surface-2 hover:text-ink;
+  }
+
+  .ga-btn-danger {
+    @apply bg-err text-white hover:opacity-90;
+  }
+
+  .ga-btn-sm {
+    @apply min-h-9 px-3 text-xs;
+  }
+
+  .ga-icon-btn {
+    @apply inline-flex h-11 w-11 cursor-pointer items-center justify-center
+      rounded-lg text-ink-soft transition-colors hover:bg-surface-2
+      hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .ga-chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line
+      bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-soft;
+  }
+
+  .ga-divider {
+    @apply border-t border-line;
+  }
+
+  /* Rows/lists */
+  .ga-row {
+    @apply flex items-center gap-3 px-4 py-3 text-left;
+  }
+
+  .ga-subhead {
+    @apply px-4 py-2 text-xs font-semibold tracking-wide text-ink-faint
+      uppercase;
+  }
+
+  .ga-skeleton {
+    @apply animate-pulse rounded bg-surface-2;
+  }
+
+  /* FlatList's clickable notice row: a full-width button that reads as text
+     until hovered or focused. */
+  .ga-flat-notice {
+    @apply flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left
+      transition-[filter] hover:brightness-95 focus-visible:brightness-95
+      dark:hover:brightness-125 dark:focus-visible:brightness-125;
+  }
+
+  /*
+   * dnd-kit drag rows (FlatList's reorder mode and ReorderableItem).
+   *
+   * `.ga-drag-handle` sits in the row's left gutter and is absolutely
+   * positioned so that the row's own content layout is unaffected; the content
+   * is then given matching padding by the caller.
+   */
+  .ga-drag-handle {
+    @apply absolute top-0 left-0 z-2 flex h-full items-center p-5;
+  }
+
+  /* Disclosure animation for Collapse. */
+  .ga-collapse-in {
+    animation: ga-collapse-in 200ms ease-out;
+  }
+
+  /*
+   * `react-transition-group` classes for FlatList's `transition` mode.
+   * MUI's Collapse used to supply these; they are plain CSS now.
+   */
+  .ga-slide-enter {
+    max-height: 0;
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+
+  .ga-slide-enter-active,
+  .ga-slide-exit-active {
+    transition: all 500ms;
+  }
+
+  .ga-slide-enter-active {
+    max-height: 60px;
+    opacity: 1;
+    transform: translateX(0%);
+  }
+
+  .ga-slide-exit {
+    max-height: 60px;
+    opacity: 1;
+    transform: translateX(0%);
+  }
+
+  .ga-slide-exit-active {
+    max-height: 0;
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+
+  /* Zoom-in used by dialog content errors, replacing MUI's `Zoom`. */
+  .ga-zoom-in {
+    animation: ga-zoom-in 200ms ease-out;
+  }
+
+  /* The jumping dots in the pre-React loading animation (index.html). */
+  .ga-jump-dot {
+    animation: ga-jump 1.3s linear infinite;
+  }
+
+  .ga-jump-dot-2 {
+    animation-delay: -1.1s;
+  }
+
+  .ga-jump-dot-3 {
+    animation-delay: -0.9s;
+  }
+
+  /*
+   * `react-big-calendar`'s stylesheet hard-codes light-mode greys, so the
+   * schedule calendar has to re-skin it with the semantic tokens. The rules
+   * here only restate what the upstream sheet already declares (`.rbc-month-view`
+   * sets a border, `.rbc-header` a bottom border, ...), which keeps the
+   * specificity fight to a single `&` level.
+   */
+  .ga-calendar {
+    @apply text-sm;
+  }
+
+  .ga-calendar .rbc-month-view,
+  .ga-calendar .rbc-header,
+  .ga-calendar .rbc-time-view,
+  .ga-calendar .rbc-timeslot-group {
+    border-color: var(--color-line);
+  }
+
+  .ga-calendar .rbc-month-row,
+  .ga-calendar .rbc-time-header,
+  .ga-calendar .rbc-time-header-content,
+  .ga-calendar .rbc-time-slot,
+  .ga-calendar .rbc-time-content,
+  .ga-calendar .rbc-events-container {
+    border: none;
+  }
+
+  .ga-calendar .rbc-header,
+  .ga-calendar .rbc-date-cell,
+  .ga-calendar .rbc-time-gutter,
+  .ga-calendar .rbc-time-slot {
+    color: var(--color-ink-soft);
+  }
+
+  /*
+   * Events are painted with an inline background by `eventStyleGetter` (it has
+   * to stay inline: react-big-calendar only reads `eventPropGetter().style`).
+   * These rules fix the bits the library leaves hardcoded so the blocks match
+   * the theme tokens instead of MUI's old `#265985` blue.
+   */
+  .ga-calendar .rbc-event,
+  .ga-calendar .rbc-background-event {
+    border: none;
+    border-radius: 0.375rem;
+    color: var(--color-brand-ink);
+  }
+
+  .ga-calendar .rbc-day-slot .rbc-event {
+    @apply px-1.5 py-0.5 text-xs;
+  }
+
+  /* The small circular badge in front of an override's title. */
+  .ga-calendar .ga-override-icon {
+    @apply mr-1 inline-block h-[18px] w-[18px] rounded-full bg-brand p-[3px]
+      align-middle text-brand-ink;
+  }
+
+  .ga-calendar .rbc-date-cell {
+    @apply pr-2;
+  }
+
+  /* Weekly view: the "now" line uses the accent colour. */
+  .ga-calendar .rbc-time-content .rbc-current-time-indicator {
+    background-color: var(--color-brand);
+  }
+
+  .ga-calendar .rbc-off-range-bg {
+    background-color: var(--color-surface-2);
+  }
+
+  .ga-calendar .rbc-day-slot .rbc-event,
+  .ga-calendar .rbc-day-slot .rbc-background-event {
+    border-color: var(--color-line);
+  }
+
+  .ga-calendar .rbc-overlay,
+  .ga-calendar .rbc-agenda-view table.rbc-agenda-table {
+    border-color: var(--color-line);
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  /*
+   * The month/week grid cannot shrink below ~7 columns without becoming
+   * unreadable, so it scrolls *inside its own container* instead of pushing
+   * the page into horizontal overflow.
+   */
+  .ga-calendar-scroll {
+    @apply overflow-x-auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ga-calendar-grid {
+    @apply min-w-[42rem];
+  }
+
+  /*
+   * A labelled radio row. `ScheduleOverrideDialog`'s variant picker and the
+   * on-call notification rule-type picker both render several of these.
+   */
+  .ga-radio-row {
+    @apply flex min-h-11 cursor-pointer items-start gap-3 rounded-lg px-2 py-2
+      text-sm text-ink transition-colors hover:bg-surface-2;
+  }
+
+  .ga-radio-row:has(input:checked) {
+    background-color: var(--color-brand-soft);
+  }
+
+  .ga-radio-row:has(input:disabled) {
+    @apply cursor-not-allowed opacity-50 hover:bg-transparent;
+  }
+
+  /*
+   * The rule editor's start/end/days grid. `data-cy='target-rules'` hangs off
+   * the `<table>`, and the day columns collapse below `md` in favour of a
+   * single "Days" multi-select column.
+   */
+  .ga-rule-table {
+    @apply w-full border-separate border-spacing-y-[5px] text-sm;
+  }
+
+  .ga-rule-cell {
+    @apply border-none p-0 align-top;
+  }
+}
+
+@keyframes ga-jump {
+  0%,
+  60%,
+  100% {
+    transform: initial;
+  }
+
+  30% {
+    transform: translateY(-15px);
+  }
+}
+
+@keyframes ga-collapse-in {
+  from {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    max-height: 100vh;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ga-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+}

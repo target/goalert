@@ -1,9 +1,9 @@
 import React from 'react'
 import { gql, useQuery } from 'urql'
-import { Card } from '@mui/material'
 import { sortBy, values } from 'lodash'
 import { GenericError, ObjectNotFound } from '../error-pages'
 import { OnCallServiceAssignment, User } from '../../schema'
+import { Card } from '../ui'
 import CompList from '../lists/CompList'
 import { CompListItemNav } from '../lists/CompListItems'
 

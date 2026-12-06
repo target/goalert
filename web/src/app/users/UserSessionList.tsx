@@ -1,13 +1,13 @@
 import React, { useState } from 'react'
 import { useMutation, useQuery, CombinedError, gql } from 'urql'
-import { Button, Card, Grid, IconButton } from '@mui/material'
-import DeleteIcon from '@mui/icons-material/Delete'
 import { UserSession } from '../../schema'
 import Bowser from 'bowser'
 import _ from 'lodash'
 import FormDialog from '../dialogs/FormDialog'
 import { nonFieldErrors } from '../util/errutil'
 import { Time } from '../util/Time'
+import { Button, Card, IconButton } from '../ui'
+import { Delete } from '../icons'
 import CompList from '../lists/CompList'
 import { CompListItemText } from '../lists/CompListItems'
 
@@ -111,19 +111,19 @@ export default function UserSessionList({
 
   return (
     <React.Fragment>
-      <Grid container spacing={2}>
+      <div className='flex w-full flex-col gap-4'>
         {!userID && (
-          <Grid item xs={12} container justifyContent='flex-end'>
+          <div className='flex w-full justify-end'>
             <Button
               variant='outlined'
               data-cy='reset'
-              onClick={() => setEndSession('all')}
+              onClick={(): void => setEndSession('all')}
             >
               Log Out Other Sessions
             </Button>
-          </Grid>
+          </div>
         )}
-        <Grid item xs={12}>
+        <div className='w-full'>
           <Card>
             <CompList emptyMessage='No active sessions'>
               {sessions.map((s) => (
@@ -134,15 +134,16 @@ export default function UserSessionList({
                   action={
                     s.current ? null : (
                       <IconButton
-                        onClick={() =>
+                        onClick={(): void =>
                           setEndSession({
                             id: s.id,
                             userAgent: s.userAgent,
                           })
                         }
-                        size='large'
+                        title='Log out of this session'
+                        aria-label='Log out of this session'
                       >
-                        <DeleteIcon />
+                        <Delete />
                       </IconButton>
                     )
                   }
@@ -158,8 +159,8 @@ export default function UserSessionList({
               ))}
             </CompList>
           </Card>
-        </Grid>
-      </Grid>
+        </div>
+      </div>
 
       {endSession === 'all' && (
         <FormDialog
@@ -168,12 +169,11 @@ export default function UserSessionList({
           loading={logoutAllStatus.fetching}
           errors={nonFieldErrors(logoutAllStatus.error as CombinedError)}
           subTitle='This will log you out of all other sessions.'
-          onSubmit={() =>
-            logoutAll().then((result) => {
-              if (!result.error) setEndSession(null)
-            })
-          }
-          onClose={() => setEndSession(null)}
+          onSubmit={async (): Promise<void> => {
+            const result = await logoutAll()
+            if (!result.error) setEndSession(null)
+          }}
+          onClose={(): void => setEndSession(null)}
         />
       )}
 
@@ -186,12 +186,11 @@ export default function UserSessionList({
           subTitle={`This will log you out of your "${friendlyUAString(
             endSession.userAgent,
           )}" session.`}
-          onSubmit={() =>
-            logoutOne({ id: (endSession as Session)?.id }).then((result) => {
-              if (!result.error) setEndSession(null)
-            })
-          }
-          onClose={() => setEndSession(null)}
+          onSubmit={async (): Promise<void> => {
+            const result = await logoutOne({ id: (endSession as Session)?.id })
+            if (!result.error) setEndSession(null)
+          }}
+          onClose={(): void => setEndSession(null)}
         />
       )}
     </React.Fragment>

@@ -1,31 +1,22 @@
 import React from 'react'
-import StepIcon from '@mui/material/StepIcon'
-import FormControl from '@mui/material/FormControl'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormLabel from '@mui/material/FormLabel'
-import Grid from '@mui/material/Grid'
-import Radio from '@mui/material/Radio'
-import RadioGroup from '@mui/material/RadioGroup'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import {
+  FormControl,
+  FormControlLabel,
+  FormLabel,
+  Grid,
+  Radio,
+  RadioGroup,
+  StepIcon,
+  TextField,
+  Typography,
+} from '../ui'
 import { FormContainer, FormField } from '../forms'
 import WizardScheduleForm from './WizardScheduleForm'
-import makeStyles from '@mui/styles/makeStyles'
 import * as _ from 'lodash'
 import { useIsWidthDown } from '../util/useWidth'
 import MaterialSelect from '../selection/MaterialSelect'
 import { useFeatures } from '../util/RequireConfig'
 import { RotationType } from '../../schema'
-
-const useStyles = makeStyles({
-  fieldItem: {
-    marginLeft: '2.5em',
-  },
-  stepItem: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-})
 
 export interface WizardFormRotation {
   startDate?: string
@@ -62,10 +53,38 @@ interface WizardFormProps {
   errors: Error[]
 }
 
+/**
+ * A numbered step marker beside its section heading.
+ *
+ * MUI's `Step`/`Stepper` pair laid these out as a grid row: the marker is an
+ * auto-width cell and the heading takes the remaining columns. The marker and
+ * heading are emitted as two grid items here (so the fields below can be
+ * indented past the marker) and are used as `<StepHeading step='1' text=... />`
+ * inside the `<Grid container>`.
+ */
+function StepHeading(props: {
+  step: string
+  text: string
+}): React.ReactElement {
+  const { step, text } = props
+
+  return (
+    <React.Fragment>
+      <div className='flex items-center'>
+        <StepIcon icon={step} />
+      </div>
+      <div className='w-10/12 px-2'>
+        <Typography component='h2' variant='h6'>
+          {text}
+        </Typography>
+      </div>
+    </React.Fragment>
+  )
+}
+
 export default function WizardForm(props: WizardFormProps): React.JSX.Element {
   const { onChange, value } = props
   const fullScreen = useIsWidthDown('md')
-  const classes = useStyles()
 
   const keyTypes = useFeatures().integrationKeyTypes
 
@@ -75,14 +94,6 @@ export default function WizardForm(props: WizardFormProps): React.JSX.Element {
     const newVal = _.cloneDeep(value)
     newVal.secondarySchedule.enable = e.target.value
     onChange(newVal)
-  }
-
-  const sectionHeading = (text: string): React.JSX.Element => {
-    return (
-      <Typography component='h2' variant='h6'>
-        {text}
-      </Typography>
-    )
   }
 
   const getDelayLabel = (): string => {
@@ -95,13 +106,8 @@ export default function WizardForm(props: WizardFormProps): React.JSX.Element {
   return (
     <FormContainer optionalLabels {...props}>
       <Grid container spacing={2}>
-        <Grid item className={classes.stepItem}>
-          <StepIcon icon='1' />
-        </Grid>
-        <Grid item xs={10}>
-          {sectionHeading('Team Details')}
-        </Grid>
-        <Grid item xs={12} className={classes.fieldItem}>
+        <StepHeading step='1' text='Team Details' />
+        <Grid item xs={12} className='ml-2.5'>
           <FormField
             component={TextField}
             name='teamName'
@@ -112,20 +118,10 @@ export default function WizardForm(props: WizardFormProps): React.JSX.Element {
             required
           />
         </Grid>
-        <Grid item className={classes.stepItem}>
-          <StepIcon icon='2' />
-        </Grid>
-        <Grid item xs={10}>
-          {sectionHeading('Primary Schedule')}
-        </Grid>
+        <StepHeading step='2' text='Primary Schedule' />
         <WizardScheduleForm onChange={onChange} value={value} />
-        <Grid item className={classes.stepItem}>
-          <StepIcon icon='3' />
-        </Grid>
-        <Grid item xs={10}>
-          {sectionHeading('Secondary Schedule')}
-        </Grid>
-        <Grid item xs={12} className={classes.fieldItem}>
+        <StepHeading step='3' text='Secondary Schedule' />
+        <Grid item xs={12} className='ml-2.5'>
           <FormControl>
             <FormLabel>
               Will your team need a <b>secondary</b> schedule to escalate to?
@@ -155,13 +151,8 @@ export default function WizardForm(props: WizardFormProps): React.JSX.Element {
         {value.secondarySchedule.enable === 'yes' && (
           <WizardScheduleForm onChange={onChange} value={value} secondary />
         )}
-        <Grid item className={classes.stepItem}>
-          <StepIcon icon='4' />
-        </Grid>
-        <Grid item xs={10}>
-          {sectionHeading('Escalation Policy')}
-        </Grid>
-        <Grid item xs={12} className={classes.fieldItem}>
+        <StepHeading step='4' text='Escalation Policy' />
+        <Grid item xs={12} className='ml-2.5'>
           <FormField
             component={TextField}
             name='delayMinutes'
@@ -176,7 +167,7 @@ export default function WizardForm(props: WizardFormProps): React.JSX.Element {
             max={9000}
           />
         </Grid>
-        <Grid item xs={12} className={classes.fieldItem}>
+        <Grid item xs={12} className='ml-2.5'>
           <FormField
             component={TextField}
             name='repeat'
@@ -192,13 +183,8 @@ export default function WizardForm(props: WizardFormProps): React.JSX.Element {
             max={5}
           />
         </Grid>
-        <Grid item className={classes.stepItem}>
-          <StepIcon icon='5' />
-        </Grid>
-        <Grid item xs={10}>
-          {sectionHeading('Service')}
-        </Grid>
-        <Grid item xs={12} className={classes.fieldItem}>
+        <StepHeading step='5' text='Service' />
+        <Grid item xs={12} className='ml-2.5'>
           <FormField
             component={MaterialSelect}
             name='key'

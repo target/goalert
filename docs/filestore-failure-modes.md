@@ -29,9 +29,9 @@ the switchover system (`swo/`), and River.
   Data files are Parquet, and changes are commits in `_delta_log`, following
   the Delta protocol, so Spark, Databricks and delta-rs can read GoAlert's
   data.
-- **Both GCS and Azure** (Blob Storage and ADLS Gen2), behind one object-store
-  interface. A local-directory implementation is used for development and
-  tests.
+- **Both a bucket and a document database** (2026-11-21), behind one
+  object-store interface. A local-directory implementation is used for
+  development and tests.
 - **One Delta table holds every GoAlert table.** Each GoAlert table is one
   struct column, and the Delta table is partitioned by GoAlert table and hash
   bucket. A GoAlert transaction is therefore one Delta commit, which is atomic.
@@ -42,24 +42,15 @@ the switchover system (`swo/`), and River.
   the next `_delta_log` version, which only one pod can win (optimistic
   concurrency). Every pod keeps the whole current state in memory and follows
   the log.
-- **Other storage is optional, chosen at deployment** (2026-11-25). Cosmos DB
-  and Firestore can hold the objects, and an Iceberg catalog can decide the
-  commits. Two ports separate them from everything else, `objstore.Store` and
-  `tablelog.Log`, and a deployment picks one driver for each
-  ([storage-backends.md](storage-backends.md)). Every installation still has
-  one serializable sequence of commits: no backend trades that for speed (F2,
-  F4).
-- **Every backend gives a Delta table** (2026-11-25). With GCS, Azure or a
-  document database the Delta log itself decides commits. With an Iceberg
-  catalog or BigQuery, that decides them, and the Delta log in the bucket gets
-  a copy of each (`managedlog`). So with Iceberg, one table is both formats, and
-  with BigQuery, the Delta table is in the bucket and registered in BigQuery.
-- **BigQuery decides a commit by a job's ID** (2026-11-25). It "rejects any job
-  creation request that reuses a previous job ID", which is the create-if-absent
-  a log needs, and documented. A conditional `UPDATE` is not documented to be a
-  compare-and-swap, streams of the Storage Write API allow one connection, and
-  multi-statement transactions are not queued
-  ([bigquery.md](bigquery.md)).
+- **Other storage is optional, chosen at deployment** (2026-11-25). Firestore
+  can hold the objects. Two ports separate storage from everything else,
+  `objstore.Store` and `tablelog.Log`, and a deployment picks one driver for
+  each ([storage-backends.md](storage-backends.md)). Every installation still
+  has one serializable sequence of commits: no backend trades that for speed
+  (F2, F4).
+- **Every backend gives a Delta table** (2026-11-25). With a bucket or a
+  document database the Delta log itself decides commits, which is the only log
+  this build registers.
 - **Fresh installs only.** There is no Postgres import, so F18 is out of scope.
 - **Superseded:** the local log on disk (chosen 2026-11-20). The in-memory
   tables, indexes and transactions in `filestore/` stay; the Delta log
@@ -167,17 +158,14 @@ the switchover system (`swo/`), and River.
   engine, and takes it only if no other pod does for two of its terms.
   What may be deleted from a document database is judged by the database's
   clock, never a pod's.
-- **F14 Platform and SDK differences.** The GCS, Azure, Cosmos DB, Firestore
-  and Iceberg catalog APIs report conflicts, throttling and timeouts
-  differently, and the local implementations behave differently again. An Azure account with
-  a hierarchical namespace (ADLS Gen2) lists directories like blobs. *Rule:*
-  every implementation passes the suite of its port (`objstoretest`,
-  `chunkstoretest`, `tablelogtest`), and every backend passes one that runs
-  several pods at once (`backendtest`), also while requests are refused,
-  connections break, and replies to requests that were carried out are lost. CI runs them on emulators (GCS, Azure,
-  Firestore) and on servers that speak the real protocol to the real SDK
-  (Cosmos DB, Firestore, an Iceberg REST catalog), and the real services are
-  tested before release.
+- **F14 Platform and SDK differences.** The Firestore API reports conflicts,
+  throttling and timeouts differently, and the local implementations behave
+  differently again. *Rule:* every implementation passes the suite of its port
+  (`objstoretest`, `chunkstoretest`, `tablelogtest`), and every backend passes
+  one that runs several pods at once (`backendtest`). CI runs them on
+  emulators (Firestore) and on a server that speaks the real protocol to the
+  real SDK (`firestorestore/fake_test.go`), and the real service is tested
+  before release.
 
 ### D. Performance
 
@@ -256,8 +244,8 @@ the switchover system (`swo/`), and River.
 
 - **F31 The provider or network is down.** Every pod depends on the bucket, so an
   outage or partition stops new alerts and all paging, with no local fallback.
-  *Rule:* this dependency is documented, health goes red at once, and
-  dual-region GCS buckets or geo-redundant Azure storage are recommended.
+  *Rule:* this dependency is documented, health goes red at once, and a
+  multi-region location is recommended.
 - **F32 An unclear commit.** The create-if-absent write of a commit times out or
   returns a server error, and the commit may or may not exist. *Rule:* read
   that version back and compare its commit ID before reporting success or
@@ -278,8 +266,8 @@ the switchover system (`swo/`), and River.
   *Rule:* CI reads the table with delta-rs and compares the result with
   GoAlert's state. GoAlert can ignore an unreadable checkpoint and replay the
   JSON commits.
-- **F36 Throttling and request limits.** GCS limits writes to one object name to
-  about one per second, and both providers throttle busy accounts. *Rule:*
+- **F36 Throttling and request limits.** Providers throttle busy accounts, and
+  limit writes to one object name to about one per second. *Rule:*
   every commit and data file gets a new object name. Only `_last_checkpoint`
   is rewritten, and at most once per checkpoint. Retries back off with
   jitter.
@@ -321,58 +309,47 @@ the switchover system (`swo/`), and River.
   An upload that took more than half the grace period starts over, and one whose
   publication did stores its chunks again. Objects are checked against their
   digest when they are read.
-- **F43 Two things decide commits.** A pod is configured to use the Delta log of
-  a table whose commits an Iceberg catalog or BigQuery decides, or the reverse,
-  or another project's BigQuery, and both win the same version. *Rule:* the
-  table's metadata names what decides its commits, and any other log refuses
-  it. A commit is in the Delta log only if it was decided, and the next one is
-  asked for only once the one before is in the Delta log, so whichever pod comes
-  next can finish what a crashed one left. Every commit names the one it is on
-  top of, and a Delta version that was not decided stops writes.
+- **F43 Two things decide commits.** A pod is configured to use a table whose
+  commits something else decides, or the reverse, and both win the same version.
+  *Rule:* the table's metadata names what decides its commits, and any other log
+  refuses it. A commit is in the Delta log only if it was decided, and the next
+  one is asked for only once the one before is in the Delta log, so whichever pod
+  comes next can finish what a crashed one left. Every commit names the one it is
+  on top of, and a Delta version that was not decided stops writes.
 - **F44 Stale reads of the latest version.** With weaker than strong
   consistency, a database answers with old data: a pod takes an old version for
   the newest, misses its own commit when it looks for it (F32), or reads a
   deleted commit as the end of the log (F16). *Rule:* a backend needs strongly
-  consistent reads. Cosmos DB is asked for Strong with every read, which an
-  account set to less refuses, and is checked at startup. "Not found" counts
-  only if it is the record that is missing, not the database or the container.
-- **F45 A database's limits.** A Cosmos DB logical partition holds 20 GB and an
-  item 2 MB; a Firestore document holds 1 MiB, and its index 1500 bytes of a
-  name. A table that outgrows one stops taking writes. *Rule:* data is spread
-  over many partitions, no record comes near its limit, and what can't be stored
-  is refused before it is sent.
-- **F46 Catalog metadata grows.** An Iceberg catalog rewrites all of a table's
-  metadata for every commit, so anything kept per commit makes each one slower,
-  and the total grows with the square of their number. *Rule:* a snapshot holds
-  the commit's identity and nothing else, the catalog keeps a fixed number of
-  snapshots, manifests are a fixed number of shards, and a commit writes only
-  those it changes. A test counts them.
-- **F47 Iceberg readers see other rows.** The snapshot's manifests and GoAlert's
-  state differ, and a report is wrong without anyone noticing. *Rule:* opening a
-  table compares the two file by file, a commit that removes a file Iceberg does
-  not have fails, and tests compare the rows an Iceberg reader finds with
-  GoAlert's.
+  consistent reads, which is checked at startup. "Not found" counts only if it is
+  the record that is missing, not the database or the container.
+- **F45 A database's limits.** A Firestore document holds 1 MiB, and its index
+  1500 bytes of a name. A table that outgrows one stops taking writes. *Rule:*
+  data is spread over many documents, no record comes near its limit, and what
+  can't be stored is refused before it is sent.
+- **F46 Catalog metadata grows.** Whatever decides commits, anything kept per
+  commit makes each one slower, and the total grows with the square of their
+  number. *Rule:* a commit writes only what it changes, and the log keeps a fixed
+  number of checkpoints. A test counts them.
+- **F47 Readers see other rows.** The log and GoAlert's state differ, and a
+  report is wrong without anyone noticing. *Rule:* opening a table compares the
+  two file by file, and a commit that removes a file the log does not have fails.
 - **F48 A backend nobody chose gets in the way.** GoAlert asks for credentials of
   a cloud that is not used, contacts it, fails to start without it, or falls
   back to it. *Rule:* every backend is optional. Only the configured one is
   opened, there is no default location and no fallback (F27), and build tags
   leave out any driver with its SDK. CI builds without each.
-- **F49 The catalog and the object store are different places.** Iceberg's
-  metadata names files where GoAlert does not write them, so its readers find
-  nothing, or another installation's data. *Rule:* a table's location is
-  checked against the object store's whenever it is created or opened, and
-  storage that Iceberg readers can't reach is refused.
-- **F50 BigQuery's decisions are lost or someone else's.** BigQuery keeps a job
-  for six months, in one project and location. Someone deletes a job's
-  metadata, a pod asks in another location, or another program's job has the
-  ID; a quota refuses a job, which looks like a lost permission. *Rule:* the
-  table's metadata names the project and the location (F43). A job's labels name
-  its table, version and commit, and a job with an ID of ours that has others
-  stops the pod. Only the newest decision depends on its job, since every older
-  one is in the Delta log, and a table nobody used for months is opened from the
-  Delta log. At startup a pod checks that a used ID is refused (F33). A refusal
-  by quota is told from one of permission, and tried again. Nobody may be
-  allowed to delete job metadata.
+- **F49 The catalog and the object store are different places.** Something that
+  decides commits can name files where GoAlert does not write them, so its
+  readers find nothing, or another installation's data. *Rule:* a table's
+  location is checked against the object store's whenever it is created or
+  opened.
+- **F50 Decisions are lost or someone else's.** Whatever decides commits keeps
+  its own record of them, in one place. Someone deletes it, a pod asks elsewhere,
+  or another program's decision has the ID. *Rule:* the table's metadata names
+  where decisions are made (F43). Only the newest decision depends on it, since
+  every older one is in the Delta log, and a table nobody used for months is
+  opened from the Delta log. At startup a pod checks that a used ID is refused
+  (F33).
 
 ### J. Assembly and the engine
 

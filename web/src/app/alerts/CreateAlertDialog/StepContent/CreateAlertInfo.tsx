@@ -1,5 +1,5 @@
 import React from 'react'
-import { Grid, TextField } from '@mui/material'
+import { Grid, TextField } from '../../../ui'
 import { FormField } from '../../../forms'
 
 export function CreateAlertInfo(): React.JSX.Element {

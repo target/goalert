@@ -148,7 +148,7 @@ func renderMinGSMSegments(inputs []string, render func(inputs []string) (string,
 //
 // Non-GSM characters will be replaced with '?' and fields will be
 // truncated (as needed) to use the minimum number of message segments.
-func renderAlertMessage(appName string, a notification.Alert, link string, code int) (string, error) {
+func renderAlertMessage(appName string, a notification.Alert, link string) (string, error) {
 	var buf bytes.Buffer
 	var data struct {
 		AppName string
@@ -208,7 +208,7 @@ func renderAlertStatusMessage(appName string, a notification.AlertStatus) (strin
 //
 // Non-GSM characters will be replaced with '?' and fields will be
 // truncated (as needed) to use the minimum number of message segments.
-func renderAlertBundleMessage(appName string, a notification.AlertBundle, link string, code int) (string, error) {
+func renderAlertBundleMessage(appName string, a notification.AlertBundle, link string) (string, error) {
 	var buf bytes.Buffer
 
 	var data struct {

@@ -1,18 +1,13 @@
 import React, { Suspense, useEffect, useState } from 'react'
 import { gql, useMutation, useQuery } from '@apollo/client'
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import makeStyles from '@mui/styles/makeStyles'
-import CardHeader from '@mui/material/CardHeader'
-import { Theme } from '@mui/material/styles'
-import { Add } from '@mui/icons-material'
+import { Button, Card, CardHeader } from '../ui'
+import { Add } from '../icons'
 import FlatList from '../lists/FlatList'
 import { reorderList, calcNewActiveIndex } from './util'
 import OtherActions from '../util/OtherActions'
 import RotationSetActiveDialog from './RotationSetActiveDialog'
 import RotationUserDeleteDialog from './RotationUserDeleteDialog'
 import { UserAvatar } from '../util/avatars'
-import { styles as globalStyles } from '../styles/materialStyles'
 import Spinner from '../loading/components/Spinner'
 import { GenericError, ObjectNotFound } from '../error-pages'
 import { User, Rotation } from '../../schema'
@@ -43,14 +38,6 @@ const mutation = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => {
-  const { cardHeader } = globalStyles(theme)
-
-  return {
-    cardHeader,
-  }
-})
-
 interface RotationUserListProps {
   rotationID: string
 }
@@ -61,7 +48,6 @@ type SwapType = {
 }
 
 function RotationUserList(props: RotationUserListProps): React.JSX.Element {
-  const classes = useStyles()
   const { rotationID } = props
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null)
   const [setActiveIndex, setSetActiveIndex] = useState<number | null>(null)
@@ -139,7 +125,7 @@ function RotationUserList(props: RotationUserListProps): React.JSX.Element {
   return (
     <React.Fragment>
       {isMobile && (
-        <CreateFAB title='Add User' onClick={() => setShowAddUser(true)} />
+        <CreateFAB tooltip='Add User' onClick={() => setShowAddUser(true)} />
       )}
       <Suspense>
         {deleteIndex !== null && (
@@ -166,7 +152,7 @@ function RotationUserList(props: RotationUserListProps): React.JSX.Element {
       </Suspense>
       <Card>
         <CardHeader
-          className={classes.cardHeader}
+          className='pb-0 m-0'
           component='h3'
           title='Users'
           action={

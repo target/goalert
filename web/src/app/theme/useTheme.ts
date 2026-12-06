@@ -1,32 +1,38 @@
+import { ThemeContext, ThemeMode } from './themeConfig'
 import { useContext, useEffect, useState } from 'react'
-import { ThemeContext, MUIThemeMode } from './themeConfig'
 
-export function useTheme(): MUIThemeMode {
-  const ctx = useContext(ThemeContext)
+/*
+ * GoAlert's own hook: the mode the app is *actually* rendering, i.e.
+ * `'system'` resolved against `prefers-color-scheme`.
+ *
+ * Lives on top of the theme context rather than MUI's theme, so it keeps
+ * working now that MUI's ThemeProvider is gone.
+ */
+export function useTheme(): ThemeMode {
+  const { themeMode } = useContext(ThemeContext)
 
-  const [systemThemeMode, setSystemThemeMode] = useState<MUIThemeMode>(
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light',
+  const [systemThemeMode, setSystemThemeMode] = useState<
+    'dark' | 'light' | undefined
+  >(
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light'
+      : undefined,
   )
 
   useEffect(() => {
-    const listener = (e: { matches: boolean }): void => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const listener = (e: MediaQueryListEvent): void => {
       setSystemThemeMode(e.matches ? 'dark' : 'light')
     }
-    window
-      .matchMedia('(prefers-color-scheme: dark)')
-      .addEventListener('change', listener)
+    media.addEventListener('change', listener)
 
-    return () =>
-      window
-        .matchMedia('(prefers-color-scheme: dark)')
-        .removeEventListener('change', listener)
+    return () => media.removeEventListener('change', listener)
   }, [])
 
-  if (ctx.themeMode === 'system') {
-    return systemThemeMode
-  }
-
-  return ctx.themeMode as MUIThemeMode
+  if (themeMode === 'dark' || themeMode === 'light') return themeMode
+  return systemThemeMode ?? 'light'
 }

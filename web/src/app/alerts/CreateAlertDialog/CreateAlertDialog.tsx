@@ -1,15 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import {
-  Button,
-  Grid,
-  Stepper,
-  Step,
-  StepLabel,
-  Typography,
-  Theme,
-} from '@mui/material'
-import { makeStyles } from '@mui/styles'
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import { Button, Grid, StepIcon, Typography } from '../../ui'
+import { OpenInNew } from '../../icons'
 import _ from 'lodash'
 import { useCreateAlerts } from './useCreateAlerts'
 import { fieldErrors } from '../../util/errutil'
@@ -26,23 +17,50 @@ export interface Value {
 
 const pluralize = (num: number): string => (num !== 1 ? 's' : '')
 
-const useStyles = makeStyles((theme: Theme) => ({
-  dialog: {
-    [theme.breakpoints.up('md')]: {
-      height: '65vh',
-    },
-  },
-  flexGrow: {
-    flexGrow: 1,
-  },
-}))
+/**
+ * The step indicator shown under the dialog's title.
+ *
+ * MUI's `Stepper`/`Step`/`StepLabel` trio becomes a single ordered list: the
+ * current step gets `aria-current='step'` and a numbered marker, earlier ones a
+ * tick, later ones an empty marker. Nothing is clickable — MUI's `StepLabel`
+ * only offered that behind `optional`/`onClick` props this dialog never used.
+ */
+function StepIndicator(props: {
+  titles: string[]
+  activeStep: number
+}): React.JSX.Element {
+  return (
+    <ol
+      aria-label='Create alert steps'
+      className='flex flex-wrap items-center gap-3'
+    >
+      {props.titles.map((title, idx) => {
+        const done = idx < props.activeStep
+        const active = idx === props.activeStep
+
+        return (
+          <li
+            key={title}
+            aria-current={active ? 'step' : undefined}
+            className={
+              'flex items-center gap-2 text-sm' +
+              (active ? ' font-semibold text-ink' : ' text-ink-soft')
+            }
+          >
+            <StepIcon icon={idx + 1} completed={done} />
+            <span>{title}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 export default function CreateAlertDialog(props: {
   onClose: () => void
   serviceID?: string
   onlyIDs?: string[]
 }): React.JSX.Element {
-  const classes = useStyles()
   const [step, setStep] = useState(0)
   const serviceID = props.serviceID
 
@@ -102,24 +120,20 @@ export default function CreateAlertDialog(props: {
 
     reviewTitle = (
       <Grid container>
-        <Grid item>
+        <Grid item xs={12} className='flex-grow'>
           <Typography>{titleMessage}</Typography>
         </Grid>
-        <Grid item className={classes.flexGrow} />
-        <Grid item>
-          <Button
-            variant='contained'
-            size='small'
-            component={AppLink}
-            endIcon={<OpenInNewIcon />}
-            to={`/alerts?allServices=1&filter=all&search=${encodeURIComponent(
-              value.summary,
-            )}`}
-            newTab
-          >
+        <AppLink
+          className='ml-auto inline-flex items-center gap-1'
+          to={`/alerts?allServices=1&filter=all&search=${encodeURIComponent(
+            value.summary,
+          )}`}
+          newTab
+        >
+          <Button variant='contained' size='small' endIcon={<OpenInNew />}>
             Monitor Alerts
           </Button>
-        </Grid>
+        </AppLink>
       </Grid>
     )
 
@@ -140,13 +154,7 @@ export default function CreateAlertDialog(props: {
       loading={loading}
       subTitle={
         reviewTitle || (
-          <Stepper activeStep={currentStep}>
-            {stepTitles.map((title, idx) => (
-              <Step key={idx}>
-                <StepLabel>{title}</StepLabel>
-              </Step>
-            ))}
-          </Stepper>
+          <StepIndicator titles={stepTitles} activeStep={currentStep} />
         )
       }
       form={
@@ -154,18 +162,23 @@ export default function CreateAlertDialog(props: {
           <CreateAlertForm
             activeStep={currentStep}
             value={value}
-            onChange={(newValue: Value) => setValue(newValue)}
+            onChange={(newValue: Value): void => setValue(newValue)}
             disabled={loading}
             errors={fieldErrors(error)}
             onlyIDs={props.onlyIDs}
           />
         )
       }
-      PaperProps={{ className: classes.dialog }}
-      onSubmit={() => (hasCompleted ? props.onClose() : mutate())}
+      onSubmit={(): void => {
+        if (hasCompleted) {
+          props.onClose()
+        } else {
+          mutate()
+        }
+      }}
       disableNext={currentStep === 2}
       onNext={onNext}
-      onBack={currentStep > 0 ? () => setStep(currentStep - 1) : null}
+      onBack={currentStep > 0 ? (): void => setStep(currentStep - 1) : null}
     />
   )
 }

@@ -1,8 +1,6 @@
 import React from 'react'
 import { diffChars, diffWords, Change } from 'diff'
-import Typography from '@mui/material/Typography'
-import { green, red, lightGreen } from '@mui/material/colors'
-import { useTheme } from '@mui/material'
+import Typography from '../ui/Typography'
 
 interface DiffProps {
   oldValue: string
@@ -12,18 +10,17 @@ interface DiffProps {
 
 /*
  * Diff displays a difference in characters
- * or words from an old and new value
+ * or words from an old and new value.
+ *
+ * The highlight colours are pure CSS, so light and dark mode need no JS.
  */
-export default function Diff(props: DiffProps): JSX.Element {
+const OLD_LINE = 'bg-err-soft text-ink'
+const NEW_LINE = 'bg-ok-soft text-ink'
+const OLD_PART = 'bg-err/25'
+const NEW_PART = 'bg-ok/25'
+
+export default function Diff(props: DiffProps): React.JSX.Element {
   const { oldValue, newValue, type } = props
-  const theme = useTheme()
-
-  const [oldLine, newLine, removed, added] =
-    theme.palette.mode === 'dark'
-      ? [red[900] + '50', green[900] + '50', red[600] + '90', green[600] + '90']
-      : [red[100], lightGreen[100], red.A100, lightGreen.A400]
-
-  const symbol = { minWidth: '2em', display: 'inline-block' }
 
   let diff: Change[] = []
   if (type === 'chars') diff = diffChars(oldValue, newValue)
@@ -33,13 +30,9 @@ export default function Diff(props: DiffProps): JSX.Element {
     if (part.added) return
 
     return (
-      <Typography
-        key={idx}
-        sx={{ bgcolor: part.removed ? removed : undefined }}
-        component='span'
-      >
+      <span key={idx} className={part.removed ? OLD_PART : undefined}>
         {part.value}
-      </Typography>
+      </span>
     )
   })
 
@@ -47,13 +40,9 @@ export default function Diff(props: DiffProps): JSX.Element {
     if (part.removed) return
 
     return (
-      <Typography
-        key={idx}
-        sx={{ bgcolor: part.added ? added : undefined }}
-        component='span'
-      >
+      <span key={idx} className={part.added ? NEW_PART : undefined}>
         {part.value}
-      </Typography>
+      </span>
     )
   })
 
@@ -63,18 +52,14 @@ export default function Diff(props: DiffProps): JSX.Element {
   return (
     <React.Fragment>
       {!hideRemoved && (
-        <Typography sx={{ bgcolor: oldLine }} data-cy='old'>
-          <Typography sx={symbol} component='span'>
-            &nbsp;-
-          </Typography>
+        <Typography className={`break-words ${OLD_LINE}`} data-cy='old'>
+          <span className='inline-block min-w-8'>&nbsp;-</span>
           {oldWithRemoved}
         </Typography>
       )}
       {!hideAdded && (
-        <Typography sx={{ bgcolor: newLine }} data-cy='new'>
-          <Typography sx={symbol} component='span'>
-            &nbsp;+
-          </Typography>
+        <Typography className={`break-words ${NEW_LINE}`} data-cy='new'>
+          <span className='inline-block min-w-8'>&nbsp;+</span>
           {newWithAdded}
         </Typography>
       )}

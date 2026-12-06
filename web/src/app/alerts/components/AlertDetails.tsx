@@ -1,29 +1,7 @@
 import React, { useState, ReactNode } from 'react'
-import p from 'prop-types'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import Grid from '@mui/material/Grid'
-import Switch from '@mui/material/Switch'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
-import Typography from '@mui/material/Typography'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
-import {
-  ArrowUpward as EscalateIcon,
-  Check as AcknowledgeIcon,
-  Close as CloseIcon,
-} from '@mui/icons-material'
 import { gql, useMutation } from '@apollo/client'
 import { DateTime } from 'luxon'
 import { ServiceLink } from '../../links'
-import { styles as globalStyles } from '../../styles/materialStyles'
 import Markdown from '../../util/Markdown'
 import AlertDetailLogs from '../AlertDetailLogs'
 import AppLink from '../../util/AppLink'
@@ -38,6 +16,22 @@ import LoadingButton from '../../loading/components/LoadingButton'
 import { Notice } from '../../details/Notices'
 import { useIsWidthDown } from '../../util/useWidth'
 import { renderChipsDest } from '../../escalation-policies/stepUtil'
+import { statusColors } from '../../theme/useStatusColors'
+import {
+  ArrowUpward as EscalateIcon,
+  Check as AcknowledgeIcon,
+  Close as CloseIcon,
+} from '../../icons'
+import {
+  Button,
+  Card,
+  CardContent,
+  Grid,
+  Switch,
+  Typography,
+  cx,
+} from '../../ui'
+
 interface AlertDetailsProps {
   data: Alert
 }
@@ -52,16 +46,6 @@ interface EscalationPolicyInfo {
   lastEscalation?: string
 }
 
-const useStyles = makeStyles((theme: Theme) => ({
-  card: globalStyles(theme).card,
-  cardContainer: globalStyles(theme).cardContainer,
-  cardFull: globalStyles(theme).cardFull,
-  tableCardContent: globalStyles(theme).tableCardContent,
-  epHeader: {
-    paddingBottom: 8,
-  },
-}))
-
 const localStorage = window.localStorage
 const exactTimesKey = 'show_exact_times'
 
@@ -73,10 +57,12 @@ const updateStatusMutation = gql`
   }
 `
 
+/** Card container class used on the alert's details pages. */
+const CARD_CONTAINER = 'flex flex-col items-center'
+
 export default function AlertDetails(
   props: AlertDetailsProps,
 ): React.JSX.Element {
-  const classes = useStyles()
   const isMobile = useIsWidthDown('sm')
 
   const [undoFeedback, undoFeedbackStatus] = useMutation(undoFeedbackMutation, {
@@ -200,11 +186,11 @@ export default function AlertDetails(
 
     if (!steps?.length) {
       return (
-        <TableRow>
-          <TableCell>No steps</TableCell>
-          <TableCell>&mdash;</TableCell>
-          <TableCell>&mdash;</TableCell>
-        </TableRow>
+        <tr>
+          <td className='whitespace-normal break-words p-2'>No steps</td>
+          <td className='whitespace-normal break-words p-2'>&mdash;</td>
+          <td className='whitespace-normal break-words p-2'>&mdash;</td>
+        </tr>
       )
     }
 
@@ -214,10 +200,17 @@ export default function AlertDetails(
         (currentLevel ?? 0) % steps.length === index
 
       return (
-        <TableRow key={index} selected={selected}>
-          <TableCell>Step #{index + 1}</TableCell>
-          <TableCell>{renderChipsDest(step.actions)}</TableCell>
-        </TableRow>
+        <tr
+          key={index}
+          className={cx(selected && statusColors.warnClass + ' font-medium')}
+        >
+          <td className='whitespace-normal break-words p-2'>
+            Step #{index + 1}
+          </td>
+          <td className='whitespace-normal break-words p-2'>
+            {renderChipsDest(step.actions)}
+          </td>
+        </tr>
       )
     })
   }
@@ -240,31 +233,20 @@ export default function AlertDetails(
       }
 
       expandTextAction = (
-        <Typography
-          color='textSecondary'
-          onClick={() => setFullDescription(!fullDescription)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            cursor: 'pointer',
-            justifyContent: 'center',
-            textAlign: 'center',
-            paddingTop: '1em',
-          }}
+        <button
+          type='button'
+          onClick={(): void => setFullDescription(!fullDescription)}
+          className='flex w-full cursor-pointer items-center justify-center pt-4
+            text-center text-ink-soft hover:text-ink'
         >
           {text}
-        </Typography>
+        </button>
       )
     }
 
     return (
-      <Grid
-        item
-        xs={12}
-        data-cy='alert-details'
-        className={classes.cardContainer}
-      >
-        <Card sx={{ width: '100%' }}>
+      <Grid item xs={12} data-cy='alert-details' className={CARD_CONTAINER}>
+        <Card className='w-full'>
           <CardContent>
             <Typography component='h3' variant='h5'>
               Details
@@ -287,28 +269,43 @@ export default function AlertDetails(
     if (status === 'StatusClosed') return []
     const isMaintMode = Boolean(props.data?.service?.maintenanceExpiresAt)
 
+    // `ack`/`escalate`/`close` resolve to Apollo's fetch result, which a
+    // `() => void` prop rejects under `strictNullChecks`; the braces drop it.
+    const fire =
+      (run: () => Promise<unknown>): (() => void) =>
+      (): void => {
+        run()
+      }
+
     return [
-      <ButtonGroup
+      <div
         key='update-alert-buttons'
-        variant='contained'
+        role='group'
         aria-label='Update Alert Status Button Group'
+        className='flex flex-wrap items-center gap-2'
       >
         {status === 'StatusUnacknowledged' && (
-          <Button startIcon={<AcknowledgeIcon />} onClick={() => ack()}>
+          <Button
+            startIcon={<AcknowledgeIcon />}
+            onClick={fire((): Promise<unknown> => ack())}
+          >
             Acknowledge
           </Button>
         )}
         <Button
           startIcon={<EscalateIcon />}
-          onClick={() => escalate()}
+          onClick={fire((): Promise<unknown> => escalate())}
           disabled={isMaintMode}
         >
           Escalate
         </Button>
-        <Button startIcon={<CloseIcon />} onClick={() => close()}>
+        <Button
+          startIcon={<CloseIcon />}
+          onClick={fire((): Promise<unknown> => close())}
+        >
           Close
         </Button>
-      </ButtonGroup>,
+      </div>,
     ]
   }
 
@@ -337,7 +334,9 @@ export default function AlertDetails(
             aria-label='Reset noise reasons'
             variant='text'
             loading={undoFeedbackStatus.called && undoFeedbackStatus.loading}
-            onClick={() => undoFeedback()}
+            onClick={(): void => {
+              undoFeedback()
+            }}
           />
         ),
       },
@@ -355,17 +354,9 @@ export default function AlertDetails(
       <Grid
         item
         lg={isMobile || noiseReason !== '' ? 12 : 8}
-        className={classes.cardContainer}
+        className={CARD_CONTAINER}
       >
-        <Card
-          sx={{
-            width: '100%',
-            height: '100%',
-            flexDirection: 'column',
-            display: 'flex',
-            justifyContent: 'space-between',
-          }}
-        >
+        <Card className='flex h-full w-full flex-col justify-between'>
           <CardContent data-cy='alert-summary'>
             <Grid container spacing={1}>
               {alert.service && (
@@ -398,14 +389,10 @@ export default function AlertDetails(
       {renderAlertDetails()}
 
       {/* Escalation Policy Info */}
-      <Grid item xs={12} className={classes.cardContainer}>
-        <Card style={{ width: '100%', overflowX: 'auto' }}>
+      <Grid item xs={12} className={CARD_CONTAINER}>
+        <Card className='w-full overflow-x-auto'>
           <CardContent>
-            <Typography
-              className={classes.epHeader}
-              component='h3'
-              variant='h5'
-            >
+            <Typography component='h3' variant='h5' className='pb-2'>
               <AppLink
                 to={`/escalation-policies/${alert.service?.escalationPolicy?.id}`}
               >
@@ -424,16 +411,20 @@ export default function AlertDetails(
               </React.Fragment>
             )}
           </CardContent>
-          <CardContent className={classes.tableCardContent}>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Step</TableCell>
-                  <TableCell>Alert</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>{renderEscalationPolicySteps()}</TableBody>
-            </Table>
+          <CardContent className='p-0'>
+            <table className='w-full text-left text-sm'>
+              <thead>
+                <tr>
+                  <th className='whitespace-normal break-words p-2 font-semibold'>
+                    Step
+                  </th>
+                  <th className='whitespace-normal break-words p-2 font-semibold'>
+                    Alert
+                  </th>
+                </tr>
+              </thead>
+              <tbody>{renderEscalationPolicySteps()}</tbody>
+            </table>
           </CardContent>
           <CardContent>
             <Typography color='textSecondary' variant='caption'>
@@ -444,29 +435,22 @@ export default function AlertDetails(
       </Grid>
 
       {/* Alert Logs */}
-      <Grid item xs={12} className={classes.cardContainer}>
-        <Card sx={{ width: '100%' }}>
-          <div style={{ display: 'flex' }}>
-            <CardContent style={{ flex: 1, paddingBottom: 0 }}>
+      <Grid item xs={12} className={CARD_CONTAINER}>
+        <Card className='w-full'>
+          <div className='flex items-end gap-2'>
+            <CardContent className='flex-1 pb-0'>
               <Typography component='h3' variant='h5'>
                 Event Log
               </Typography>
             </CardContent>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={showExactTimes}
-                  onChange={handleToggleExactTimes}
-                />
-              }
+            <Switch
               label='Full Timestamps'
-              style={{ padding: '0.5em 0.5em 0 0' }}
+              className='pr-2'
+              checked={showExactTimes}
+              onChange={handleToggleExactTimes}
             />
           </div>
-          <CardContent
-            className={classes.tableCardContent}
-            style={{ paddingBottom: 0 }}
-          >
+          <CardContent className='p-0 pb-0'>
             <AlertDetailLogs
               alertID={props.data.alertID}
               showExactTimes={showExactTimes}
@@ -476,8 +460,4 @@ export default function AlertDetails(
       </Grid>
     </Grid>
   )
-}
-
-AlertDetails.propTypes = {
-  error: p.shape({ message: p.string }),
 }

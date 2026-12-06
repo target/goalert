@@ -3,9 +3,6 @@ linters:
   settings:
     errcheck:
       exclude-functions:
-        - '(*database/sql.Rows).Close'
-        - '(*database/sql.DB).Close'
-        - '(*database/sql.Conn).Close'
         - '(*os.File).Close'
         - '(io/fs.File).Close'
         - '(io.Closer).Close'

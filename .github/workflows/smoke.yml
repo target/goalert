@@ -16,8 +16,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Install mailpit
-        run: go tool gettool -t mailpit -v "$(cat mailpit.version)" -o bin/tools/mailpit
       - name: Smoke tests
         working-directory: test/smoke
         # -v lists every test's result, to compare against the baseline.

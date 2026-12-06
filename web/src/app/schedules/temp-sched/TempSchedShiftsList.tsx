@@ -1,13 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import IconButton from '@mui/material/IconButton'
-import makeStyles from '@mui/styles/makeStyles'
-import Tooltip from '@mui/material/Tooltip'
+import { IconButton, Tooltip, Spinner } from '../../ui'
+import { Delete, Error, Schedule } from '../../icons'
 import { Shift } from './sharedUtils'
-import ScheduleIcon from '@mui/icons-material/Schedule'
-import Delete from '@mui/icons-material/Delete'
-import Error from '@mui/icons-material/Error'
-import { green, red, lightGreen } from '@mui/material/colors'
-import { CircularProgress, useTheme } from '@mui/material'
 import _ from 'lodash'
 import { DateTime, Duration, Interval } from 'luxon'
 
@@ -30,19 +24,6 @@ import {
 } from './shiftsListUtil'
 import { fmtLocal, fmtTime } from '../../util/timeFormat'
 
-const useStyles = makeStyles({
-  secondaryActionWrapper: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  spinContainer: {
-    display: 'flex',
-    alignItems: 'center',
-    flexDirection: 'column',
-    marginTop: '15rem',
-  },
-})
-
 type TempSchedShiftsListProps = {
   value: Shift[]
   onRemove?: (shift: Shift) => void
@@ -59,6 +40,14 @@ type TempSchedShiftsListProps = {
   compareRemovals?: Shift[]
 }
 
+/*
+ * Diff tints for the edit-confirmation step. MUI's `green[900] + '50'` and
+ * `lightGreen[100]` are replaced by the semantic tokens so the highlights
+ * follow light/dark mode instead of being hard-coded.
+ */
+const ADD_CLASS = 'bg-ok-soft'
+const REMOVE_CLASS = 'bg-err-soft'
+
 export default function TempSchedShiftsList({
   edit,
   start,
@@ -72,12 +61,10 @@ export default function TempSchedShiftsList({
   handleCoverageGapClick,
   confirmationStep,
 }: TempSchedShiftsListProps): JSX.Element {
-  const classes = useStyles()
   const { zone, isLocalZone } = useScheduleTZ(scheduleID)
   const [now, setNow] = useState(DateTime.now().setZone(zone))
   const shifts = useUserInfo(value)
   const [existingShifts] = useState(shifts)
-  const theme = useTheme()
 
   useEffect(() => {
     if (edit) {
@@ -94,8 +81,8 @@ export default function TempSchedShiftsList({
   // wait for zone
   if (zone === '') {
     return (
-      <div className={classes.spinContainer}>
-        <CircularProgress />
+      <div className='mt-60 flex flex-col items-center'>
+        <Spinner />
       </div>
     )
   }
@@ -182,7 +169,7 @@ export default function TempSchedShiftsList({
             titleText = `Active starting at ${fmtLocal(inv.start.toISO())}`
           }
 
-          let diffColor = ''
+          let diffClass = ''
           const compare = (compareWith: Shift[]): boolean => {
             const res = compareWith.find((val) => {
               return (
@@ -199,18 +186,14 @@ export default function TempSchedShiftsList({
           if (compareAdditions) {
             if (!compare(compareAdditions)) {
               dataCY = s.userID + '-' + 'added'
-              diffColor =
-                theme.palette.mode === 'dark'
-                  ? green[900] + '50'
-                  : lightGreen[100]
+              diffClass = ADD_CLASS
             }
           }
 
           if (compareRemovals) {
             if (!compare(compareRemovals)) {
               dataCY = s.userID + '-' + 'removed'
-              diffColor =
-                theme.palette.mode === 'dark' ? red[900] + '50' : red[100]
+              diffClass = REMOVE_CLASS
             }
           }
 
@@ -219,26 +202,31 @@ export default function TempSchedShiftsList({
             id: DateTime.fromISO(s.start).toISO() + s.userID + index.toString(),
             title: s.user?.name,
             subText: (
-              <Tooltip title={!isLocalZone ? titleText : ''} placement='right'>
+              <Tooltip
+                title={!isLocalZone ? titleText : ''}
+                placement='right'
+                className='block w-full'
+              >
                 <span>{subText}</span>
               </Tooltip>
             ),
             icon: <UserAvatar userID={s.userID} />,
             disabled: isHistoricShift,
             secondaryAction: index === 0 && (
-              <div className={classes.secondaryActionWrapper}>
+              <div className='flex items-center'>
                 {!isValid && !isHistoricShift && (
                   <Tooltip
                     title='This shift extends beyond the start and/or end of this temporary schedule'
                     placement='left'
                   >
-                    <Error color='error' />
+                    <Error className='text-err' />
                   </Tooltip>
                 )}
                 {!isHistoricShift && onRemove && (
                   <IconButton
                     data-cy={'delete shift index: ' + idx}
                     aria-label='delete shift'
+                    size='small'
                     onClick={() => onRemove(s)}
                   >
                     <Delete />
@@ -249,9 +237,7 @@ export default function TempSchedShiftsList({
             at: inv.start,
             itemType: 'shift',
             'data-cy': dataCY,
-            sx: {
-              backgroundColor: diffColor,
-            },
+            className: diffClass,
           } as Sortable<FlatListItemOptions>
         })
       })
@@ -282,12 +268,16 @@ export default function TempSchedShiftsList({
       return {
         id: 'sched-start_' + start,
         type: 'OK',
-        icon: <ScheduleIcon />,
+        icon: <Schedule />,
         message,
         at,
         itemType,
         details: (
-          <Tooltip title={!isLocalZone ? tooltipTitle : ''} placement='right'>
+          <Tooltip
+            title={!isLocalZone ? tooltipTitle : ''}
+            placement='right'
+            className='block w-full'
+          >
             <div>{details}</div>
           </Tooltip>
         ),
@@ -304,10 +294,14 @@ export default function TempSchedShiftsList({
       return {
         id: 'sched-end_' + end,
         type: 'OK',
-        icon: <ScheduleIcon />,
+        icon: <Schedule />,
         message: '',
         details: (
-          <Tooltip title={!isLocalZone ? detailsTooltip : ''} placement='right'>
+          <Tooltip
+            title={!isLocalZone ? detailsTooltip : ''}
+            placement='right'
+            className='block w-full'
+          >
             <div>{details}</div>
           </Tooltip>
         ),

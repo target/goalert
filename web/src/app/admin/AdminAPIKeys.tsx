@@ -1,8 +1,6 @@
 import React, { Suspense, useMemo, useState } from 'react'
-import { Button, Card, Grid, Typography } from '@mui/material'
-import { Add } from '@mui/icons-material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
+import { Button, Card, Typography } from '../ui'
+import { Add, Warning } from '../icons'
 import { gql, useQuery } from 'urql'
 import { DateTime } from 'luxon'
 import AdminAPIKeysDrawer from './admin-api-keys/AdminAPIKeyDrawer'
@@ -15,7 +13,6 @@ import AdminAPIKeyCreateDialog from './admin-api-keys/AdminAPIKeyCreateDialog'
 import AdminAPIKeyDeleteDialog from './admin-api-keys/AdminAPIKeyDeleteDialog'
 import AdminAPIKeyEditDialog from './admin-api-keys/AdminAPIKeyEditDialog'
 import OtherActions from '../util/OtherActions'
-import { Warning } from '../icons'
 
 const query = gql`
   query gqlAPIKeysQuery {
@@ -33,26 +30,7 @@ const query = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => ({
-  buttons: {
-    'margin-bottom': '15px',
-  },
-  containerDefault: {
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '100%',
-      transition: `max-width ${theme.transitions.duration.leavingScreen}ms ease`,
-    },
-  },
-  containerSelected: {
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '70%',
-      transition: `max-width ${theme.transitions.duration.enteringScreen}ms ease`,
-    },
-  },
-}))
-
 export default function AdminAPIKeys(): React.JSX.Element {
-  const classes = useStyles()
   const [selectedAPIKey, setSelectedAPIKey] = useState<GQLAPIKey | null>(null)
   const [createDialog, setCreateDialog] = useState<boolean>(false)
   const [createFromID, setCreateFromID] = useState('')
@@ -134,52 +112,35 @@ export default function AdminAPIKeys(): React.JSX.Element {
         </React.Fragment>
       ),
       secondaryAction: (
-        <Grid container>
-          <Grid
-            item
-            xs={12}
-            sx={{ display: 'flex', justifyContent: 'flex-end' }}
-          >
-            <Typography
-              gutterBottom
-              variant='subtitle2'
-              component='div'
-              color='textSecondary'
-            >
-              Last Used:&nbsp;
-              {key.lastUsed ? (
-                <Time format='relative' time={key.lastUsed.time} />
-              ) : (
-                `Never`
-              )}
-            </Typography>
-          </Grid>
-          <Grid
-            item
-            xs={12}
-            sx={{ display: 'flex', justifyContent: 'flex-end' }}
-          >
-            <OtherActions
-              actions={[
-                {
-                  label: 'Edit',
-                  onClick: () => setEditDialog(key.id),
+        <div className='flex min-w-40 flex-col items-end gap-1'>
+          <Typography variant='subtitle2' component='div' color='textSecondary'>
+            Last Used:&nbsp;
+            {key.lastUsed ? (
+              <Time format='relative' time={key.lastUsed.time} />
+            ) : (
+              `Never`
+            )}
+          </Typography>
+          <OtherActions
+            actions={[
+              {
+                label: 'Edit',
+                onClick: (): void => setEditDialog(key.id),
+              },
+              {
+                label: 'Delete',
+                onClick: (): void => setDeleteDialog(key.id),
+              },
+              {
+                label: 'Duplicate',
+                onClick: (): void => {
+                  setCreateDialog(true)
+                  setCreateFromID(key.id)
                 },
-                {
-                  label: 'Delete',
-                  onClick: () => setDeleteDialog(key.id),
-                },
-                {
-                  label: 'Duplicate',
-                  onClick: () => {
-                    setCreateDialog(true)
-                    setCreateFromID(key.id)
-                  },
-                },
-              ]}
-            />
-          </Grid>
-        </Grid>
+              },
+            ]}
+          />
+        </div>
       ),
       onClick: () => setSelectedAPIKey(key),
     }
@@ -225,23 +186,17 @@ export default function AdminAPIKeys(): React.JSX.Element {
           />
         )}
       </Suspense>
-      <div
-        className={
-          selectedAPIKey ? classes.containerSelected : classes.containerDefault
-        }
-      >
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <div className='w-full min-w-0 md:max-w-full'>
+        <div className='flex justify-end pb-4'>
           <Button
             data-cy='new'
-            variant='contained'
-            className={classes.buttons}
             onClick={() => setCreateDialog(true)}
             startIcon={<Add />}
           >
             Create API Key
           </Button>
         </div>
-        <Card sx={{ width: '100%', padding: '0px' }}>
+        <Card className='w-full p-0'>
           <FlatList emptyMessage='No Results' items={items} />
         </Card>
       </div>

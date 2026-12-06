@@ -1,11 +1,6 @@
 import React, { useState } from 'react'
 import { useQuery, gql } from 'urql'
-import Button from '@mui/material/Button'
-import ButtonGroup from '@mui/material/ButtonGroup'
-import Card from '@mui/material/Card'
-import Grid from '@mui/material/Grid'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
+import { Button, Card } from '../ui'
 import { startCase, isEmpty } from 'lodash'
 import AdminDialog from './AdminDialog'
 import { Form } from '../forms'
@@ -29,31 +24,11 @@ const mutation = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => ({
-  actionsContainer: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-  },
-  gridContainer: {
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '65%',
-    },
-  },
-  groupTitle: {
-    fontSize: '1.1rem',
-  },
-  pageContainer: {
-    display: 'flex',
-    justifyContent: 'center',
-  },
-}))
-
 interface LimitsValues {
   [id: string]: string
 }
 
 export default function AdminLimits(): React.JSX.Element {
-  const classes = useStyles()
   const [confirm, setConfirm] = useState(false)
   const [values, setValues] = useState({})
 
@@ -80,26 +55,26 @@ export default function AdminLimits(): React.JSX.Element {
   }
 
   return (
-    <div className={classes.pageContainer}>
-      <Grid container spacing={2} className={classes.gridContainer}>
-        <Grid item xs={12} className={classes.actionsContainer}>
-          <ButtonGroup variant='outlined'>
-            <Button
-              data-cy='reset'
-              disabled={isEmpty(values)}
-              onClick={() => setValues({})}
-            >
-              Reset
-            </Button>
-            <Button
-              data-cy='save'
-              disabled={isEmpty(values)}
-              onClick={() => setConfirm(true)}
-            >
-              Save
-            </Button>
-          </ButtonGroup>
-        </Grid>
+    <div className='flex w-full min-w-0 justify-center'>
+      <div className='flex w-full min-w-0 flex-col gap-2 md:max-w-[65%]'>
+        <div className='flex flex-wrap justify-end gap-2'>
+          <Button
+            data-cy='reset'
+            variant='outlined'
+            disabled={isEmpty(values)}
+            onClick={(): void => setValues({})}
+          >
+            Reset
+          </Button>
+          <Button
+            data-cy='save'
+            variant='outlined'
+            disabled={isEmpty(values)}
+            onClick={(): void => setConfirm(true)}
+          >
+            Save
+          </Button>
+        </div>
 
         {confirm && (
           <AdminDialog
@@ -114,7 +89,7 @@ export default function AdminLimits(): React.JSX.Element {
           />
         )}
 
-        <Grid item xs={12}>
+        <div className='w-full min-w-0'>
           <Form>
             <Card>
               <AdminSection
@@ -126,7 +101,7 @@ export default function AdminLimits(): React.JSX.Element {
                 fields={data.values.map(
                   (f: { id: string; description: string; value: number }) => ({
                     id: f.id,
-                    type: 'integer',
+                    type: 'integer' as const,
                     description: f.description,
                     value: f.value.toString(),
                     label: startCase(f.id.replace(/([a-z])([A-Z])/g, '$1 $2')),
@@ -136,8 +111,8 @@ export default function AdminLimits(): React.JSX.Element {
               />
             </Card>
           </Form>
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </div>
   )
 }

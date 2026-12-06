@@ -1,6 +1,5 @@
 import React, { Suspense, useCallback, useState } from 'react'
-import { Button, Grid, FormControlLabel, Switch, Tooltip } from '@mui/material'
-import { GroupAdd } from '@mui/icons-material'
+import { Button, Switch, Tooltip } from '../ui'
 import { DateTime } from 'luxon'
 import { gql, useQuery } from 'urql'
 import { UserAvatar } from '../util/avatars'
@@ -21,6 +20,7 @@ import CreateFAB from '../lists/CreateFAB'
 import ListPageControls from '../lists/ListPageControls'
 import CompList from '../lists/CompList'
 import { CompListItemText } from '../lists/CompListItems'
+import { GroupAdd } from '../icons'
 
 const query = gql`
   query scheduleOverrides($input: UserOverrideSearchOptions) {
@@ -107,15 +107,15 @@ export default function ScheduleOverrideList({ scheduleID }) {
       localSubText = `Removed from ${localTimeStr} ${localAbbr}`
     }
 
-    return isLocalZone ? (
-      <span>{localSubText}</span>
-    ) : (
+    if (isLocalZone) {
+      return <span>{localSubText}</span>
+    }
+
+    return (
       <Tooltip
         title={localSubText}
-        placement='bottom-start'
-        PopperProps={{
-          'aria-label': 'local-timezone-tooltip',
-        }}
+        placement='bottom'
+        aria-label='local-timezone-tooltip'
       >
         <span>{tzSubText}</span>
       </Tooltip>
@@ -150,30 +150,22 @@ export default function ScheduleOverrideList({ scheduleID }) {
               action={
                 <React.Fragment>
                   <FilterContainer onReset={() => resetFilter()}>
-                    <Grid item xs={12}>
-                      <FormControlLabel
-                        control={
-                          <Switch
-                            checked={showPast}
-                            onChange={(e) => setShowPast(e.target.checked)}
-                            value='showPast'
-                          />
-                        }
-                        label='Show past overrides'
-                      />
-                    </Grid>
-                    <Grid item xs={12}>
-                      <UserSelect
-                        label='Filter users...'
-                        multiple
-                        value={userFilter}
-                        onChange={(value) => setUserFilter(value)}
-                      />
-                    </Grid>
+                    <Switch
+                      label='Show past overrides'
+                      name='showPast'
+                      checked={showPast}
+                      onChange={(e) => setShowPast(e.target.checked)}
+                    />
+                    <UserSelect
+                      label='Filter users...'
+                      multiple
+                      value={userFilter}
+                      onChange={(value) => setUserFilter(value)}
+                    />
                   </FilterContainer>
                   {!isMobile && (
                     <Button
-                      variant='contained'
+                      size='small'
                       startIcon={<GroupAdd />}
                       onClick={() =>
                         setOverrideDialog({
@@ -181,7 +173,6 @@ export default function ScheduleOverrideList({ scheduleID }) {
                           removeUserReadOnly: false,
                         })
                       }
-                      sx={{ ml: 1 }}
                     >
                       Create Override
                     </Button>

@@ -90,9 +90,8 @@ func newDeltaEnv(t *testing.T) *deltaEnv {
 	}
 	add(nfydest.TypeInfo{Type: "builtin-twilio-sms", Enabled: true, SupportsStatusUpdates: true}, "phone_number")
 	add(nfydest.TypeInfo{Type: "builtin-twilio-voice", Enabled: true}, "phone_number")
-	add(nfydest.TypeInfo{Type: "builtin-smtp-email", Enabled: true}, "email_address")
+	add(nfydest.TypeInfo{Type: "builtin-action-group", Enabled: true}, "action_group_name")
 	add(nfydest.TypeInfo{Type: "builtin-webhook", Enabled: true}, "webhook_url")
-	add(nfydest.TypeInfo{Type: "builtin-slack-dm", Enabled: true, SupportsStatusUpdates: true, StatusUpdatesRequired: true}, "slack_user_id")
 	add(nfydest.TypeInfo{Type: "plugin", Enabled: true}, "a", "b")
 	add(nfydest.TypeInfo{Type: "disabled"}, "a")
 	return e
@@ -243,9 +242,8 @@ func TestDeltaTypeValue(t *testing.T) {
 	for _, tc := range []struct{ typ, destType, arg string }{
 		{"SMS", "builtin-twilio-sms", "phone_number"},
 		{"VOICE", "builtin-twilio-voice", "phone_number"},
-		{"EMAIL", "builtin-smtp-email", "email_address"},
 		{"WEBHOOK", "builtin-webhook", "webhook_url"},
-		{"SLACK_DM", "builtin-slack-dm", "slack_user_id"},
+		{"ACTION_GROUP", "builtin-action-group", "action_group_name"},
 	} {
 		// From the dest, as trg_10_compat_set_type_val_on_insert does.
 		c, err := p.Create(ctx, nil, &ContactMethod{Name: "cell", UserID: userID, Dest: gadb.NewDestV1(tc.destType, tc.arg, "value 1")})
@@ -253,7 +251,6 @@ func TestDeltaTypeValue(t *testing.T) {
 		row := e.row(t, c.ID)
 		assert.Equal(t, tc.typ, row.Type)
 		assert.Equal(t, "value 1", row.Value)
-		assert.Equal(t, tc.typ == "SLACK_DM", row.EnableStatusUpdates, "required by Slack DMs only")
 
 		// To the dest, as trg_10_cm_set_dest_on_insert does.
 		p.update(t, func(tx *filestore.Tx) error {
@@ -694,7 +691,7 @@ func TestDeltaNoIO(t *testing.T) {
 		return err
 	}
 
-	c := &ContactMethod{Name: "dm", UserID: userID, Dest: gadb.NewDestV1("builtin-slack-dm", "slack_user_id", "U1")}
+	c := &ContactMethod{Name: "dm", UserID: userID, Dest: gadb.NewDestV1("builtin-action-group", "action_group_name", "U1")}
 	err := run(func(tx txn.Tx) error {
 		_, err := p.Create(ctx, tx, c)
 		return err
@@ -705,7 +702,7 @@ func TestDeltaNoIO(t *testing.T) {
 	require.NoError(t, err)
 	assert.Positive(t, e.calls.Load(), "Normalize calls the provider")
 	changed := *c
-	changed.Dest = gadb.NewDestV1("builtin-slack-dm", "slack_user_id", "U2")
+	changed.Dest = gadb.NewDestV1("builtin-action-group", "action_group_name", "U2")
 	err = run(func(tx txn.Tx) error {
 		_, err := p.Create(ctx, tx, &changed)
 		return err
@@ -725,14 +722,14 @@ func TestDeltaNoIO(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		c.Name = "slack"
+		c.Name = "ag"
 		return p.Update(ctx, tx, c)
 	}))
-	assert.Equal(t, "slack", e.row(t, created.ID).Name)
+	assert.Equal(t, "ag", e.row(t, created.ID).Name)
 
 	// Out of a transaction, Create normalizes before its own.
 	e.calls.Store(0)
-	_, err = p.Create(ctx, nil, &ContactMethod{Name: "dm", UserID: userID, Dest: gadb.NewDestV1("builtin-slack-dm", "slack_user_id", "U3")})
+	_, err = p.Create(ctx, nil, &ContactMethod{Name: "dm", UserID: userID, Dest: gadb.NewDestV1("builtin-action-group", "action_group_name", "U3")})
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, e.calls.Load())
 }

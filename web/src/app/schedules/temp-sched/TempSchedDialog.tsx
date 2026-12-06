@@ -1,25 +1,19 @@
 import React, { useState, useRef, Suspense } from 'react'
 import { useMutation, gql } from 'urql'
-import Checkbox from '@mui/material/Checkbox'
-import DialogContentText from '@mui/material/DialogContentText'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormHelperText from '@mui/material/FormHelperText'
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
-import Alert from '@mui/material/Alert'
-import AlertTitle from '@mui/material/AlertTitle'
-import _ from 'lodash'
+import {
+  Alert,
+  Checkbox,
+  DialogContentText,
+  Divider,
+  MenuItem,
+  TextField,
+  Typography,
+} from '../../ui'
 import { DateTime, Duration, Interval } from 'luxon'
+import _ from 'lodash'
 import { fieldErrors, nonFieldErrors } from '../../util/errutil'
 import FormDialog from '../../dialogs/FormDialog'
-import {
-  contentText,
-  inferDuration,
-  Shift,
-  TempSchedValue,
-} from './sharedUtils'
+import { inferDuration, Shift, TempSchedValue } from './sharedUtils'
 import { FormContainer, FormField } from '../../forms'
 import TempSchedAddNewShift from './TempSchedAddNewShift'
 import { isISOAfter, parseInterval } from '../../util/shifts'
@@ -30,7 +24,6 @@ import { getCoverageGapItems } from './shiftsListUtil'
 import { fmtLocal } from '../../util/timeFormat'
 import { ensureInterval } from '../timeUtil'
 import TempSchedConfirmation from './TempSchedConfirmation'
-import { TextField, MenuItem, Divider } from '@mui/material'
 
 const mutation = gql`
   mutation ($input: SetTemporaryScheduleInput!) {
@@ -41,36 +34,6 @@ const mutation = gql`
 function shiftEquals(a: Shift, b: Shift): boolean {
   return a.start === b.start && a.end === b.end && a.userID === b.userID
 }
-
-const useStyles = makeStyles((theme: Theme) => ({
-  contentText,
-  avatar: {
-    backgroundColor: theme.palette.primary.main,
-  },
-  formContainer: {
-    height: '100%',
-  },
-  noCoverageError: {
-    marginTop: '.5rem',
-    marginBottom: '.5rem',
-  },
-  rightPane: {
-    [theme.breakpoints.down('md')]: {
-      marginTop: '1rem',
-    },
-    [theme.breakpoints.up('md')]: {
-      paddingLeft: '1rem',
-    },
-    overflow: 'hidden',
-  },
-  sticky: {
-    position: 'sticky',
-    top: 0,
-  },
-  tzNote: {
-    fontStyle: 'italic',
-  },
-}))
 
 type TempScheduleDialogProps = {
   onClose: () => void
@@ -101,7 +64,6 @@ export default function TempSchedDialog({
   value: _value,
   edit = false,
 }: TempScheduleDialogProps): JSX.Element {
-  const classes = useStyles()
   const { q, zone, isLocalZone } = useScheduleTZ(scheduleID)
   const [now] = useState(DateTime.utc().startOf('minute').toISO())
   const [showForm, setShowForm] = useState(false)
@@ -313,37 +275,19 @@ export default function TempSchedDialog({
             (edit && submitSuccess && hasCoverageGaps && allowNoCoverage) ? (
               <TempSchedConfirmation value={value} scheduleID={scheduleID} />
             ) : (
-              <Grid
-                container
-                className={classes.formContainer}
-                justifyContent='space-between'
-              >
+              <div className='flex h-full flex-col justify-between md:flex-row'>
                 {/* left pane */}
-                <Grid
-                  item
-                  xs={12}
-                  md={6}
-                  container
-                  alignContent='flex-start'
-                  spacing={2}
-                >
-                  <Grid item xs={12}>
-                    <DialogContentText className={classes.contentText}>
-                      The schedule will be exactly as configured here for the
-                      entire duration (ignoring all assignments and overrides).
-                    </DialogContentText>
-                  </Grid>
+                <div className='flex w-full min-w-0 flex-col gap-4 md:w-1/2'>
+                  <DialogContentText className='mb-0'>
+                    The schedule will be exactly as configured here for the
+                    entire duration (ignoring all assignments and overrides).
+                  </DialogContentText>
 
-                  <Grid item xs={12}>
-                    <Typography
-                      color='textSecondary'
-                      className={classes.tzNote}
-                    >
-                      Times shown in schedule timezone ({zone})
-                    </Typography>
-                  </Grid>
+                  <p className='text-sm text-ink-soft italic'>
+                    Times shown in schedule timezone ({zone})
+                  </p>
 
-                  <Grid item xs={12} md={6}>
+                  <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                     <FormField
                       fullWidth
                       component={ISODateTimePicker}
@@ -365,8 +309,6 @@ export default function TempSchedDialog({
                       disabled={q.loading}
                       hint={isLocalZone ? '' : fmtLocal(value.start)}
                     />
-                  </Grid>
-                  <Grid item xs={12} md={6}>
                     <FormField
                       fullWidth
                       component={ISODateTimePicker}
@@ -385,7 +327,7 @@ export default function TempSchedDialog({
                       disabled={q.loading}
                       hint={isLocalZone ? '' : fmtLocal(value.end)}
                     />
-                  </Grid>
+                  </div>
 
                   <FormContainer
                     value={durValues}
@@ -399,7 +341,7 @@ export default function TempSchedDialog({
                       })
                     }}
                   >
-                    <Grid item xs={12} md={6}>
+                    <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
                       <FormField
                         fullWidth
                         component={TextField}
@@ -410,8 +352,6 @@ export default function TempSchedDialog({
                         validate={() => validate()}
                         disabled={q.loading}
                       />
-                    </Grid>
-                    <Grid item xs={12} md={6}>
                       <FormField
                         fullWidth
                         component={TextField}
@@ -425,14 +365,12 @@ export default function TempSchedDialog({
                         <MenuItem value='days'>Day</MenuItem>
                         <MenuItem value='weeks'>Week</MenuItem>
                       </FormField>
-                    </Grid>
+                    </div>
                   </FormContainer>
 
-                  <Grid item xs={12}>
-                    <Divider />
-                  </Grid>
+                  <Divider />
 
-                  <Grid item xs={12} className={classes.sticky}>
+                  <div className='sticky top-0'>
                     <TempSchedAddNewShift
                       value={value}
                       onChange={(shifts: Shift[]) =>
@@ -444,23 +382,16 @@ export default function TempSchedDialog({
                       shift={shift}
                       setShift={setShift}
                     />
-                  </Grid>
-                </Grid>
+                  </div>
+                </div>
 
                 {/* right pane */}
-                <Grid
-                  item
-                  xs={12}
-                  md={6}
-                  container
-                  spacing={2}
-                  className={classes.rightPane}
-                >
-                  <Grid item xs={12} ref={shiftListRef}>
+                <div className='mt-4 flex w-full min-w-0 flex-col gap-4 overflow-hidden md:mt-0 md:w-1/2 md:pl-4'>
+                  <div ref={shiftListRef}>
                     <Typography
                       variant='subtitle1'
                       component='h3'
-                      sx={{ fontSize: '1.15rem' }}
+                      className='text-[1.15rem]'
                     >
                       Shifts
                     </Typography>
@@ -468,28 +399,23 @@ export default function TempSchedDialog({
                     {submitAttempt && hasCoverageGaps && (
                       <Alert
                         severity='error'
-                        className={classes.noCoverageError}
+                        className='my-2'
+                        title='Gaps in coverage'
                       >
-                        <AlertTitle>Gaps in coverage</AlertTitle>
-                        <FormHelperText>
+                        <p className='ga-help mt-0'>
                           There are gaps in coverage. During these gaps, nobody
                           on the schedule will receive alerts. If you still want
                           to proceed, check the box below and retry.
-                        </FormHelperText>
-                        <FormControlLabel
+                        </p>
+                        <Checkbox
                           label='Allow gaps in coverage'
-                          labelPlacement='end'
-                          control={
-                            <Checkbox
-                              data-cy='no-coverage-checkbox'
-                              checked={allowNoCoverage}
-                              onChange={(e) => {
-                                setSubmitSuccess(false)
-                                setAllowNoCoverage(e.target.checked)
-                              }}
-                              name='allowCoverageGaps'
-                            />
-                          }
+                          data-cy='no-coverage-checkbox'
+                          checked={allowNoCoverage}
+                          onChange={(e) => {
+                            setSubmitSuccess(false)
+                            setAllowNoCoverage(e.target.checked)
+                          }}
+                          name='allowCoverageGaps'
                         />
                       </Alert>
                     )}
@@ -498,26 +424,19 @@ export default function TempSchedDialog({
                       DateTime.utc().minus({ hour: 1 }) || edit ? null : (
                       <Alert
                         severity='warning'
-                        className={classes.noCoverageError}
+                        className='my-2'
+                        title='Start time occurs in the past'
                       >
-                        <AlertTitle>Start time occurs in the past</AlertTitle>
-                        <FormHelperText>
+                        <p className='ga-help mt-0'>
                           Any shifts or changes made to shifts in the past will
                           be ignored when submitting.
-                        </FormHelperText>
-                        <FormControlLabel
+                        </p>
+                        <Checkbox
                           label='Allow gaps in coverage'
-                          labelPlacement='end'
-                          control={
-                            <Checkbox
-                              data-cy='no-coverage-checkbox'
-                              checked={allowNoCoverage}
-                              onChange={(e) =>
-                                setAllowNoCoverage(e.target.checked)
-                              }
-                              name='allowCoverageGaps'
-                            />
-                          }
+                          data-cy='no-coverage-checkbox'
+                          checked={allowNoCoverage}
+                          onChange={(e) => setAllowNoCoverage(e.target.checked)}
+                          name='allowCoverageGaps'
                         />
                       </Alert>
                     )}
@@ -539,9 +458,9 @@ export default function TempSchedDialog({
                       edit={edit}
                       handleCoverageGapClick={handleCoverageGapClick}
                     />
-                  </Grid>
-                </Grid>
-              </Grid>
+                  </div>
+                </div>
+              </div>
             )}
           </FormContainer>
         </Suspense>

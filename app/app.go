@@ -19,6 +19,7 @@ import (
 	"github.com/target/goalert/deltastores"
 	"github.com/target/goalert/engine"
 	"github.com/target/goalert/escalation"
+	"github.com/target/goalert/eventhub"
 	"github.com/target/goalert/graphql2/graphqlapp"
 	"github.com/target/goalert/integrationkey"
 	"github.com/target/goalert/keyring"
@@ -72,6 +73,8 @@ type App struct {
 	twilioSMS    *twilio.SMS
 	twilioVoice  *twilio.Voice
 	twilioConfig *twilio.Config
+
+	eventHub *eventhub.Consumer
 
 	ConfigStore *config.Store
 

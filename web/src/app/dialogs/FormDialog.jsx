@@ -1,50 +1,31 @@
 import React, { useState } from 'react'
 import p from 'prop-types'
-import Button from '@mui/material/Button'
-import Dialog from '@mui/material/Dialog'
-import DialogActions from '@mui/material/DialogActions'
-import DialogContent from '@mui/material/DialogContent'
-import Tooltip from '@mui/material/Tooltip'
-import Typography from '@mui/material/Typography'
-import makeStyles from '@mui/styles/makeStyles'
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  Tooltip,
+  Typography,
+} from '../ui'
 
-import { FadeTransition, SlideTransition } from '../util/Transitions'
 import LoadingButton from '../loading/components/LoadingButton'
 import DialogTitleWrapper from './components/DialogTitleWrapper'
 import DialogContentError from './components/DialogContentError'
-import { styles as globalStyles } from '../styles/materialStyles'
 import { Form } from '../forms'
 import ErrorBoundary from '../main/ErrorBoundary'
 import Notices from '../details/Notices'
 import { useIsWidthUp } from '../util/useWidth'
 
-const useStyles = makeStyles((theme) => {
-  const { dialogWidth } = globalStyles(theme)
-  return {
-    dialogWidth,
-    form: {
-      height: '100%', // pushes caption to bottom if room is available
-    },
-    dialogContent: {
-      height: '100%', // parents of form need height set to properly function in Safari
-      paddingTop: '8px',
-    },
-    formContainer: {
-      width: '100%',
-      height: '100%',
-      display: 'flex',
-      flexDirection: 'column',
-    },
-    errorContainer: {
-      flexGrow: 0,
-      overflowY: 'visible',
-    },
-    fullHeight: {
-      height: '100%',
-    },
-  }
-})
-
+/**
+ * The shared dialog wrapper for the app.
+ *
+ * Internals are Tailwind + the `ui/Dialog` primitive, which is a bottom sheet
+ * on phones and a centered card from `sm` up — so `FormDialog` no longer has to
+ * pick between a fade and a slide transition itself.
+ *
+ * Its exported props are unchanged; it is imported by ~50 files.
+ */
 export default function FormDialog(props) {
   const {
     alert,
@@ -69,23 +50,15 @@ export default function FormDialog(props) {
     ...dialogProps
   } = props
 
-  const classes = useStyles()
   const isWideScreen = useIsWidthUp('md')
   const [open, setOpen] = useState(true)
   const [attemptCount, setAttemptCount] = useState(0)
 
-  const classesProp = fullHeight
-    ? {
-        paper: classes.fullHeight,
-      }
-    : {}
+  // `grow` lets the caller let the dialog exceed the default max-width.
+  const { grow, ...restDialogProps } = dialogProps
 
   const handleOnClose = () => {
     setOpen(false)
-  }
-
-  const handleOnExited = () => {
-    onClose()
   }
 
   function renderForm() {
@@ -97,11 +70,11 @@ export default function FormDialog(props) {
     }
 
     return (
-      <DialogContent className={classes.dialogContent}>
+      <DialogContent className='h-full pt-2'>
         <Form
           style={{ paddingTop: '1em' }}
           id='dialog-form'
-          className={classes.formContainer}
+          className='flex h-full w-full flex-col'
           onSubmit={(e, valid) => {
             e.preventDefault()
             if (valid) {
@@ -110,7 +83,8 @@ export default function FormDialog(props) {
           }}
         >
           <ErrorBoundary>
-            <div className={classes.form}>{form}</div>
+            {/* pushes the caption to the bottom when there is room */}
+            <div className={fullHeight ? 'h-full' : undefined}>{form}</div>
           </ErrorBoundary>
         </Form>
       </DialogContent>
@@ -121,7 +95,7 @@ export default function FormDialog(props) {
     if (!props.caption) return null
 
     return (
-      <DialogContent>
+      <DialogContent className='pb-0'>
         <Typography variant='caption'>{props.caption}</Typography>
       </DialogContent>
     )
@@ -134,7 +108,7 @@ export default function FormDialog(props) {
         : (props?.errors ?? [])
     return errors.map((err, idx) => (
       <DialogContentError
-        className={classes.errorContainer}
+        className='shrink-0 overflow-y-visible'
         error={err.message || err}
         key={idx}
         noPadding
@@ -159,7 +133,6 @@ export default function FormDialog(props) {
         color='secondary'
         disabled={loading || disableNext}
         onClick={onNext}
-        sx={{ mr: 1 }}
       >
         Next
       </Button>
@@ -171,7 +144,6 @@ export default function FormDialog(props) {
           disabled={loading}
           color='secondary'
           onClick={onBack || handleOnClose}
-          sx={{ mr: 1 }}
         >
           {onBack ? 'Back' : 'Cancel'}
         </Button>
@@ -207,28 +179,19 @@ export default function FormDialog(props) {
   const fs = fullScreen || (!isWideScreen && !confirm)
   return (
     <Dialog
-      disablePortal={disablePortal}
-      classes={classesProp}
       fullScreen={fs}
-      maxWidth={maxWidth}
-      fullWidth
+      maxWidth={grow ? false : maxWidth}
+      className={grow ? 'sm:max-w-4xl' : undefined}
       open={open}
-      onClose={(_, reason) => {
-        if (
-          reason === 'backdropClick' &&
-          (!isWideScreen || alert || disableBackdropClose)
-        ) {
+      onClose={() => {
+        // Backdrop clicks only dismiss on wide screens, and never for an alert
+        // or when the caller opts out.
+        if (!isWideScreen || alert || disableBackdropClose) {
           return
         }
         handleOnClose()
       }}
-      TransitionComponent={
-        isWideScreen || confirm ? FadeTransition : SlideTransition
-      }
-      {...dialogProps}
-      TransitionProps={{
-        onExited: handleOnExited,
-      }}
+      {...restDialogProps}
     >
       <Notices notices={notices} />
       <DialogTitleWrapper
@@ -241,6 +204,9 @@ export default function FormDialog(props) {
       {renderCaption()}
       {renderErrors()}
       {renderActions()}
+      {/* `ui/Dialog` unmounts immediately instead of animating out, so the
+          parent's "closed" callback fires now rather than on transition end. */}
+      {!open && onClose()}
     </Dialog>
   )
 }
@@ -300,6 +266,6 @@ FormDialog.propTypes = {
 
   disableBackdropClose: p.bool,
 
-  // gets spread to material-ui
+  // accepted for parity; the panel is styled with Tailwind now
   PaperProps: p.object,
 }

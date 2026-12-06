@@ -4,7 +4,6 @@ import { gql, useQuery } from 'urql'
 import { GenericError } from '../../error-pages'
 import Spinner from '../../loading/components/Spinner'
 import { GQLAPIKey } from '../../../schema'
-import { Grid, useTheme } from '@mui/material'
 import CopyText from '../../util/CopyText'
 
 // query for getting existing API Keys
@@ -22,7 +21,6 @@ export default function AdminAPIKeyShowQueryDialog(props: {
   apiKeyID: string
   onClose: (yes: boolean) => void
 }): React.JSX.Element {
-  const theme = useTheme()
   const [{ fetching, data, error }] = useQuery({
     query,
   })
@@ -45,38 +43,25 @@ export default function AdminAPIKeyShowQueryDialog(props: {
       }
       loading={fetching}
       form={
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <code
-              style={{
-                fontSize: 'large',
-                color: theme.palette.getContrastText(
-                  theme.palette.secondary.main,
-                ),
-              }}
-            >
-              <pre
-                style={{
-                  backgroundColor: theme.palette.secondary.main,
-                  padding: 12,
-                  borderRadius: 6,
-                }}
-              >
+        <div className='flex w-full min-w-0 flex-col gap-2'>
+          <div className='w-full min-w-0'>
+            <code className='text-base text-ink'>
+              <pre className='overflow-x-auto rounded-md bg-surface-2 p-3'>
                 {key.query}
               </pre>
             </code>
-          </Grid>
-          <Grid item xs={12}>
+          </div>
+          <div className='w-full min-w-0'>
             <CopyText title='Copy Query' value={key.query} placement='bottom' />
-          </Grid>
-          <Grid item xs={12}>
+          </div>
+          <div className='w-full min-w-0'>
             <CopyText
               title='Copy Query (as JSON)'
               value={JSON.stringify(key.query)}
               placement='bottom'
             />
-          </Grid>
-        </Grid>
+          </div>
+        </div>
       }
       onClose={onClose}
     />

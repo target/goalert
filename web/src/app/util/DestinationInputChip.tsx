@@ -43,18 +43,24 @@ export default function DestinationInputChip(
   })
 
   if (error) {
-    return <DestinationChip error={error.message} onDelete={props.onDelete} />
+    return (
+      <span data-testid='destination-chip'>
+        <DestinationChip error={error.message} onDelete={props.onDelete} />
+      </span>
+    )
   }
 
   return (
-    <DestinationChip
-      iconAltText={data?.destinationDisplayInfo.iconAltText || ''}
-      iconURL={data?.destinationDisplayInfo.iconURL || ''}
-      linkURL={data?.destinationDisplayInfo.linkURL || ''}
-      text={data?.destinationDisplayInfo.text || ''}
-      onDelete={props.onDelete}
-      onEdit={props.onEdit}
-      onChipClick={props.onChipClick}
-    />
+    <span data-testid='destination-chip'>
+      <DestinationChip
+        iconAltText={data?.destinationDisplayInfo.iconAltText || ''}
+        iconURL={data?.destinationDisplayInfo.iconURL || ''}
+        linkURL={data?.destinationDisplayInfo.linkURL || ''}
+        text={data?.destinationDisplayInfo.text || ''}
+        onDelete={props.onDelete}
+        onEdit={props.onEdit}
+        onChipClick={props.onChipClick}
+      />
+    </span>
   )
 }

@@ -1,14 +1,12 @@
 import React, { Suspense, useState } from 'react'
 import { useQuery, gql } from 'urql'
-import Delete from '@mui/icons-material/Delete'
-import LockOpenIcon from '@mui/icons-material/LockOpen'
 import DetailsPage from '../details/DetailsPage'
 import { UserAvatar } from '../util/avatars'
 import UserContactMethodList from './UserContactMethodList'
-import { AddAlarm, SettingsPhone } from '@mui/icons-material'
+import { AddAlarm, Delete, LockOpen, SettingsPhone } from '../icons'
 import SpeedDial from '../util/SpeedDial'
 import UserNotificationRuleList from './UserNotificationRuleList'
-import { Grid } from '@mui/material'
+import { Grid } from '../ui'
 import UserNotificationRuleCreateDialog from './UserNotificationRuleCreateDialog'
 import UserContactMethodVerificationDialog from './UserContactMethodVerificationDialog'
 import { GenericError, ObjectNotFound } from '../error-pages'
@@ -126,7 +124,7 @@ export default function UserDetails(props: {
   if (isAdmin || userID === currentUserID) {
     options.unshift({
       label: 'Edit Access',
-      icon: <LockOpenIcon />,
+      icon: <LockOpen />,
       handleOnClick: () => setShowEdit(true),
     })
   }
@@ -209,9 +207,7 @@ export default function UserDetails(props: {
             />
             {!mobile && (
               <Suspense>
-                <Grid item xs={12}>
-                  <UserShiftsCalendar userID={userID} />
-                </Grid>
+                <UserShiftsCalendar userID={userID} />
               </Suspense>
             )}
           </Grid>

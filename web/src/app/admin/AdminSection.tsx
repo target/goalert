@@ -1,22 +1,19 @@
 import React from 'react'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
+import { Alert, List, ListItem, ListItemText, Typography, cx } from '../ui'
 import { FormContainer } from '../forms'
 import _, { defaultTo } from 'lodash'
-import { Theme } from '@mui/material/styles'
-import makeStyles from '@mui/styles/makeStyles'
 import {
   StringInput,
   StringListInput,
   IntegerInput,
   BoolInput,
 } from './AdminFieldComponents'
-import { ConfigValue } from '../../schema'
-import { Alert } from '@mui/material'
+import { ConfigType, ConfigValue } from '../../schema'
 
-const components = {
+const components: Record<
+  ConfigType,
+  React.ComponentType<React.ComponentProps<typeof StringInput>>
+> = {
   string: StringInput,
   stringList: StringListInput,
   integer: IntegerInput,
@@ -34,34 +31,63 @@ interface AdminSectionProps {
   onChange: (id: string, value: null | string) => void
 }
 
-const useStyles = makeStyles((theme: Theme) => ({
-  listItem: {
-    // leaves some room around fields without descriptions
-    // 71px is the height of the checkbox field without w/o a desc
-    minHeight: '71px',
-    padding: '1em',
-  },
-  listItemText: {
-    maxWidth: '50%',
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '65%',
-    },
-  },
-  listItemAction: {
-    width: '50%',
-    [theme.breakpoints.up('md')]: {
-      width: '35%',
-    },
-    display: 'flex',
-    justifyContent: 'flex-end',
-  },
-}))
+/**
+ * One config field.
+ *
+ * Stacks label-over-field below `md` and puts them side by side above, so a
+ * long description and its control do not fight over 375px.
+ */
+function FieldRow(props: {
+  field: FieldProps
+  fieldValue: string
+  selected: boolean
+  divider: boolean
+  onChange: (value: null | string) => void
+}): React.JSX.Element {
+  const { field: f, selected, divider, onChange } = props
+  const Field = components[f.type]
+
+  return (
+    <ListItem
+      divider={divider}
+      alignItems='flex-start'
+      className={cx(
+        'flex-col md:flex-row md:items-center',
+        selected && 'bg-brand-soft',
+      )}
+    >
+      <ListItemText
+        className='min-w-0 md:max-w-[50%]'
+        primary={(f.deprecated ? '* ' : '') + f.label}
+        secondary={
+          f.deprecated ? (
+            <React.Fragment>
+              <Alert severity='warning' className='mb-2'>
+                Deprecated: {f.deprecated}
+              </Alert>
+              {f.description}
+            </React.Fragment>
+          ) : (
+            f.description
+          )
+        }
+      />
+      <div className='flex w-full min-w-0 justify-start md:w-[35%] md:justify-end'>
+        <Field
+          name={f.id}
+          value={props.fieldValue}
+          password={f.password}
+          onChange={onChange}
+        />
+      </div>
+    </ListItem>
+  )
+}
 
 export default function AdminSection(
   props: AdminSectionProps,
 ): React.JSX.Element {
   // TODO: add 'reset to default' buttons
-  const classes = useStyles()
   const { fields, value, headerNote } = props
 
   return (
@@ -72,54 +98,25 @@ export default function AdminSection(
             <ListItemText
               disableTypography
               secondary={
-                <Typography color='textSecondary'>{headerNote}</Typography>
+                <Typography color='textSecondary' className='italic'>
+                  {headerNote}
+                </Typography>
               }
-              style={{ fontStyle: 'italic' }}
             />
           </ListItem>
         )}
-        {fields.map((f: FieldProps, idx: number) => {
-          const Field = components[f.type]
-          return (
-            <ListItem
-              key={f.id}
-              className={classes.listItem}
-              divider={idx !== fields.length - 1}
-              sx={_.has(value, f.id) ? { bgcolor: 'action.selected' } : {}}
-            >
-              <ListItemText
-                className={classes.listItemText}
-                primary={(f.deprecated ? '* ' : '') + f.label}
-                secondary={
-                  f.deprecated ? (
-                    <React.Fragment>
-                      <Alert
-                        severity='warning'
-                        sx={{ pb: 1 }}
-                        style={{ margin: '1em' }}
-                      >
-                        Deprecated: {f.deprecated}
-                      </Alert>
-                      {f.description}
-                    </React.Fragment>
-                  ) : (
-                    f.description
-                  )
-                }
-              />
-              <div className={classes.listItemAction}>
-                <Field
-                  name={f.id}
-                  value={defaultTo(value[f.id], f.value)}
-                  password={f.password}
-                  onChange={(val) =>
-                    props.onChange(f.id, val === f.value ? null : val)
-                  }
-                />
-              </div>
-            </ListItem>
-          )
-        })}
+        {fields.map((f: FieldProps, idx: number) => (
+          <FieldRow
+            key={f.id}
+            field={f}
+            fieldValue={defaultTo(value[f.id], f.value)}
+            selected={_.has(value, f.id)}
+            divider={idx !== fields.length - 1}
+            onChange={(val: null | string): void =>
+              props.onChange(f.id, val === f.value ? null : val)
+            }
+          />
+        ))}
       </List>
     </FormContainer>
   )

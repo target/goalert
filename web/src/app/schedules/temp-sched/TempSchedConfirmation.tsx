@@ -1,6 +1,6 @@
 import React, { ReactNode } from 'react'
 import { TempSchedValue } from './sharedUtils'
-import { Grid, Typography } from '@mui/material'
+import { Typography } from '../../ui'
 import { gql, useQuery } from 'urql'
 import TempSchedShiftsList from './TempSchedShiftsList'
 
@@ -43,9 +43,9 @@ export default function TempSchedConfirmation({
   if (fetching) return 'Loading...'
 
   return (
-    <Grid container spacing={4}>
-      <Grid item xs={6}>
-        <Typography component='h3' sx={{ fontSize: '1.15rem' }}>
+    <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+      <div className='min-w-0'>
+        <Typography component='h3' className='text-[1.15rem]'>
           Current Temporary Schedule
         </Typography>
         <TempSchedShiftsList
@@ -57,9 +57,9 @@ export default function TempSchedConfirmation({
           edit={false}
           compareRemovals={value.shifts}
         />
-      </Grid>
-      <Grid item xs={6}>
-        <Typography component='h3' sx={{ fontSize: '1.15rem' }}>
+      </div>
+      <div className='min-w-0'>
+        <Typography component='h3' className='text-[1.15rem]'>
           Proposed Changes
         </Typography>
         <TempSchedShiftsList
@@ -71,7 +71,7 @@ export default function TempSchedConfirmation({
           edit={false}
           compareAdditions={data.schedule.shifts}
         />
-      </Grid>
-    </Grid>
+      </div>
+    </div>
   )
 }

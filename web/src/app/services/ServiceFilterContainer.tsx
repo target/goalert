@@ -1,8 +1,6 @@
 import React, { Ref } from 'react'
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
-import { Filter as LabelFilterIcon } from 'mdi-material-ui'
-
+import { FilterList } from '../icons'
+import { Grid, Typography } from '../ui'
 import { LabelKeySelect } from '../selection/LabelKeySelect'
 import { LabelValueSelect } from '../selection/LabelValueSelect'
 import { IntegrationKeySelect } from '../selection/IntegrationKeySelect'
@@ -29,7 +27,7 @@ export default function ServiceFilterContainer(
   const { labelKey, labelValue, integrationKey } = props.value
   return (
     <FilterContainer
-      icon={<LabelFilterIcon />}
+      icon={<FilterList />}
       title='Search Services by Filters'
       iconButtonProps={{
         'data-cy': 'services-filter-button',
@@ -41,7 +39,7 @@ export default function ServiceFilterContainer(
       anchorRef={props.anchorRef}
     >
       <Grid item xs={12}>
-        <Typography color='textSecondary'>
+        <Typography className='text-ink-soft'>
           <i>Search by Integration Key</i>
         </Typography>
       </Grid>
@@ -67,12 +65,12 @@ export default function ServiceFilterContainer(
             props.onChange({ ...props.value, integrationKey })
           }
         />
-        <Typography color='textSecondary' variant='caption'>
+        <Typography className='text-xs text-ink-soft'>
           <i>Paste the ID/Token (or full URL/email) to search.</i>
         </Typography>
       </Grid>
       <Grid item xs={12}>
-        <Typography color='textSecondary'>
+        <Typography className='text-ink-soft'>
           <i>Search by Label</i>
         </Typography>
       </Grid>

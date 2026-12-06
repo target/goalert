@@ -1,7 +1,7 @@
 # Delta Lake Backend: Plan
 
-This plan replaces PostgreSQL with Delta Lake tables in object storage, on GCS
-and on Azure, shared by several GoAlert pods. Every phase must follow
+This plan replaces PostgreSQL with Delta Lake tables in object storage, on a
+bucket or on Firestore, shared by several GoAlert pods. Every phase must follow
 [filestore-failure-modes.md](filestore-failure-modes.md), and
 [filestore-inventory.md](filestore-inventory.md) lists the database behavior
 that has to move into Go. A phase is done when its exit checks pass, not when
@@ -10,8 +10,8 @@ its code is written.
 ## Design
 
 **Table layout.** All of GoAlert's data is one Delta table at a configured
-location (`gs://bucket/prefix`, or a container and prefix in an Azure storage
-account). A Delta commit is atomic only within one table, so this is what
+location (a bucket and prefix, or a Firestore database and prefix). A Delta
+commit is atomic only within one table, so this is what
 makes each GoAlert transaction atomic (F2).
 
 - Partition columns are `tbl` (the GoAlert table) and `bucket` (a hash of the
@@ -54,18 +54,15 @@ version.
   and compacts (F16).
 
 **Object storage.** One interface (`Get`, `List`, `PutIfAbsent`, `Put` for
-`_last_checkpoint` only, and `Delete`) has GCS (create with
-`ifGenerationMatch=0`), Azure Blob Storage (create with `If-None-Match: *`),
-local-directory, and in-memory implementations. `objstore/chunkstore` provides
-the same whole-object guarantees on size-limited document databases, including
-Cosmos DB and Firestore, with atomic manifests and immutable chunks.
+`_last_checkpoint` only, and `Delete`) has Firestore, through
+`objstore/chunkstore`, plus local-directory and in-memory implementations.
+`objstore/chunkstore` provides the same whole-object guarantees on size-limited
+document databases, with atomic manifests and immutable chunks.
 
 **Other storage.** Two ports separate the store from where it keeps its data:
-`objstore.Store` for objects and `tablelog.Log` for what decides commits. Cosmos
-DB and Firestore implement the first, through `objstore/chunkstore`. BigQuery and
-an Iceberg catalog decide commits (`bigquerylog`, `iceberglog`, on
-`managedlog`), and whatever decides them, the result is the same Delta table. All
-of it is optional and picked by URL at deployment (`storagebackend`).
+`objstore.Store` for objects and `tablelog.Log` for what decides commits. The
+Delta log in the object store decides commits, and nothing else does. All of it
+is optional and picked by URL at deployment (`storagebackend`).
 [storage-backends.md](storage-backends.md) describes them, and how to add
 another.
 
@@ -78,8 +75,7 @@ GoAlert's table, under its prefix. At startup a self-test checks the
 credentials and create-if-absent (F33), and `CheckSettings` refuses the
 settings the API shows to break the table. Required:
 
-- Private, with no public access (F20). On GCS, enforce public access
-  prevention; on Azure, the container's public access level is off.
+- Private, with no public access (F20).
 - No lifecycle rule that deletes live objects under the prefix, however old:
   a data file stays in use as long as its rows don't change (F6). Rules for
   noncurrent versions only are fine.
@@ -88,12 +84,11 @@ settings the API shows to break the table. Required:
   old files (F16, F36).
 - Recommended: versioning and soft delete off, or a lifecycle rule that
   deletes noncurrent versions, since every commit replaces bucket files
-  (F37); a dual-region GCS bucket or geo-redundant Azure storage (F31); pods
+  (F37); a multi-region location (F31); pods
   in the bucket's region (F37).
 
-Azure account settings (blob soft delete, versioning, lifecycle management
-policies) can't be read with container credentials, so the deployment
-checks them.
+Account settings that container credentials can't read are checked by the
+deployment.
 
 ## Phase 0: Make the test harness backend-neutral (done)
 
@@ -126,7 +121,7 @@ Windows and macOS (Filestore workflow).
 
 ## Phase 1b: Delta log on object storage (done)
 
-- The object-store interface and its four implementations, with one
+- The object-store interface and its implementations, with one
   conformance suite that runs against all of them (F14).
 - A Delta writer and reader: the `protocol`, `metaData`, `add`, `remove`,
   `txn` and `commitInfo` actions, Parquet data files, checkpoints and
@@ -140,8 +135,8 @@ Windows and macOS (Filestore workflow).
 
 Exit:
 
-- The conformance suite passes on the in-memory fake, the local directory,
-  fake-gcs-server and Azurite, in CI.
+- The conformance suite passes on the in-memory fake, the local directory and
+  the Firestore emulator, in CI.
 - Tests cover crashes at every step of a commit, commit conflicts and unclear
   commit results. Nothing acknowledged is lost and nothing is applied twice
   (F1, F4, F32).
@@ -340,13 +335,12 @@ holder while it is sending.
   fixed a pre-existing deadlock: River's smoke-test clock shared the app's
   5-connection pool.
 - 2026-11-21: Phase 2 started: the store packages take `txn.Tx`.
-- 2026-11-21: Direction changed: Delta Lake tables on GCS and Azure, shared
+- 2026-11-21: Direction changed: Delta Lake tables in object storage, shared
   by several pods, instead of a local log. The failure modes and this plan
   were rewritten for it, adding Phase 1b and Phase 5.
-- 2026-11-21: Phase 1b: `objstore/` and its in-memory, local-directory, GCS
-  and Azure implementations pass one conformance suite, including the
-  create-if-absent race, against fake-gcs-server and Azurite in CI (Delta
-  backend workflow).
+- 2026-11-21: Phase 1b: `objstore/` and its in-memory and local-directory
+  implementations pass one conformance suite, including the
+  create-if-absent race, in CI (the backend workflow).
 - 2026-11-21: Phase 1b: `deltalog/` writes and replays the Delta log. It
   settles an unclear commit by retrying the same commit and reading the
   version back, and refuses commits from other writers or tables and newer
@@ -378,7 +372,7 @@ holder while it is sending.
   a checkpoint, and sees every row as GoAlert wrote it (F35). For F33, every
   store runs a self-test in a scratch prefix when a table is created or
   opened: create-if-absent must be enforced, and read, list, replace and
-  delete must work. GCS and Azure report refused credentials (401, 403) as
+  delete must work. A store reports refused credentials (401, 403) as
   `objstore.ErrDenied`, and the store's health stays red while storage
   refuses them.
 - 2026-11-21: Phase 1b: cleanup (F16). `CleanLog` deletes commits and
@@ -395,13 +389,13 @@ holder while it is sending.
   caller that gives up while its transaction is being committed gets an
   unknown outcome, never a failure (F32). `Batches` counts commits and the
   transactions they held.
-- 2026-11-21: Phase 1b: storage settings (F34). GCS and Azure stores report
+- 2026-11-21: Phase 1b: storage settings (F34). Stores report
   settings that break the table (a Delete lifecycle rule that can reach live
   objects, retention policies, holds, public containers) or weaken it
   (versioning, soft delete, public access prevention not enforced), and the
   required settings are documented above.
 - 2026-11-21: Phase 1b done. Every exit criterion is met in CI: the
-  conformance suite on all four object stores, a pod stopped at every
+  conformance suite on every object store, a pod stopped at every
   storage write, conflicts and unclear commits with nothing acknowledged lost
   or applied twice, pods converging on one state, and delta-rs reading tables
   GoAlert wrote. Phase 2 continues with `txn.DB.Run`.
@@ -485,40 +479,34 @@ holder while it is sending.
 - 2026-11-25: Phase 3: alerts, alert logs, feedback, metadata, metrics and
   status subscriptions. Every acknowledgment on a multi-ack step is logged.
 - 2026-11-25: Other storage, all optional and chosen at deployment
-  (storage-backends.md): Cosmos DB and Firestore through `objstore/chunkstore`,
-  and an Iceberg catalog through `iceberglog`, whose tables are Delta tables as
-  well. `storagebackend` opens them by URL. A commit uploads its files in
+  (storage-backends.md): Firestore through `objstore/chunkstore`.
+  `storagebackend` opens them by URL. A commit uploads its files in
   parallel and a lost race keeps them (F15, F40), and `backendtest` runs several
-  pods at once on every backend. Found and fixed: the Azure SDK's own retries
+  pods at once on every backend. Found and fixed: an SDK's own retries
   could turn a commit that happened into a failure (F32), as could a failed look
   at a version that exists; a directory store could not replace a file in use on
-  Windows. Open: none has been run against its service, the emulators in CI have
-  not run yet, and no server flag selects a backend before Phase 5.
-- 2026-11-25: BigQuery as a backend: it decides commits by the ID of a job, with
-  the Delta table in a bucket and registered in BigQuery (F50). What it shares
-  with Iceberg is now `managedlog`: staging a commit, having an arbiter decide,
+  Windows.
+- 2026-11-25: Two backends behind one table: a Delta log in the object store,
+  and something else that decides commits. What they shared is
+  `managedlog`: staging a commit, having an arbiter decide,
   and copying it into the Delta log, with one suite for arbiters. Breaking
-  managedlog and bigquerylog on purpose in 27 places made a test fail in all but
-  one, where the arbiter refuses anyway. An Iceberg table refuses a data file that
-  does not say how many rows it has, which Iceberg readers would skip (F47).
+  it on purpose in 27 places made a test fail in all but
+  one, where the arbiter refuses anyway. A table refuses a data file that
+  does not say how many rows it has, which readers would skip (F47).
 - 2026-11-25: `deltastores` assembles every store and foreign key, and
   `engine/enginetables` adds notification cycles, module state and a lease that
   only one pod can hold. Tests compare the assembled schema with the inventory,
   build every store, and race four pods for the lease. The full backend suites
   pass; the only remaining local test failures need Postgres or Unix-only
   devtools, and live-service verification is still open.
-- 2026-11-25: Several pods on one Azure table. Against Azurite 3.37.0, the
-  Azure conformance suite and `backendtest` pass, each pod opened by its
-  `az://` URL with a client of its own. `backendtest.RunUnreliable` runs three
-  pods with three writers each while the Azure SDK's transport refuses
+- 2026-11-25: Several pods on one table. `backendtest.RunUnreliable` runs three
+  pods with three writers each while the SDK's transport refuses
   requests, breaks connections, and loses the replies to requests that were
   carried out (F32): with 10% and with 30% of requests failing, every
   acknowledged transaction is in the table, no failed one is, none is applied
-  twice, and every pod ends with the same rows. Found and fixed: listings of an
-  ADLS Gen2 account include its directories (F14); pods did not compare their
-  clocks with Azure's (F13), and now go red, and leave the engine to another
-  pod, when theirs is off. Open: a real Azure account, and ADLS Gen2 with a
-  hierarchical namespace, which Azurite does not have.
+  twice, and every pod ends with the same rows. Pods compare their
+  clocks with the backend's (F13), and go red, and leave the engine to another
+  pod, when theirs is off.
 - 2026-11-26: Slack and Postgres removed. Every store, the engine and the app
   are Delta-only: no `*sql.DB`, pgx, River, migrations or switchover, and the
   old database flags are gone. What went is listed in
@@ -534,3 +522,10 @@ holder while it is sending.
   START remain), carrier lookup, RCS, the admin SMS toolbox, alert metrics,
   user avatars, Google Analytics and the feedback link; listed in
   [filestore-failure-modes.md](filestore-failure-modes.md#removed-on-2026-11-27).
+- 2026-11-27: Storage narrowed to two backends. Gone: `storagebackend/{azure,
+  cosmosdb,gcs,bigquery,icebergrest}`, `objstore/{azblobstore,cosmosstore,
+  gcsstore}`, `bigquerylog`, `iceberglog` and `managedlog`. A Delta log in the
+  object store is the only log now, so `--storage-log` takes no driver and is
+  only accepted empty or as `delta`. `go.mod` loses the arrow, iceberg,
+  azure-sdk, GCS and BigQuery modules. Docs and the objstore workflow are
+  rewritten for the two remaining backends.

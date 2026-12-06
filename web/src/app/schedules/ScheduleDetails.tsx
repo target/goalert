@@ -1,7 +1,6 @@
 import React, { useState, useCallback, Suspense } from 'react'
 import { gql, useQuery } from 'urql'
 import _ from 'lodash'
-import { Edit, Delete } from '@mui/icons-material'
 
 import DetailsPage from '../details/DetailsPage'
 import ScheduleEditDialog from './ScheduleEditDialog'
@@ -18,6 +17,7 @@ import { TempSchedValue, defaultTempSchedValue } from './temp-sched/sharedUtils'
 import { Redirect } from 'wouter'
 import { useScheduleTZ } from './useScheduleTZ'
 import { useURLParam } from '../actions'
+import { Delete, Edit } from '../icons'
 
 const query = gql`
   fragment ScheduleTitleQuery on Schedule {

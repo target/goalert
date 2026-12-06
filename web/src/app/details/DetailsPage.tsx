@@ -1,22 +1,22 @@
-import React, { cloneElement, forwardRef, ReactNode } from 'react'
-import makeStyles from '@mui/styles/makeStyles'
-import Card from '@mui/material/Card'
-import CardHeader from '@mui/material/CardHeader'
-import Grid from '@mui/material/Grid'
-import Typography from '@mui/material/Typography'
-import { ChevronRight } from '@mui/icons-material'
-import List from '@mui/material/List'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
-
+import React, { ReactNode, cloneElement } from 'react'
+import {
+  Card,
+  CardHeader,
+  Chip,
+  Grid,
+  List,
+  ListItemButton,
+  ListItemText,
+  Typography,
+} from '../ui'
+import { ChevronRight } from '../icons'
 import Notices, { Notice } from './Notices'
 import Markdown from '../util/Markdown'
 import CardActions, { Action } from './CardActions'
-import AppLink, { AppLinkProps } from '../util/AppLink'
+import AppLink from '../util/AppLink'
 import { useIsWidthDown } from '../util/useWidth'
-import useStatusColors from '../theme/useStatusColors'
+import { statusBorder } from '../theme/useStatusColors'
 import { Label } from '../../schema'
-import { Chip } from '@mui/material'
 
 interface DetailsPageProps {
   title: string
@@ -41,38 +41,8 @@ type Link = {
   status?: LinkStatus | null
 }
 
-const useStyles = makeStyles({
-  flexHeight: {
-    flexGrow: 1,
-  },
-  fullHeight: {
-    height: '100%', // align height of the first row of cards together
-  },
-  headerContent: {
-    paddingTop: 0,
-  },
-  quickLinks: {
-    paddingBottom: 8,
-  },
-  smPageBottom: {
-    marginBottom: 64,
-  },
-})
-
-const LIApplink = forwardRef<HTMLAnchorElement, AppLinkProps>(
-  function LIApplink(props, ref): React.JSX.Element {
-    return (
-      <li>
-        <AppLink ref={ref} {...props} />
-      </li>
-    )
-  },
-)
-
 export default function DetailsPage(p: DetailsPageProps): React.JSX.Element {
-  const classes = useStyles()
   const isMobile = useIsWidthDown('sm')
-  const statusColors = useStatusColors()
 
   const avatar = (): ReactNode => {
     if (!p.avatar) return null
@@ -83,17 +53,16 @@ export default function DetailsPage(p: DetailsPageProps): React.JSX.Element {
 
   const links = (p.links || []).filter((l) => l)
 
-  const borderColor = (s?: string): string => {
-    switch (s) {
-      case 'ok':
-      case 'warn':
-      case 'err':
-        return statusColors[s]
-
-      default:
-        return 'transparent'
+  // `component={AppLink}` receives `to`, which is not part of the generic
+  // `ListItemButtonProps`; widen the element type once so every call site
+  // below stays typed.
+  const LinkRow = ListItemButton as React.FC<
+    React.HTMLAttributes<HTMLElement> & {
+      component?: React.ElementType
+      to?: string
+      newTab?: boolean
     }
-  }
+  >
 
   return (
     <Grid container spacing={2}>
@@ -104,99 +73,76 @@ export default function DetailsPage(p: DetailsPageProps): React.JSX.Element {
 
       {/* Header card */}
       <Grid item xs={12} lg={!isMobile && p.links?.length ? 8 : 12}>
-        <Card className={classes.fullHeight}>
-          <Grid
-            className={classes.fullHeight}
-            item
-            xs
-            container
-            direction='column'
-          >
-            <Grid item>
-              <CardHeader
-                title={p.title}
-                subheader={p.subheader}
-                avatar={avatar()}
-                titleTypographyProps={{
-                  'data-cy': 'title',
-                  variant: 'h5',
-                  component: 'h1',
-                }}
-                subheaderTypographyProps={{
-                  'data-cy': 'subheader',
-                  variant: 'body1',
-                }}
+        <Card className='flex h-full flex-col'>
+          <CardHeader
+            title={
+              <span data-cy='title' className='text-lg font-semibold'>
+                {p.title}
+              </span>
+            }
+            subheader={
+              p.subheader === undefined || p.subheader === null ? undefined : (
+                <span data-cy='subheader'>{p.subheader}</span>
+              )
+            }
+            avatar={avatar()}
+          />
+
+          {p.labels && (
+            <div className='flex flex-wrap gap-1 px-4 py-2'>
+              {p.labels.map((l) => (
+                <Chip key={l.key} label={l.key + ' = ' + l.value} />
+              ))}
+            </div>
+          )}
+
+          {p.details && (
+            <div className='px-4 py-2'>
+              <Typography
+                component='div'
+                variant='subtitle1'
+                color='textSecondary'
+                data-cy='details'
+              >
+                <Markdown value={p.details} />
+              </Typography>
+            </div>
+          )}
+
+          <div className='grow' />
+
+          {(p.primaryActions?.length || p.secondaryActions?.length) && (
+            <div>
+              <CardActions
+                primaryActions={p.primaryActions}
+                secondaryActions={p.secondaryActions}
               />
-            </Grid>
-
-            {p.labels && (
-              <Grid item container spacing={1} sx={{ pl: '16px', pr: '16px' }}>
-                {p.labels.map((l) => (
-                  <Grid key={l.key} item>
-                    <Chip label={l.key + ' = ' + l.value} />
-                  </Grid>
-                ))}
-              </Grid>
-            )}
-
-            {p.details && (
-              <Grid item sx={{ pl: '16px', pr: '16px' }}>
-                <Typography
-                  component='div'
-                  variant='subtitle1'
-                  color='textSecondary'
-                  data-cy='details'
-                >
-                  <Markdown value={p.details} />
-                </Typography>
-              </Grid>
-            )}
-
-            <Grid className={classes.flexHeight} item />
-            {(p.primaryActions?.length || p.secondaryActions?.length) && (
-              <Grid item>
-                <CardActions
-                  primaryActions={p.primaryActions}
-                  secondaryActions={p.secondaryActions}
-                />
-              </Grid>
-            )}
-          </Grid>
+            </div>
+          )}
         </Card>
       </Grid>
 
       {/* Quick Links */}
       {links.length > 0 && (
-        <Grid item xs={12} lg={!isMobile && links.length ? 4 : 12}>
-          <Card className={classes.fullHeight}>
-            <CardHeader
-              title='Quick Links'
-              titleTypographyProps={{
-                variant: 'h5',
-                component: 'h2',
-              }}
-            />
-            <List data-cy='route-links' className={classes.quickLinks} dense>
+        <Grid item xs={12} lg={4}>
+          <Card className='flex h-full flex-col'>
+            <CardHeader title='Quick Links' />
+            <List data-cy='route-links' className='pb-2'>
               {links.map((li, idx) => (
-                <ListItemButton
+                <li
                   key={idx}
-                  sx={{
-                    borderLeft: `3px solid ${borderColor(
-                      li.status?.toString(),
-                    )}`,
-                  }}
-                  component={LIApplink}
-                  to={li.url}
+                  className='min-w-0 flex-1'
+                  style={{ borderLeft: statusBorder(li.status?.toString()) }}
                 >
-                  <ListItemText
-                    primary={li.label}
-                    primaryTypographyProps={
-                      !isMobile ? undefined : { variant: 'h5' }
-                    }
-                    secondary={li.subText}
-                  />
-                  <ChevronRight />
-                </ListItemButton>
+                  <LinkRow
+                    component={AppLink}
+                    to={li.url}
+                    className={isMobile ? 'text-base font-semibold' : undefined}
+                  >
+                    <ListItemText primary={li.label} secondary={li.subText} />
+                    <ChevronRight aria-hidden className='shrink-0' />
+                  </LinkRow>
+                </li>
               ))}
             </List>
           </Card>
@@ -205,11 +151,7 @@ export default function DetailsPage(p: DetailsPageProps): React.JSX.Element {
 
       {/* Primary Page Content */}
       {p.pageContent && (
-        <Grid
-          className={isMobile ? classes.smPageBottom : undefined}
-          item
-          xs={12}
-        >
+        <Grid item xs={12} className={isMobile ? 'mb-16' : undefined}>
           {p.pageContent}
         </Grid>
       )}

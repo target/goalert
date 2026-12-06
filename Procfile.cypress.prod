@@ -6,10 +6,10 @@ goalert: ./bin/cyserver.cover -l=127.0.0.1:3042 --stub-notifiers --log-errors-on
 proxy: go tool simpleproxy -addr=127.0.0.1:3040 http://127.0.0.1:3042
 
 @oneshot
-cypress: go tool waitfor http://127.0.0.1:3042 && ./bin/tools/bun run cypress $CY_ACTION --config baseUrl=http://127.0.0.1:3040$HTTP_PREFIX
+cypress: go tool waitfor http://127.0.0.1:3042 && npx cypress $CY_ACTION --config baseUrl=http://127.0.0.1:3040$HTTP_PREFIX
 
 @watch-file=./web/src/esbuild.config.js
-ui: ./bin/tools/bun run esbuild --watch --prod
+ui: npx esbuild --watch --prod
 
 @watch-file=./web/src/esbuild.cypress.js
-build-cy: ./bin/tools/bun run esbuild-cy --watch
+build-cy: npx esbuild-cy --watch

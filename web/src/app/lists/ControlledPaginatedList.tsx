@@ -1,44 +1,16 @@
 import React, { ReactElement, ReactNode, useState } from 'react'
-import {
-  Button,
-  Card,
-  Checkbox,
-  Grid,
-  IconButton,
-  Tooltip,
-} from '@mui/material'
-import { Add, ArrowDropDown } from '@mui/icons-material'
-import makeStyles from '@mui/styles/makeStyles'
+import { Card, Checkbox, IconButton, Tooltip, cx } from '../ui'
+import { ArrowDropDown } from '../icons'
 import {
   PaginatedList,
   PaginatedListItemProps,
   PaginatedListProps,
 } from './PaginatedList'
 import { ListHeaderProps } from './ListHeader'
-import classnames from 'classnames'
 import OtherActions from '../util/OtherActions'
 import Search from '../util/Search'
 import { useURLKey } from '../actions'
 import { useIsWidthDown } from '../util/useWidth'
-
-const useStyles = makeStyles({
-  checkbox: {
-    marginTop: 4,
-    marginBottom: 4,
-  },
-  controlsContainer: {
-    alignItems: 'center',
-    display: 'flex',
-  },
-  hover: {
-    '&:hover': {
-      cursor: 'pointer',
-    },
-  },
-  popper: {
-    opacity: 1,
-  },
-})
 
 export interface ControlledPaginatedListProps
   extends PaginatedListProps,
@@ -91,21 +63,16 @@ export interface CheckboxItemsProps extends PaginatedListItemProps {
 export default function ControlledPaginatedList(
   props: ControlledPaginatedListProps,
 ): React.JSX.Element {
-  const classes = useStyles()
   const {
     checkboxActions,
-    createLabel,
     secondaryActions,
     noSearch,
-    renderCreateDialog,
     searchAdornment,
     items,
     listHeader,
-    hideCreate,
     ...listProps
   } = props
 
-  const [showCreate, setShowCreate] = useState(false)
   const isMobile = useIsWidthDown('md')
 
   /*
@@ -161,37 +128,23 @@ export default function ControlledPaginatedList(
     const itemIDs = getSelectableIDs()
 
     return (
-      <Grid
+      <div
         aria-label='List Checkbox Controls'
-        item
-        container
-        sx={{
-          alignItems: 'center',
-          display: 'flex',
-          width: 'fit-content',
-        }}
+        className='flex w-fit flex-wrap items-center gap-2'
       >
-        <Grid item>
-          <Checkbox
-            className={classes.checkbox}
-            checked={
-              itemIDs.length === checkedItems.length && itemIDs.length > 0
-            }
-            data-cy='select-all'
-            indeterminate={
-              checkedItems.length > 0 && itemIDs.length !== checkedItems.length
-            }
-            onChange={handleToggleSelectAll}
-            disabled={items.length === 0}
-            sx={{
-              ml: '1em', // align with listItem icons
-            }}
-          />
-        </Grid>
+        <Checkbox
+          className='ml-1'
+          checked={itemIDs.length === checkedItems.length && itemIDs.length > 0}
+          data-cy='select-all'
+          indeterminate={
+            checkedItems.length > 0 && itemIDs.length !== checkedItems.length
+          }
+          onChange={handleToggleSelectAll}
+          disabled={items.length === 0}
+        />
 
-        <Grid
-          item
-          className={classnames(classes.hover, classes.controlsContainer)}
+        <div
+          className='flex cursor-pointer items-center'
           data-cy='checkboxes-menu'
         >
           <OtherActions
@@ -209,29 +162,24 @@ export default function ControlledPaginatedList(
             ]}
             placement='right'
           />
-        </Grid>
+        </div>
 
         {checkedItems.length > 0 &&
           checkboxActions.map((a, idx) => (
-            <Grid item key={idx}>
-              <Tooltip
-                title={a.label}
-                placement='bottom'
-                classes={{ popper: classes.popper }}
-              >
+            <div key={idx}>
+              <Tooltip title={a.label}>
                 <IconButton
                   onClick={() => {
                     a.onClick(checkedItems)
                     setNone()
                   }}
-                  size='large'
                 >
                   {a.icon}
                 </IconButton>
               </Tooltip>
-            </Grid>
+            </div>
           ))}
-      </Grid>
+      </div>
     )
   }
 
@@ -271,42 +219,27 @@ export default function ControlledPaginatedList(
 
   return (
     <React.Fragment>
-      <Grid
-        container
-        item
-        xs={12}
-        spacing={2}
-        justifyContent='flex-start'
-        alignItems='center'
+      <div
+        className={cx(
+          'flex flex-wrap items-center gap-x-4 gap-y-2',
+          isMobile && 'justify-between',
+        )}
       >
         {renderActions()}
         {!noSearch && (
-          <Grid item>
+          <div className='min-w-0 flex-1'>
             <Search endAdornment={searchAdornment} />
-          </Grid>
+          </div>
         )}
-        {secondaryActions && <Grid item>{secondaryActions}</Grid>}
+        {secondaryActions && <div>{secondaryActions}</div>}
+      </div>
 
-        {!hideCreate && renderCreateDialog && !isMobile && (
-          <Grid item sx={{ ml: 'auto' }}>
-            <Button
-              variant='contained'
-              startIcon={<Add />}
-              onClick={() => setShowCreate(true)}
-            >
-              Create {createLabel}
-            </Button>
-            {showCreate && renderCreateDialog(() => setShowCreate(false))}
-          </Grid>
-        )}
-      </Grid>
-
-      <Grid item xs={12}>
+      <div className='mt-4'>
         <Card>
           {listHeader}
           <PaginatedList key={urlKey} {...listProps} items={getItems()} />
         </Card>
-      </Grid>
+      </div>
     </React.Fragment>
   )
 }

@@ -1,12 +1,10 @@
-import { Checkbox, FormControlLabel, Typography } from '@mui/material'
-import Grid from '@mui/material/Grid'
-import TextField from '@mui/material/TextField'
 import React from 'react'
-import { DestinationInput } from '../../schema'
+import { DestinationInput, StringMap } from '../../schema'
 import { FormContainer } from '../forms'
 import { renderMenuItem } from '../selection/DisableableMenuItem'
 import DestinationField from '../selection/DestinationField'
 import { useContactMethodTypes } from '../util/RequireConfig'
+import { Checkbox, Grid, TextField, Typography } from '../ui'
 
 export type Value = {
   name: string
@@ -80,9 +78,8 @@ export default function UserContactMethodForm(
             error={!!props.nameError}
             helperText={props.nameError}
             value={value.name}
-            onChange={(e) =>
-              props.onChange &&
-              props.onChange({ ...value, name: e.target.value })
+            onChangeValue={(name: string): void =>
+              props.onChange && props.onChange({ ...value, name })
             }
           />
         </Grid>
@@ -94,14 +91,13 @@ export default function UserContactMethodForm(
             select
             error={!!props.destTypeError}
             helperText={props.destTypeError}
-            SelectProps={{ MenuProps: { disablePortal: props.disablePortal } }}
             value={value.dest.type}
-            onChange={(v) =>
+            onChangeValue={(type: string): void =>
               props.onChange &&
               props.onChange({
                 ...value,
                 dest: {
-                  type: v.target.value as string,
+                  type,
                   args: {},
                 },
               })
@@ -124,7 +120,7 @@ export default function UserContactMethodForm(
             disabled={props.disabled || edit}
             fieldErrors={props.destFieldErrors}
             value={value.dest.args || {}}
-            onChange={(v) =>
+            onChange={(v: StringMap): void =>
               props.onChange &&
               props.onChange({
                 ...value,
@@ -146,46 +142,38 @@ export default function UserContactMethodForm(
         )}
 
         <Grid item xs={12}>
-          <FormControlLabel
+          <Checkbox
             label={statusLabel}
             title='Alert status updates are sent when an alert is acknowledged, closed, or escalated.'
-            control={
-              <Checkbox
-                name='enableStatusUpdates'
-                disabled={
-                  !currentType.supportsStatusUpdates ||
-                  currentType.statusUpdatesRequired ||
-                  props.disabled
-                }
-                checked={statusUpdateChecked}
-                onChange={(v) =>
-                  props.onChange &&
-                  props.onChange({
-                    ...value,
-                    statusUpdates: v.target.checked,
-                  })
-                }
-              />
+            name='enableStatusUpdates'
+            disabled={
+              !currentType.supportsStatusUpdates ||
+              currentType.statusUpdatesRequired ||
+              props.disabled
+            }
+            checked={statusUpdateChecked}
+            onChange={(v): void =>
+              props.onChange &&
+              props.onChange({
+                ...value,
+                statusUpdates: v.target.checked,
+              })
             }
           />
         </Grid>
         <Grid item xs={12}>
-          <FormControlLabel
+          <Checkbox
             label='This is a private contact method'
             title='Private contact methods are not visible to other users.'
-            control={
-              <Checkbox
-                name='private'
-                disabled={props.disabled}
-                checked={value.private}
-                onChange={(v) =>
-                  props.onChange &&
-                  props.onChange({
-                    ...value,
-                    private: v.target.checked,
-                  })
-                }
-              />
+            name='private'
+            disabled={props.disabled}
+            checked={value.private}
+            onChange={(v): void =>
+              props.onChange &&
+              props.onChange({
+                ...value,
+                private: v.target.checked,
+              })
             }
           />
         </Grid>

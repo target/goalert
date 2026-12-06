@@ -1,31 +1,19 @@
 import React from 'react'
-import Link from '@mui/material/Link'
-import makeStyles from '@mui/styles/makeStyles'
-import Typography from '@mui/material/Typography'
 
-const useStyles = makeStyles({
-  skipLink: {
-    position: 'static',
-    height: '1px',
-    width: '1px',
-    overflow: 'hidden',
-    clip: 'rect(1px, 1px, 1px, 1px)',
-    '&:focus, &:active': {
-      clip: 'auto !important',
-      display: 'block',
-      width: 'auto',
-      height: 'auto',
-      padding: '15px 23px 14px',
-      backgroundColor: '#ffffff',
-    },
-  },
-})
-
-export function SkipToContentLink(): JSX.Element {
-  const classes = useStyles()
+/*
+ * "Skip to content" link. Visually hidden until focused, then it pops into the
+ * top-left corner of the app bar.
+ */
+export function SkipToContentLink(): React.JSX.Element {
   return (
-    <Link className={classes.skipLink} href='#content'>
-      <Typography>Skip to content</Typography>
-    </Link>
+    <a
+      className='absolute h-px w-px overflow-hidden rounded-md bg-surface
+        px-0 text-ink no-underline [clip-path:inset(50%)] whitespace-nowrap
+        focus-visible:h-auto focus-visible:p-3 focus-visible:w-auto
+        focus-visible:[clip-path:none]'
+      href='#content'
+    >
+      Skip to content
+    </a>
   )
 }

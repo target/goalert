@@ -1,4 +1,4 @@
-import { List, ListItem, ListItemText, Typography } from '@mui/material'
+import { List, ListItem, ListItemText, Typography } from '../ui'
 import React from 'react'
 import ReorderGroup from './ReorderGroup'
 import { has } from 'lodash'
@@ -45,20 +45,22 @@ export default function CompList(props: CompListProps): React.ReactNode {
 
   const emptyMessage = props.emptyMessage ?? 'No results.'
   return (
-    <List data-cy={props['data-cy']} sx={{ display: 'grid' }}>
+    <List data-cy={props['data-cy']} className='grid'>
       {(props.note || props.action) && (
-        <ListItem>
+        <ListItem className='flex-wrap gap-2 py-2'>
           {props.note && (
             <ListItemText
               disableTypography
               secondary={
-                <Typography color='textSecondary'>{props.note}</Typography>
+                <Typography color='textSecondary' className='italic'>
+                  {props.note}
+                </Typography>
               }
-              sx={{ fontStyle: 'italic', pr: 2 }}
+              className='min-w-0 pr-2'
             />
           )}
           {props.action && (props.hideActionOnMobile ? !isMobile : true) && (
-            <div>{props.action}</div>
+            <span className='ml-auto'>{props.action}</span>
           )}
         </ListItem>
       )}

@@ -89,14 +89,14 @@ func (s *SMS) SendMessage(ctx context.Context, msg notification.Message) (*notif
 			link = cfg.CallbackURL(fmt.Sprintf("/services/%s/alerts", t.ServiceID))
 		}
 
-		message, err = renderAlertBundleMessage(cfg.ApplicationName(), t, link, 0)
+		message, err = renderAlertBundleMessage(cfg.ApplicationName(), t, link)
 	case notification.Alert:
 		var link string
 		if canContainURL(ctx, destNumber) {
 			link = cfg.CallbackURL(fmt.Sprintf("/alerts/%d", t.AlertID))
 		}
 
-		message, err = renderAlertMessage(cfg.ApplicationName(), t, link, 0)
+		message, err = renderAlertMessage(cfg.ApplicationName(), t, link)
 	case notification.Test:
 		message = fmt.Sprintf("%s: Test message.", cfg.ApplicationName())
 	case notification.Verification:

@@ -1,13 +1,15 @@
 import React, { ReactNode, ReactElement } from 'react'
-import Avatar from '@mui/material/Avatar'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
-import ListItemAvatar from '@mui/material/ListItemAvatar'
-import makeStyles from '@mui/styles/makeStyles'
-import { Skeleton } from '@mui/material'
+import {
+  Avatar,
+  List,
+  ListItem,
+  ListItemAvatar,
+  ListItemButton,
+  ListItemSecondaryAction,
+  ListItemText,
+  Skeleton,
+  Typography,
+} from '../ui'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import { useIsWidthDown } from '../util/useWidth'
 import { FavoriteIcon } from '../util/SetFavoriteButton'
@@ -16,29 +18,12 @@ import Spinner from '../loading/components/Spinner'
 import { CheckboxItemsProps } from './ControlledPaginatedList'
 import { AppLinkListItem } from '../util/AppLink'
 import { debug } from '../util/debug'
-import useStatusColors from '../theme/useStatusColors'
-
-const useStyles = makeStyles(() => ({
-  infiniteScrollFooter: {
-    display: 'flex',
-    justifyContent: 'center',
-    padding: '0.25em 0 0.25em 0',
-  },
-  itemAction: {
-    paddingLeft: 14,
-  },
-  itemText: {
-    wordBreak: 'break-word',
-  },
-  favoriteIcon: {
-    backgroundColor: 'transparent',
-  },
-}))
+import { statusBorder } from '../theme/useStatusColors'
 
 function LoadingItem(props: { dense?: boolean }): React.JSX.Element {
   return (
     <ListItem dense={props.dense}>
-      <Skeleton variant='rectangular' animation='wave' width='100%'>
+      <Skeleton variant='rectangular' className='w-full'>
         <ListItemText primary='.' secondary='.' />
       </Skeleton>
     </ListItem>
@@ -90,8 +75,6 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
     noPlaceholder,
   } = props
 
-  const classes = useStyles()
-  const statusColors = useStatusColors()
   const fullScreen = useIsWidthDown('md')
 
   function renderNoResults(): ReactElement {
@@ -99,34 +82,26 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
       <ListItem>
         <ListItemText
           disableTypography
-          secondary={<Typography variant='caption'>{emptyMessage}</Typography>}
+          secondary={
+            <Typography
+              variant='caption'
+              data-cy='paginated-list-empty-message'
+            >
+              {emptyMessage}
+            </Typography>
+          }
         />
       </ListItem>
     )
   }
 
   function renderItem(item: PaginatedListItemProps, idx: number): ReactElement {
-    let favIcon = null
-    if (item.isFavorite) {
-      favIcon = (
-        <div className={classes.itemAction}>
-          <Avatar className={classes.favoriteIcon}>
-            <FavoriteIcon />
-          </Avatar>
-        </div>
-      )
-    }
-
-    const borderColor = (s?: string): string => {
-      switch (s) {
-        case 'ok':
-        case 'warn':
-        case 'err':
-          return statusColors[s]
-
-        default:
-          return 'transparent'
-      }
+    // `statusBorder` draws a coloured left edge; the row's own padding is
+    // preserved by offsetting it with an equal-width transparent border.
+    const borderStyle = {
+      borderLeft: statusBorder(item.status),
+      borderTop: '3px solid transparent',
+      borderBottom: '3px solid transparent',
     }
 
     // must be explicitly set when using, in accordance with TS definitions
@@ -136,11 +111,7 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
           to: item.url,
         }
       : {}
-    const onClickProps = item.onClick
-      ? {
-          onClick: item.onClick,
-        }
-      : {}
+    const onClickProps = item.onClick ? { onClick: item.onClick } : {}
 
     const isInteractive = !!(item.url || item.onClick)
 
@@ -148,24 +119,36 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
       <React.Fragment>
         {item.icon && <ListItemAvatar>{item.icon}</ListItemAvatar>}
         <ListItemText
-          className={classes.itemText}
           primary={item.title}
           secondary={item.subText}
-          secondaryTypographyProps={{
-            component: typeof item.subText !== 'string' ? 'div' : 'p',
-          }}
+          secondaryTypographyProps={
+            {
+              component: typeof item.subText !== 'string' ? 'div' : 'p',
+              className: 'whitespace-normal',
+            } as Record<string, unknown>
+          }
+          className='min-w-0 flex-1 break-words'
         />
-        {favIcon}
-        {item.action && <div className={classes.itemAction}>{item.action}</div>}
       </React.Fragment>
     )
+
+    const trailing = (
+      <React.Fragment>
+        {item.isFavorite && (
+          <Avatar size={24} className='bg-transparent text-brand'>
+            <FavoriteIcon />
+          </Avatar>
+        )}
+        {item.action}
+      </React.Fragment>
+    )
+
+    const hasTrailing = item.isFavorite || item.action
 
     if (isInteractive) {
       return (
         <ListItemButton
-          sx={{
-            borderLeft: `3px solid ${borderColor(item.status)}`,
-          }}
+          style={borderStyle}
           dense={!fullScreen}
           key={'list_' + idx}
           selected={item.selected}
@@ -173,19 +156,27 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
           {...onClickProps}
         >
           {content}
+          {hasTrailing && (
+            <ListItemSecondaryAction
+              // `pl-3` keeps the trailing controls off the text without the
+              // old absolute-positioning overlap.
+              className='relative right-auto top-auto translate-y-0 gap-2 pl-3'
+            >
+              {trailing}
+            </ListItemSecondaryAction>
+          )}
         </ListItemButton>
       )
     }
 
     return (
-      <ListItem
-        sx={{
-          borderLeft: `3px solid ${borderColor(item.status)}`,
-        }}
-        dense={!fullScreen}
-        key={'list_' + idx}
-      >
+      <ListItem dense={!fullScreen} style={borderStyle} key={'list_' + idx}>
         {content}
+        {hasTrailing && (
+          <ListItemSecondaryAction className='relative right-auto top-auto translate-y-0 gap-2 pl-3'>
+            {trailing}
+          </ListItemSecondaryAction>
+        )}
       </ListItem>
     )
   }
@@ -235,7 +226,7 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
         endMessage={
           len === 0 ? null : (
             <Typography
-              className={classes.infiniteScrollFooter}
+              className='flex justify-center py-1'
               color='textSecondary'
               variant='body2'
             >
@@ -244,7 +235,7 @@ export function PaginatedList(props: PaginatedListProps): React.JSX.Element {
           )
         }
         loader={
-          <div className={classes.infiniteScrollFooter}>
+          <div className='flex justify-center py-1'>
             <Spinner text='Loading...' />
           </div>
         }

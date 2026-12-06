@@ -1,135 +1,72 @@
-import { Theme } from '@mui/material/styles'
-import { StyleRules } from '@mui/styles'
+/*
+ * Shared class strings.
+ *
+ * Was `makeStyles`-shaped — a function of the MUI theme returning object keys
+ * of inline styles — and is now a plain record of Tailwind class strings. The
+ * argument is kept (and structurally typed rather than as MUI's `Theme`) so a
+ * migrated call site can keep passing a theme through; it is ignored, which
+ * is what keeps this module free of any MUI import.
+ */
+export type SharedTheme = Record<string, unknown>
 
-export const styles = (theme: Theme): StyleRules => ({
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const styles = (_theme?: SharedTheme): Record<string, string> => ({
   // used on details pages on desktop
-  card: {
-    width: '75%',
-  },
-  // used on details pages on mobile
-  cardFull: {
-    width: '100%',
-  },
-  // used on details pages that contain cards (grid items or divs)
-  cardContainer: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  // Used to reduce padding between header and content
-  cardHeader: {
-    paddingBottom: 0,
-    margin: 0,
-  },
-  block: {
-    display: 'inline-block',
-  },
-  defaultFlex: {
-    flex: '0 1 auto',
-  },
-  // align reset and done buttons to the right in grid item
-  filterActions: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-  },
-  // used to act as a container for the page to center children components
-  fullWidthDiv: {
-    display: 'flex',
-    justifyContent: 'center',
-    width: '100%',
-  },
-  hidden: {
-    visibility: 'hidden',
-  },
-  overflowVisible: {
-    overflow: 'visible',
-  },
-  tableCell: {
-    whiteSpace: 'normal',
-    wordWrap: 'break-word',
-    padding: '0.5em',
-  },
-  paper: {
-    padding: '0.5em',
-  },
-  tableCardContent: {
-    padding: 0,
-  },
-  error: {
-    color: theme.palette.error.main,
-  },
-  selectedOption: {
-    backgroundColor: 'rgba(0, 0, 0, 0.12)',
-  },
-  dialogWidth: {
-    minWidth: '33vw',
-  },
-  vertCenterAlign: {
-    margin: 'auto',
-    marginLeft: 0,
-  },
-  grow: {
-    flexGrow: 1,
-  },
-  // used for Link components
-  nav: {
-    borderRadius: 4,
-    margin: 8,
-    textDecoration: 'none',
-    display: 'block',
-    '& p, span': {
-      lineHeight: '1.375rem',
-      color: theme.palette.text.secondary, // todo: use text.primary with baseline mui palette
-    },
-    '&:focus': {
-      backgroundColor: 'rgba(0, 0, 0, 0.12)',
-    },
-    '&:hover': {
-      borderRadius: 4,
-      margin: 8,
-      textDecoration: 'none',
-      overflow: 'hidden',
-    },
-  },
-  navSelected: {
-    textDecoration: 'none',
-    display: 'block',
-    '& p, span': {
-      lineHeight: '1.375rem',
-      color: theme.palette.text.secondary, // todo: use text.primary with baseline mui palette
-    },
-    '&:focus': {
-      backgroundColor: 'rgba(0, 0, 0, 0.12)',
-    },
-    '&:hover': {
-      borderRadius: 4,
-      margin: 8,
-      textDecoration: 'none',
-      overflow: 'hidden',
-    },
-    backgroundColor: theme.palette.primary.main + '1f', // 12% opacity
-    borderRadius: 4,
-    margin: 8,
+  card: 'w-3/4',
 
-    // text and icon
-    '& p, svg': {
-      color: theme.palette.primary.main,
-    },
-  },
+  // used on details pages on mobile
+  cardFull: 'w-full',
+
+  // used on details pages that contain cards (grid items or divs)
+  cardContainer: 'flex flex-col items-center',
+
+  // Used to reduce padding between header and content
+  cardHeader: 'pb-0 m-0',
+
+  block: 'inline-block',
+
+  defaultFlex: 'flex-[0_1_auto]',
+
+  // align reset and done buttons to the right in grid item
+  filterActions: 'flex justify-end',
+
+  // used to act as a container for the page to center children components
+  fullWidthDiv: 'flex w-full justify-center',
+
+  hidden: 'invisible',
+
+  overflowVisible: 'overflow-visible',
+
+  tableCell: 'whitespace-normal break-words p-2',
+
+  paper: 'p-2',
+
+  tableCardContent: 'p-0',
+
+  error: 'text-err',
+
+  selectedOption: 'bg-black/10 dark:bg-white/10',
+
+  dialogWidth: 'min-w-[33vw]',
+
+  vertCenterAlign: 'm-auto ml-0',
+
+  grow: 'flex-grow',
+
+  // used for Link components
+  nav: 'block my-2 rounded-lg px-3 py-2 text-sm text-ink-soft no-underline hover:bg-surface-2 hover:text-ink',
+
+  navSelected:
+    'block my-2 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand no-underline',
+
   // parent container must have position: relative
-  topRightActions: {
-    position: 'absolute',
-    top: '0.7em',
-    right: '0.7em',
-  },
+  topRightActions: 'absolute top-[0.7em] right-[0.7em]',
+
   // use on grid items except the last one per page
-  mobileGridSpacing: {
-    marginBottom: '1em',
-  },
-  srOnly: {
-    clip: 'rect(1px, 1px, 1px, 1px)',
-    overflow: 'hidden',
-    height: 1,
-    width: 1,
-  },
+  mobileGridSpacing: 'mb-4',
+
+  srOnly:
+    'absolute h-px w-px overflow-hidden [clip-path:inset(50%)] whitespace-nowrap',
 })
+
+export default styles

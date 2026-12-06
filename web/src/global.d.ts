@@ -5,6 +5,7 @@
 declare namespace NodeJS {
   declare module '*.md'
   declare module '*.png'
+  declare module '*.webp'
   declare module '*.svg'
 }
 

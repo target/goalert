@@ -1,19 +1,5 @@
 import React from 'react'
-import { useTheme } from '@mui/material/styles'
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  CardContent,
-  CardHeader,
-  Grid,
-  InputLabel,
-  MenuItem,
-  Paper,
-  Select,
-  Typography,
-} from '@mui/material'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import { CardContent, CardHeader, MenuItem, Select, Typography } from '../../ui'
 import {
   XAxis,
   YAxis,
@@ -60,9 +46,16 @@ const statsQuery = gql`
   }
 `
 
-export default function AdminMessageLogsGraph(): React.JSX.Element {
-  const theme = useTheme()
+/*
+ * The chart is drawn by recharts, which takes colors as values rather than
+ * classes. These are the `--color-*` tokens from `styles/tailwind.css`, so the
+ * chart follows light/dark mode the same way the rest of the app does.
+ */
+const AXIS_COLOR = 'var(--color-ink-soft)'
+const LINE_COLOR = 'var(--color-brand)'
+const TOOLTIP_CURSOR = 'var(--color-canvas)'
 
+export default function AdminMessageLogsGraph(): React.JSX.Element {
   const [{ search, start, end, graphInterval }, setParams] =
     useMessageLogsParams()
 
@@ -116,121 +109,112 @@ export default function AdminMessageLogsGraph(): React.JSX.Element {
   }
 
   return (
-    <Grid item xs={12}>
-      <Accordion defaultExpanded>
-        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-          <CardHeader
-            title='Message Logs'
-            subheader={
-              (fetching && <Spinner text='Loading...' />) ||
-              (error && (
-                <Typography>Error loading graph: {error.message}</Typography>
-              ))
-            }
-          />
-        </AccordionSummary>
-        <AccordionDetails>
-          <Grid
-            container
-            sx={{
-              fontFamily: theme.typography.body2.fontFamily,
-            }}
-          >
-            <Grid item>
-              <CardContent
-                sx={{ display: 'flex', alignItems: 'center', pt: 0 }}
-              >
-                <InputLabel id='interval-select-label' sx={{ pr: 1 }}>
-                  Interval Duration
-                </InputLabel>
-                <Select
-                  labelId='interval-select-label'
-                  id='interval-select'
-                  value={graphInterval}
-                  onChange={(e) => setParams({ graphInterval: e.target.value })}
-                >
-                  {getValidIntervals({ start, end }).map((ivl) => (
-                    <MenuItem key={ivl.value} value={ivl.value}>
-                      {ivl.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </CardContent>
-            </Grid>
-            <Grid
-              item
-              xs={12}
-              data-cy='message-logs-graph'
-              sx={{ height: 500 }}
+    <div className='w-full min-w-0'>
+      <div className='ga-card'>
+        <CardHeader
+          title='Message Logs'
+          subheader={
+            (fetching && <Spinner text='Loading...' />) ||
+            (error && (
+              <Typography>Error loading graph: {error.message}</Typography>
+            ))
+          }
+        />
+        <CardContent className='font-sans'>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Select
+              label='Interval Duration'
+              name='interval-select'
+              fullWidth={false}
+              className='min-w-40'
+              value={graphInterval}
+              onChange={(value: string): void =>
+                setParams({ graphInterval: value })
+              }
             >
-              <AutoSizer>
-                {({ width, height }: { width: number; height: number }) => (
-                  <LineChart
-                    data={graphData}
-                    width={width}
-                    height={height}
-                    margin={{
-                      top: 30,
-                      right: 50,
-                    }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray='4'
-                      vertical={false}
-                      stroke={theme.palette.text.secondary}
-                    />
-                    <XAxis
-                      dataKey='date'
-                      type='category'
-                      stroke={theme.palette.text.secondary}
-                      tickFormatter={formatIntervals}
-                      minTickGap={15}
-                    />
-                    <YAxis
-                      type='number'
-                      dataKey='count'
-                      allowDecimals={false}
-                      interval='preserveStart'
-                      stroke={theme.palette.text.secondary}
-                    />
-                    <Tooltip
-                      cursor={{ fill: theme.palette.background.default }}
-                      content={({ active, payload }) => {
-                        if (!active || !payload?.length) return null
+              {getValidIntervals({ start, end }).map((ivl) => (
+                <MenuItem key={ivl.value} value={ivl.value}>
+                  {ivl.label}
+                </MenuItem>
+              ))}
+            </Select>
+          </div>
 
-                        const p = payload[0].payload
-                        return (
-                          <Paper
-                            data-cy='message-log-tooltip'
-                            variant='outlined'
-                            sx={{ p: 1 }}
-                          >
-                            <Typography variant='body2'>{p.label}</Typography>
-                            <Typography variant='body2'>
-                              Count: {p.count}
-                            </Typography>
-                          </Paper>
-                        )
-                      }}
-                    />
-                    <Legend />
-                    <Line
-                      type='monotone'
-                      strokeWidth={2}
-                      stroke={theme.palette.primary.main}
-                      activeDot={{ r: 8 }}
-                      isAnimationActive={false}
-                      dot={(props) => <circle {..._.omit(props, 'dataKey')} />}
-                      name='Message Counts'
-                      dataKey='count'
-                    />
-                  </LineChart>
-                )}
-              </AutoSizer>
-            </Grid>
-          </Grid>
-        </AccordionDetails>
-      </Accordion>
-    </Grid>
+          {/*
+           * Fixed-height, horizontally-scrolling wrapper: `AutoSizer` needs a
+           * definite width, and the container query scrolls inside itself at
+           * 375px instead of pushing the page into overflow.
+           */}
+          <div
+            data-cy='message-logs-graph'
+            className='ga-calendar-scroll mt-2 h-[500px] w-full'
+          >
+            <AutoSizer>
+              {({ width, height }: { width: number; height: number }) => (
+                <LineChart
+                  data={graphData}
+                  width={width}
+                  height={height}
+                  margin={{
+                    top: 30,
+                    right: 50,
+                  }}
+                >
+                  <CartesianGrid
+                    strokeDasharray='4'
+                    vertical={false}
+                    stroke={AXIS_COLOR}
+                  />
+                  <XAxis
+                    dataKey='date'
+                    type='category'
+                    stroke={AXIS_COLOR}
+                    tickFormatter={formatIntervals}
+                    minTickGap={15}
+                  />
+                  <YAxis
+                    type='number'
+                    dataKey='count'
+                    allowDecimals={false}
+                    interval='preserveStart'
+                    stroke={AXIS_COLOR}
+                  />
+                  <Tooltip
+                    cursor={{ fill: TOOLTIP_CURSOR }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload?.length) return null
+
+                      const p = payload[0].payload
+                      return (
+                        <div
+                          data-cy='message-log-tooltip'
+                          className='ga-card p-1'
+                        >
+                          <Typography variant='body2'>{p.label}</Typography>
+                          <Typography variant='body2'>
+                            Count: {p.count}
+                          </Typography>
+                        </div>
+                      )
+                    }}
+                  />
+                  <Legend />
+                  <Line
+                    type='monotone'
+                    strokeWidth={2}
+                    stroke={LINE_COLOR}
+                    activeDot={{ r: 8 }}
+                    isAnimationActive={false}
+                    dot={(props) => <circle {..._.omit(props, 'dataKey')} />}
+                    name='Message Counts'
+                    dataKey='count'
+                  />
+                </LineChart>
+              )}
+            </AutoSizer>
+          </div>
+        </CardContent>
+      </div>
+    </div>
   )
 }

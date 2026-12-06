@@ -1,9 +1,5 @@
 import React, { ReactElement, Suspense, useState } from 'react'
-import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import makeStyles from '@mui/styles/makeStyles'
+import { Button, Card, CardContent } from '../ui'
 import { gql, useQuery } from 'urql'
 import CreateFAB from '../lists/CreateFAB'
 import OtherActions from '../util/OtherActions'
@@ -14,7 +10,7 @@ import ServiceLabelDeleteDialog from './ServiceLabelDeleteDialog'
 import { Label } from '../../schema'
 import Spinner from '../loading/components/Spinner'
 import { useIsWidthDown } from '../util/useWidth'
-import { Add } from '@mui/icons-material'
+import { Add } from '../icons'
 import CompList from '../lists/CompList'
 import { CompListItemText } from '../lists/CompListItems'
 
@@ -38,8 +34,6 @@ const sortItems = (a: Label, b: Label): number => {
   return 0
 }
 
-const useStyles = makeStyles({ spacing: { marginBottom: 96 } })
-
 export default function ServiceLabelList(props: {
   serviceID: string
 }): JSX.Element {
@@ -47,7 +41,6 @@ export default function ServiceLabelList(props: {
   const [editKey, setEditKey] = useState<string | null>(null)
   const [deleteKey, setDeleteKey] = useState<string | null>(null)
   const isMobile = useIsWidthDown('md')
-  const classes = useStyles()
 
   const [{ data, fetching }] = useQuery({
     query,
@@ -107,13 +100,13 @@ export default function ServiceLabelList(props: {
 
   return (
     <React.Fragment>
-      <Grid item xs={12} className={classes.spacing}>
+      <div className='mb-24'>
         <Card>
           <CardContent>{renderList(data.service.labels)}</CardContent>
         </Card>
-      </Grid>
+      </div>
       {isMobile && (
-        <CreateFAB onClick={() => setCreate(true)} title='Add Label' />
+        <CreateFAB onClick={() => setCreate(true)} tooltip='Add Label' />
       )}
 
       <Suspense>

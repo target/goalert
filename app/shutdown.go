@@ -42,6 +42,8 @@ func (app *App) _Shutdown(ctx context.Context) error {
 
 	shut(app.srv, "HTTP server")
 	shut(app.Engine, "engine")
+	// stop reading alerts before the stores they write to are closed
+	shut(app.eventHub, "event hub")
 	// Both write what they have not written yet.
 	shut(app.AuthHandler, "auth handler")
 	if app.stores != nil {

@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react'
 import { useQuery, useMutation, gql } from 'urql'
-import Button from '@mui/material/Button'
-import Checkbox from '@mui/material/Checkbox'
-import FormGroup from '@mui/material/FormGroup'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import TextField from '@mui/material/TextField'
-import { Card, CardContent, CardHeader, Typography } from '@mui/material'
+import {
+  Button,
+  Card,
+  CardContent,
+  CardHeader,
+  Checkbox,
+  TextField,
+  Typography,
+  isTextFieldEvent,
+} from '../../ui'
 import CardActions from '../../details/CardActions'
 
 const query = gql`
@@ -97,53 +101,43 @@ export default function AlertFeedback(
 
   return (
     <Card>
-      <CardHeader title='Is this alert noise?' />
-      <CardContent sx={{ pt: 0 }}>
-        <FormGroup>
+      <CardHeader title='Is this alert noise?' component='h3' />
+      <CardContent className='pt-0'>
+        <div className='flex flex-col'>
           {options.map((option) => (
-            <FormControlLabel
+            <Checkbox
               key={option}
               label={option}
-              control={
-                <Checkbox
-                  data-cy={option}
-                  checked={noiseReasons.includes(option)}
-                  onChange={(e) => handleCheck(e, option)}
-                />
-              }
+              data-cy={option}
+              checked={noiseReasons.includes(option)}
+              onChange={(e): void => handleCheck(e, option)}
             />
           ))}
 
-          <FormControlLabel
-            value='Other'
-            label={
-              <TextField
-                fullWidth
-                size='small'
-                value={other}
-                placeholder='Other (please specify)'
-                onFocus={() => setOtherChecked(true)}
-                onChange={(e) => {
-                  setOther(e.target.value)
-                }}
-              />
-            }
-            control={
-              <Checkbox
-                checked={otherChecked}
-                onChange={(e) => {
-                  setOtherChecked(e.target.checked)
-                  if (!e.target.checked) {
-                    setOther('')
-                  }
-                }}
-              />
-            }
-            disableTypography
-          />
-        </FormGroup>
+          <div className='flex items-center gap-3'>
+            <Checkbox
+              checked={otherChecked}
+              onChange={(e): void => {
+                setOtherChecked(e.target.checked)
+                if (!e.target.checked) {
+                  setOther('')
+                }
+              }}
+            />
+            <TextField
+              fullWidth
+              size='small'
+              value={other}
+              placeholder='Other (please specify)'
+              onFocus={(): void => setOtherChecked(true)}
+              onChange={(event): void =>
+                setOther(isTextFieldEvent(event) ? event.target.value : event)
+              }
+            />
+          </div>
+        </div>
         {error?.message && (
-          <Typography color='error' sx={{ pt: 2 }}>
+          <Typography color='error' className='pt-2'>
             {error?.message}
           </Typography>
         )}

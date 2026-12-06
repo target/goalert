@@ -1,13 +1,10 @@
 import React, { Suspense, useState } from 'react'
 import { useQuery, gql } from 'urql'
-import { Button, ButtonGroup, Card } from '@mui/material'
-import { GroupAdd, PersonAdd } from '@mui/icons-material'
-import Tooltip from '@mui/material/Tooltip'
 import { startCase, sortBy } from 'lodash'
+import { Button, Card, Tooltip } from '../ui'
 import { RotationAvatar, UserAvatar } from '../util/avatars'
 import OtherActions from '../util/OtherActions'
 import SpeedDial from '../util/SpeedDial'
-import { AccountPlus, AccountMultiplePlus } from 'mdi-material-ui'
 import ScheduleRuleCreateDialog from './ScheduleRuleCreateDialog'
 import { ruleSummary } from './util'
 import ScheduleRuleEditDialog from './ScheduleRuleEditDialog'
@@ -19,6 +16,7 @@ import { useIsWidthDown } from '../util/useWidth'
 import { ScheduleRule, ScheduleTarget, TargetType } from '../../schema'
 import CompList from '../lists/CompList'
 import { CompListItemNav, CompListItemText } from '../lists/CompListItems'
+import { AccountMultiplePlus, GroupAdd, PersonAdd } from '../icons'
 
 const query = gql`
   query scheduleRules($id: ID!) {
@@ -81,15 +79,15 @@ export default function ScheduleRuleList(
       return tzSummary
     }
 
-    return isLocalZone ? (
-      <span aria-label='subtext'>{`${tzSummary} ${tzAbbr}`}</span>
-    ) : (
+    if (isLocalZone) {
+      return <span aria-label='subtext'>{`${tzSummary} ${tzAbbr}`}</span>
+    }
+
+    return (
       <Tooltip
-        title={localTzSummary + ` ${localTzAbbr}`}
-        placement='bottom-start'
-        PopperProps={{
-          'aria-label': 'local-timezone-tooltip',
-        }}
+        title={`${localTzSummary} ${localTzAbbr}`}
+        placement='bottom'
+        aria-label='local-timezone-tooltip'
       >
         <span aria-label='subtext'>{`${tzSummary} ${tzAbbr}`}</span>
       </Tooltip>
@@ -146,25 +144,27 @@ export default function ScheduleRuleList(
 
     return (
       <React.Fragment>
-        <Card style={{ width: '100%', marginBottom: 64 }}>
+        <Card className='w-full'>
           <CompList
             note={`Showing times in ${data.schedule.timeZone}.`}
             hideActionOnMobile
             action={
-              <ButtonGroup variant='contained'>
+              <span className='flex gap-2'>
                 <Button
+                  size='small'
                   startIcon={<GroupAdd />}
-                  onClick={() => setCreateType('rotation')}
+                  onClick={(): void => setCreateType('rotation')}
                 >
                   Add Rotation
                 </Button>
                 <Button
+                  size='small'
                   startIcon={<PersonAdd />}
-                  onClick={() => setCreateType('user')}
+                  onClick={(): void => setCreateType('user')}
                 >
                   Add User
                 </Button>
-              </ButtonGroup>
+              </span>
             }
           >
             {items}
@@ -183,7 +183,7 @@ export default function ScheduleRuleList(
               {
                 label: 'Add User',
                 onClick: () => setCreateType('user'),
-                icon: <AccountPlus />,
+                icon: <PersonAdd />,
               },
             ]}
           />

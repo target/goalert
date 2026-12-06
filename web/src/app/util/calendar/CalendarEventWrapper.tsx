@@ -5,15 +5,11 @@ import React, {
   KeyboardEvent,
   Suspense,
 } from 'react'
-import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
-import Popover from '@mui/material/Popover'
-import Typography from '@mui/material/Typography'
-import makeStyles from '@mui/styles/makeStyles'
+import { Button, Typography } from '../../ui'
 import { DateTime } from 'luxon'
 import { OverrideDialogContext } from '../../schedules/ScheduleDetails'
 import CardActions from '../../details/CardActions'
-import { Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material'
+import { Delete, Edit } from '../../icons'
 import ScheduleOverrideEditDialog from '../../schedules/ScheduleOverrideEditDialog'
 import ScheduleOverrideDeleteDialog from '../../schedules/ScheduleOverrideDeleteDialog'
 import { User } from '../../../schema'
@@ -26,18 +22,22 @@ import {
 } from './Calendar'
 import AppLink from '../AppLink'
 
-const useStyles = makeStyles({
-  cardActionContainer: {
-    width: '100%',
-  },
-  flexGrow: {
-    flexGrow: 1,
-  },
-  paper: {
-    padding: 8,
-    maxWidth: 275,
-  },
-})
+/*
+ * The tooltip panel is positioned absolutely, so it needs the scroll box
+ * (`ga-calendar-scroll relative` in `Calendar.tsx`) to be its containing block.
+ * Anchoring it there rather than portalling to `document.body` keeps
+ * `data-cy='shift-tooltip'` in the same subtree as the event bar, which is what
+ * cypress's `.find('[data-cy="card-actions"]')` relies on. MUI's `Popover`
+ * needed a theme plus an anchor element; positioning classes do the same job.
+ *
+ * Sizing uses `w-full max-w-[275px]` rather than `w-[min(...)]` because the
+ * esbuild Tailwind scanner splits each file on anything that cannot appear in a
+ * class name — `(`, `)`, `,` and spaces all separate — so a multi-token
+ * arbitrary value is never matched as a single candidate.
+ */
+const TOOLTIP_CLASSES =
+  'absolute left-1/2 top-full z-40 mt-1 w-full max-w-[275px] ' +
+  '-translate-x-1/2 rounded-lg border border-line bg-surface p-2 shadow-lg'
 
 interface ScheduleCalendarEventWrapperProps {
   children: JSX.Element
@@ -50,7 +50,12 @@ export default function ScheduleCalendarEventWrapper({
   event,
   showScheduleLink,
 }: ScheduleCalendarEventWrapperProps): JSX.Element {
-  const classes = useStyles()
+  /*
+   * `anchorEl` is no longer read (the panel is positioned with classes rather
+   * than anchored to a MUI portal), but the click/keydown handlers still set it
+   * so `open` keeps MUI's "the panel exists only while an event is selected"
+   * semantics and re-clicking a different event re-opens the panel.
+   */
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
 
   const [showEditDialog, setShowEditDialog] = useState('')
@@ -99,16 +104,16 @@ export default function ScheduleCalendarEventWrapper({
     }
 
     return (
-      <div className={classes.cardActionContainer}>
+      <div className='w-full'>
         <CardActions
           secondaryActions={[
             {
-              icon: <EditIcon data-cy='edit-temp-sched' fontSize='small' />,
+              icon: <Edit className='h-4 w-4' data-cy='edit-temp-sched' />,
               label: 'Edit',
               handleOnClick: () => onEditTempSched(calEvent.tempSched),
             },
             {
-              icon: <DeleteIcon data-cy='delete-temp-sched' fontSize='small' />,
+              icon: <Delete className='h-4 w-4' data-cy='delete-temp-sched' />,
               label: 'Delete',
               handleOnClick: () => onDeleteTempSched(calEvent.tempSched),
             },
@@ -120,11 +125,11 @@ export default function ScheduleCalendarEventWrapper({
 
   function renderOverrideButtons(calEvent: OverrideEvent): JSX.Element {
     return (
-      <div className={classes.cardActionContainer}>
+      <div className='w-full'>
         <CardActions
           secondaryActions={[
             {
-              icon: <EditIcon fontSize='small' />,
+              icon: <Edit className='h-4 w-4' />,
               label: 'Edit',
               handleOnClick: () => {
                 handleCloseShiftInfo()
@@ -132,7 +137,7 @@ export default function ScheduleCalendarEventWrapper({
               },
             },
             {
-              icon: <DeleteIcon fontSize='small' />,
+              icon: <Delete className='h-4 w-4' />,
               label: 'Delete',
               handleOnClick: () => {
                 handleCloseShiftInfo()
@@ -147,39 +152,32 @@ export default function ScheduleCalendarEventWrapper({
 
   function renderShiftButtons(calEvent: OnCallShiftEvent): JSX.Element {
     return (
-      <React.Fragment>
-        <Grid item className={classes.flexGrow} />
-        <Grid item>
-          <Button
-            data-cy='override'
-            size='small'
-            onClick={() => handleShowOverrideForm(calEvent)}
-            variant='contained'
-            title={`Temporarily remove ${calEvent.title} from this schedule`}
-          >
-            Override Shift
-          </Button>
-        </Grid>
-      </React.Fragment>
+      <div className='flex w-full items-center justify-end gap-2'>
+        <Button
+          data-cy='override'
+          onClick={(): void => handleShowOverrideForm(calEvent)}
+          size='small'
+          title={`Temporarily remove ${calEvent.title} from this schedule`}
+          variant='contained'
+        >
+          Override Shift
+        </Button>
+      </div>
     )
   }
 
   function renderButtons(): JSX.Element {
     if (showScheduleLink) {
-      const id = event?.targetID ?? ''
+      const targetID = event?.targetID ?? ''
       return (
-        <React.Fragment>
-          <Grid item className={classes.flexGrow} />
-          <Grid item>
-            <Button
-              variant='contained'
-              component={AppLink}
-              to={/schedules/ + id}
-            >
-              Visit Schedule
-            </Button>
-          </Grid>
-        </React.Fragment>
+        <div className='flex w-full items-center justify-end gap-2'>
+          <AppLink
+            className='ga-btn ga-btn-primary'
+            to={`/schedules/${targetID}`}
+          >
+            Visit Schedule
+          </AppLink>
+        </div>
       )
     }
     if (DateTime.fromJSDate(event.end) <= DateTime.utc())
@@ -219,14 +217,14 @@ export default function ScheduleCalendarEventWrapper({
     }
 
     return (
-      <Grid item xs={12}>
+      <div className='w-full'>
         <Typography variant='body2'>
           {getDesc(
             calEvent.override.addUser ?? undefined,
             calEvent.override.removeUser ?? undefined,
           )}
         </Typography>
-      </Grid>
+      </div>
     )
   }
 
@@ -241,51 +239,37 @@ export default function ScheduleCalendarEventWrapper({
       DateTime.fromJSDate(date).toLocaleString(DateTime.DATETIME_FULL)
 
     return (
-      <Grid container spacing={1}>
-        <Grid item xs={12}>
+      <div className='flex flex-col gap-2'>
+        <div className='w-full'>
           <Typography variant='body2'>
             <b>{showScheduleLink ? event?.user?.name : event?.targetName}</b>
           </Typography>
-        </Grid>
+        </div>
         {event.type === 'override' &&
           renderOverrideDescription(event as OverrideEvent)}
-        <Grid item xs={12}>
+        <div className='w-full'>
           <Typography variant='body2'>
             {`${fmt(event.start)}  –  ${fmt(event.end)}`}
           </Typography>
-        </Grid>
+        </div>
         {renderButtons()}
-      </Grid>
+      </div>
     )
   }
 
   return (
     <React.Fragment>
-      <Popover
-        id={id}
-        open={open}
-        anchorEl={anchorEl}
-        onClose={handleCloseShiftInfo}
-        anchorOrigin={{
-          vertical: 'top',
-          horizontal: 'left',
-        }}
-        transformOrigin={{
-          vertical: 'top',
-          horizontal: 'left',
-        }}
-        slotProps={{
-          paper: {
-            // @ts-expect-error - DOM attr for tests
-            'data-cy': 'shift-tooltip',
-          },
-        }}
-        classes={{
-          paper: classes.paper,
-        }}
-      >
-        {renderShiftInfo()}
-      </Popover>
+      {open && (
+        <div
+          aria-describedby={id}
+          className={TOOLTIP_CLASSES}
+          data-cy='shift-tooltip'
+          id={id}
+          role='tooltip'
+        >
+          {renderShiftInfo()}
+        </div>
+      )}
       {React.cloneElement(children, {
         tabIndex: 0,
         onClick: handleClick,
@@ -298,13 +282,13 @@ export default function ScheduleCalendarEventWrapper({
         {showEditDialog && (
           <ScheduleOverrideEditDialog
             overrideID={showEditDialog}
-            onClose={() => setShowEditDialog('')}
+            onClose={(): void => setShowEditDialog('')}
           />
         )}
         {showDeleteDialog && (
           <ScheduleOverrideDeleteDialog
             overrideID={showDeleteDialog}
-            onClose={() => setShowDeleteDialog('')}
+            onClose={(): void => setShowDeleteDialog('')}
           />
         )}
       </Suspense>

@@ -48,17 +48,18 @@ func TestTwilioSMSRestrictions(t *testing.T) {
 
 	tw := h.Twilio(t)
 
-	// US number supports URLs and 2-way SMS
+	// A US number supports URLs in alert SMS. Replies are one-way for every
+	// number, so no message mentions the removed reply codes.
 	sms := tw.Device(h.PhoneCC("+1", "1")).ExpectSMS("testing")
-	assert.Contains(t, sms.Body(), "ack")
+	assert.NotContains(t, sms.Body(), "ack")
 	assert.Contains(t, sms.Body(), "http")
 
-	// CN number does not support URLs or 2-way SMS
+	// CN number does not support URLs.
 	sms = tw.Device(h.PhoneCC("+86", "1")).ExpectSMS("testing")
 	assert.NotContains(t, sms.Body(), "ack")
 	assert.NotContains(t, sms.Body(), "http")
 
-	// IN supports URLs but not 2-way SMS
+	// IN supports URLs.
 	sms = tw.Device(h.PhoneCC("+91", "1")).ExpectSMS("testing")
 	assert.NotContains(t, sms.Body(), "ack")
 	assert.Contains(t, sms.Body(), "http")

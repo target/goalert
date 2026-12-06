@@ -1148,8 +1148,8 @@ type OnCallServiceAssignment {
 enum ContactMethodType {
   SMS
   VOICE
-  EMAIL
   WEBHOOK
+  ACTION_GROUP
 }
 
 type UserContactMethod {

@@ -1,34 +1,22 @@
 import React from 'react'
-import FormControl from '@mui/material/FormControl'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormHelperText from '@mui/material/FormHelperText'
-import FormLabel from '@mui/material/FormLabel'
-import Grid from '@mui/material/Grid'
-import Radio from '@mui/material/Radio'
-import RadioGroup from '@mui/material/RadioGroup'
-import Tooltip from '@mui/material/Tooltip'
-import InfoIcon from '@mui/icons-material/Info'
+import {
+  FormControl,
+  FormControlLabel,
+  FormHelperText,
+  FormLabel,
+  Grid,
+  Radio,
+  RadioGroup,
+  Tooltip,
+} from '../ui'
+import { Info } from '../icons'
 import { TimeZoneSelect, UserSelect } from '../selection'
 import { FormField } from '../forms'
 import * as _ from 'lodash'
 import { ISODateTimePicker } from '../util/ISOPickers'
-import makeStyles from '@mui/styles/makeStyles'
 import { useIsWidthDown } from '../util/useWidth'
 import { WizardFormValue } from './WizardForm'
 import { RotationType } from '../../schema'
-
-const useStyles = makeStyles(() => ({
-  fieldItem: {
-    marginLeft: '2.5em',
-  },
-  sunLabel: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  tooltip: {
-    fontSize: 12,
-  },
-}))
 
 interface WizardScheduleFormProps {
   value: WizardFormValue
@@ -46,7 +34,6 @@ export default function WizardScheduleForm({
   secondary,
 }: WizardScheduleFormProps): React.JSX.Element {
   const fullScreen = useIsWidthDown('md')
-  const classes = useStyles()
   const schedType = secondary ? 'secondary' : 'primary'
 
   const getScheduleField = (field: string): string => {
@@ -60,7 +47,7 @@ export default function WizardScheduleForm({
     if (currentSchedule.followTheSunRotation.enable === 'yes') {
       return (
         <React.Fragment>
-          <Grid item xs={12} className={classes.fieldItem}>
+          <Grid item xs={12} className='ml-2.5'>
             <FormField
               component={UserSelect}
               multiple
@@ -77,7 +64,7 @@ export default function WizardScheduleForm({
               value={currentSchedule.followTheSunRotation.users}
             />
           </Grid>
-          <Grid item xs={12} className={classes.fieldItem}>
+          <Grid item xs={12} className='ml-2.5'>
             <FormField
               component={TimeZoneSelect}
               name={getScheduleField('followTheSunRotation.timeZone')}
@@ -132,16 +119,14 @@ export default function WizardScheduleForm({
 
     return (
       <React.Fragment>
-        <Grid item xs={12} className={classes.fieldItem}>
+        <Grid item xs={12} className='ml-2.5'>
           <FormControl>
             <FormLabel>
               How often will your <b>{schedType}</b> schedule need to rotate?
             </FormLabel>
-            <i>
-              <FormHelperText>
-                At least two people are required to configure a rotation.
-              </FormHelperText>
-            </i>
+            <FormHelperText>
+              At least two people are required to configure a rotation.
+            </FormHelperText>
             <RadioGroup
               aria-label='Rotation?'
               row
@@ -170,17 +155,15 @@ export default function WizardScheduleForm({
                 label='Never*'
               />
             </RadioGroup>
-            <i>
-              <FormHelperText>
-                *Without rotating, all team members selected will be on call
-                simultaneously.
-              </FormHelperText>
-            </i>
+            <FormHelperText>
+              *Without rotating, all team members selected will be on call
+              simultaneously.
+            </FormHelperText>
           </FormControl>
         </Grid>
         {!hideRotationFields && (
           <React.Fragment>
-            <Grid item className={classes.fieldItem}>
+            <Grid item xs={12} className='ml-2.5'>
               <FormField
                 component={ISODateTimePicker}
                 name={getScheduleField('rotation.startDate')}
@@ -191,29 +174,24 @@ export default function WizardScheduleForm({
                 fullWidth={fullScreen}
               />
             </Grid>
-            <Grid item xs={12} className={classes.fieldItem}>
+            <Grid item xs={12} className='ml-2.5'>
               <FormControl>
-                <FormLabel className={classes.sunLabel}>
+                <FormLabel className='flex items-center'>
                   Does your&nbsp;<b>{schedType}</b>&nbsp;schedule need to have
                   follow the sun support?
                   <Tooltip
-                    classes={{ tooltip: classes.tooltip }}
                     data-cy='fts-tooltip'
                     disableFocusListener
                     placement='right'
+                    className='text-xs'
                     title={`
                     “Follow the sun” means that support literally follows the sun—
                     it's a type of global workflow in which alerts can be handled by
                     and passed between offices in different time zones to increase
                     responsiveness and reduce delays.
                   `}
-                    PopperProps={{
-                      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-                      // @ts-ignore
-                      'data-cy': 'fts-tooltip-popper',
-                    }}
                   >
-                    <InfoIcon color='primary' />
+                    <Info className='text-brand' data-cy='fts-tooltip' />
                   </Tooltip>
                 </FormLabel>
                 <RadioGroup
@@ -255,7 +233,7 @@ export default function WizardScheduleForm({
    */
   return (
     <React.Fragment>
-      <Grid item xs={12} className={classes.fieldItem}>
+      <Grid item xs={12} className='ml-2.5'>
         <FormField
           component={TimeZoneSelect}
           name={getScheduleField('timeZone')}
@@ -269,7 +247,7 @@ export default function WizardScheduleForm({
           required
         />
       </Grid>
-      <Grid item xs={12} className={classes.fieldItem}>
+      <Grid item xs={12} className='ml-2.5'>
         <FormField
           component={UserSelect}
           data-cy={getScheduleField('users')}

@@ -4,12 +4,7 @@ import { gql, useQuery, useMutation } from 'urql'
 import { nonFieldErrors } from '../util/errutil'
 import { GenericError } from '../error-pages'
 import FormDialog from '../dialogs/FormDialog'
-import {
-  Checkbox,
-  FormControl,
-  FormControlLabel,
-  FormHelperText,
-} from '@mui/material'
+import { Checkbox } from '../ui'
 
 const query = gql`
   query ($id: ID!) {
@@ -58,20 +53,16 @@ export default function IntegrationKeyDeleteDialog(props: {
   let form = null
   if (data?.integrationKey?.externalSystemName) {
     form = (
-      <FormControl style={{ width: '100%' }} error={confirmError}>
-        <FormControlLabel
-          control={
-            <Checkbox
-              checked={confirmed}
-              onChange={(e) => {
-                setConfirmed(e.target.checked)
-                setConfirmError(false)
-              }}
-            />
-          }
+      <div className='w-full'>
+        <Checkbox
+          checked={confirmed}
+          onChange={(e) => {
+            setConfirmed(e.target.checked)
+            setConfirmError(false)
+          }}
           label='I understand the consequences of deleting this key'
         />
-        <FormHelperText>
+        <p className={confirmError ? 'ga-error' : 'ga-help'}>
           {confirmError ? (
             'Please confirm'
           ) : (
@@ -80,8 +71,8 @@ export default function IntegrationKeyDeleteDialog(props: {
               {extSystemName}
             </React.Fragment>
           )}
-        </FormHelperText>
-      </FormControl>
+        </p>
+      </div>
     )
   }
 

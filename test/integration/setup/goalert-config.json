@@ -8,12 +8,6 @@
     "AccountSID": "test-sid",
     "AuthToken": "test-token"
   },
-  "SMTP": {
-    "Enable": true,
-    "From": "goalert@localhost",
-    "Address": "localhost:6105",
-    "DisableTLS": true
-  },
   "OIDC": {
     "Enable": true,
     "NewUsers": true,

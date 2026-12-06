@@ -1,7 +1,5 @@
 import React, { useState } from 'react'
-import { Chip, Grid, Typography } from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
+import { Chip, Typography } from '../../ui'
 import { DateTime } from 'luxon'
 import { gql, useQuery } from 'urql'
 import AdminMessageLogsControls from './AdminMessageLogsControls'
@@ -39,25 +37,27 @@ const query = gql`
   }
 `
 
-const useStyles = makeStyles((theme: Theme) => ({
-  containerDefault: {
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '100%',
-      transition: `max-width ${theme.transitions.duration.leavingScreen}ms ease`,
-    },
-  },
-  containerSelected: {
-    [theme.breakpoints.up('md')]: {
-      maxWidth: '70%',
-      transition: `max-width ${theme.transitions.duration.enteringScreen}ms ease`,
-    },
-  },
-}))
-
 const context = { suspense: false }
 
+/** Chip colours per log status; the token pairs read the same in dark mode. */
+const STATUS_CLASSES: Record<string, string> = {
+  success: 'border-ok/40 bg-ok-soft text-ok',
+  error: 'border-err/40 bg-err-soft text-err',
+  warning: 'border-warn/40 bg-warn-soft text-warn',
+  info: 'border-info/40 bg-info-soft text-info',
+}
+
+function statusClass(status: string): string {
+  const s = status.toLowerCase()
+  if (s.includes('deliver') || s.includes('sent') || s.includes('read'))
+    return STATUS_CLASSES.success
+  if (s.includes('fail')) return STATUS_CLASSES.error
+  if (s.includes('temp')) return STATUS_CLASSES.warning
+  if (s.includes('pend')) return STATUS_CLASSES.info
+  return STATUS_CLASSES.info
+}
+
 export default function AdminMessageLogsLayout(): React.JSX.Element {
-  const classes = useStyles()
   const [selectedLog, setSelectedLog] = useState<DebugMessage | null>(null)
 
   const [{ search, start, end }] = useMessageLogsParams()
@@ -81,47 +81,24 @@ export default function AdminMessageLogsLayout(): React.JSX.Element {
 
   function mapLogToListItem(log: DebugMessage): FlatListListItem {
     const status = toTitleCase(log.status)
-    const statusDict = {
-      success: {
-        backgroundColor: '#EDF6ED',
-        color: '#1D4620',
-      },
-      error: {
-        backgroundColor: '#FDEBE9',
-        color: '#611A15',
-      },
-      warning: {
-        backgroundColor: '#FFF4E5',
-        color: '#663C00',
-      },
-      info: {
-        backgroundColor: '#E8F4FD',
-        color: '#0E3C61',
-      },
-    }
-
-    let statusStyles
-    const s = status.toLowerCase()
-    if (s.includes('deliver')) statusStyles = statusDict.success
-    if (s.includes('sent')) statusStyles = statusDict.success
-    if (s.includes('read')) statusStyles = statusDict.success
-    if (s.includes('fail')) statusStyles = statusDict.error
-    if (s.includes('temp')) statusStyles = statusDict.warning
-    if (s.includes('pend')) statusStyles = statusDict.info
 
     return {
       onClick: () => setSelectedLog(log),
       selected: log.id === selectedLog?.id,
       title: `${log.type} Notification`,
       subText: (
-        <Grid container spacing={2} direction='column'>
-          <Grid item>Destination: {log.destination}</Grid>
-          {log.serviceName && <Grid item>Service: {log.serviceName}</Grid>}
-          {log.userName && <Grid item>User: {log.userName}</Grid>}
-          <Grid item>
-            <Chip label={status} style={statusStyles} />
-          </Grid>
-        </Grid>
+        <div className='flex min-w-0 flex-col gap-1'>
+          <span className='truncate'>Destination: {log.destination}</span>
+          {log.serviceName && (
+            <span className='truncate'>Service: {log.serviceName}</span>
+          )}
+          {log.userName && (
+            <span className='truncate'>User: {log.userName}</span>
+          )}
+          <span>
+            <Chip label={status} className={statusClass(status)} />
+          </span>
+        </div>
       ),
       secondaryAction: (
         <Typography variant='body2' component='div' color='textSecondary'>
@@ -137,20 +114,14 @@ export default function AdminMessageLogsLayout(): React.JSX.Element {
         onClose={() => setSelectedLog(null)}
         log={selectedLog}
       />
-      <Grid
-        container
-        spacing={2}
-        className={
-          selectedLog ? classes.containerSelected : classes.containerDefault
-        }
-      >
-        <Grid item xs={12}>
+      <div className='flex w-full min-w-0 flex-col gap-2'>
+        <div className='w-full min-w-0'>
           <AdminMessageLogsControls />
-        </Grid>
+        </div>
 
         <AdminMessageLogsGraph />
 
-        <Grid item xs={12}>
+        <div className='w-full min-w-0'>
           <ListPageControls
             nextCursor={nextCursor}
             onCursorChange={setCursor}
@@ -164,8 +135,8 @@ export default function AdminMessageLogsLayout(): React.JSX.Element {
               ),
             }}
           />
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </React.Fragment>
   )
 }

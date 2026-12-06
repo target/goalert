@@ -1,51 +1,33 @@
-import React, { useState, MouseEvent } from 'react'
-import Button from '@mui/material/Button'
-import IconButton from '@mui/material/IconButton'
-import Popover from '@mui/material/Popover'
-import FilterList from '@mui/icons-material/FilterList'
-import Hidden from '@mui/material/Hidden'
-import SwipeableDrawer from '@mui/material/SwipeableDrawer'
-import Switch from '@mui/material/Switch'
-import Grid from '@mui/material/Grid'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
-import { styles as globalStyles } from '../../styles/materialStyles'
-import Radio from '@mui/material/Radio'
-import RadioGroup from '@mui/material/RadioGroup'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import FormControl from '@mui/material/FormControl'
-import classnames from 'classnames'
+import React, { useState } from 'react'
+import { Button, IconButton, Switch, cx } from '../../ui'
+import { FilterList } from '../../icons'
 import { useURLParam, useResetURLParams } from '../../actions'
 import { useIsWidthDown } from '../../util/useWidth'
 
-const useStyles = makeStyles((theme: Theme) => ({
-  filterActions: globalStyles(theme).filterActions,
-  drawer: {
-    width: 'fit-content', // width placed on mobile drawer
-  },
-  grid: {
-    margin: '0.5em', // margin in grid container
-  },
-  gridItem: {
-    display: 'flex',
-    alignItems: 'center', // aligns text with toggles
-  },
-  formControl: {
-    width: '100%', // date pickers full width
-  },
-  popover: {
-    width: '17em', // width placed on desktop popover
-  },
-}))
+const STATUSES: Array<[string, string]> = [
+  ['active', 'Active'],
+  ['unacknowledged', 'Unacknowledged'],
+  ['acknowledged', 'Acknowledged'],
+  ['closed', 'Closed'],
+  ['all', 'All'],
+]
 
 interface AlertsListFilterProps {
   allowShowAll?: boolean
 }
 
-function AlertsListFilter(props: AlertsListFilterProps): React.JSX.Element {
-  const classes = useStyles()
+/**
+ * The "Filter Alerts" control rendered in the list toolbar.
+ *
+ * MUI's `Popover` + `SwipeableDrawer` pair (and the `Hidden` pair selecting
+ * between them) is replaced by a single panel that is anchored to its trigger —
+ * the same shape as `util/FilterContainer`, which is what the app's other
+ * filters use.
+ */
+export default function AlertsListFilter(
+  props: AlertsListFilterProps,
+): React.JSX.Element {
   const [show, setShow] = useState(false)
-  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null)
 
   const [filter, setFilter] = useURLParam<string>('filter', 'active')
   const [allServices, setAllServices] = useURLParam<boolean>(
@@ -58,150 +40,78 @@ function AlertsListFilter(props: AlertsListFilterProps): React.JSX.Element {
   )
   const resetAll = useResetURLParams('filter', 'allServices', 'fullTime') // don't reset search param
   const isMobile = useIsWidthDown('md')
-  const gridClasses = classnames(
-    classes.grid,
-    isMobile ? classes.drawer : classes.popover,
-  )
-
-  function handleOpenFilters(event: MouseEvent<HTMLButtonElement>): void {
-    setAnchorEl(event.currentTarget)
-    setShow(true)
-  }
-
-  function handleCloseFilters(): void {
-    setShow(false)
-  }
-
-  function renderFilters(): React.JSX.Element {
-    let favoritesFilter = null
-    if (props.allowShowAll) {
-      favoritesFilter = (
-        <FormControlLabel
-          control={
-            <Switch
-              aria-label='Include All Services Toggle'
-              data-cy='toggle-favorites'
-              checked={allServices}
-              onChange={() => setAllServices(!allServices)}
-            />
-          }
-          label='Include All Services'
-        />
-      )
-    }
-
-    const content = (
-      <Grid container spacing={2} className={gridClasses}>
-        <Grid item xs={12} className={classes.gridItem}>
-          <FormControl>
-            {favoritesFilter}
-            <FormControlLabel
-              control={
-                <Switch
-                  aria-label='Show full timestamps toggle'
-                  name='toggle-full-time'
-                  checked={showAsFullTime}
-                  onChange={() => setShowAsFullTime(!showAsFullTime)}
-                />
-              }
-              label='Show full timestamps'
-            />
-            {isMobile && (
-              <RadioGroup
-                aria-label='Alert Status Filters'
-                name='status-filters'
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <FormControlLabel
-                  value='active'
-                  control={<Radio />}
-                  label='Active'
-                />
-                <FormControlLabel
-                  value='unacknowledged'
-                  control={<Radio />}
-                  label='Unacknowledged'
-                />
-                <FormControlLabel
-                  value='acknowledged'
-                  control={<Radio />}
-                  label='Acknowledged'
-                />
-                <FormControlLabel
-                  value='closed'
-                  control={<Radio />}
-                  label='Closed'
-                />
-                <FormControlLabel value='all' control={<Radio />} label='All' />
-              </RadioGroup>
-            )}
-          </FormControl>
-        </Grid>
-        <Grid item xs={12} className={classes.filterActions}>
-          <Button onClick={resetAll}>Reset</Button>
-          <Button onClick={handleCloseFilters}>Done</Button>
-        </Grid>
-      </Grid>
-    )
-
-    // renders a popover on desktop, and a swipeable drawer on mobile devices
-    return (
-      <React.Fragment>
-        <Hidden mdDown>
-          <Popover
-            anchorEl={anchorEl}
-            open={!!anchorEl && show}
-            onClose={handleCloseFilters}
-            anchorOrigin={{
-              vertical: 'bottom',
-              horizontal: 'right',
-            }}
-            transformOrigin={{
-              vertical: 'top',
-              horizontal: 'right',
-            }}
-          >
-            {content}
-          </Popover>
-        </Hidden>
-        <Hidden mdUp>
-          <SwipeableDrawer
-            anchor='top'
-            disableDiscovery
-            disableSwipeToOpen
-            open={show}
-            onClose={handleCloseFilters}
-            onOpen={handleOpenFilters}
-            SlideProps={{
-              unmountOnExit: true,
-            }}
-          >
-            {content}
-          </SwipeableDrawer>
-        </Hidden>
-      </React.Fragment>
-    )
-  }
 
   /*
-   * Finds the parent toolbar DOM node and appends the options
-   * element to that node (after all the toolbar's children
-   * are done being rendered)
+   * The panel is anchored under its trigger. `FilterContainer` does the same,
+   * but this one also renders the mobile radio group, so the positioning is
+   * inlined rather than delegated.
    */
+  const panelClasses = cx(
+    'absolute top-full right-0 z-40 mt-1 flex flex-col gap-2 rounded-lg',
+    'border border-line bg-surface p-3 shadow-lg',
+    isMobile ? 'w-[calc(100vw-2rem)]' : 'w-[17em]',
+  )
 
   return (
-    <React.Fragment>
+    <span className='relative inline-flex'>
       <IconButton
         aria-label='Filter Alerts'
-        onClick={handleOpenFilters}
-        size='large'
+        aria-expanded={show}
+        aria-haspopup='dialog'
+        onClick={(): void => setShow(!show)}
+        title='Filter Alerts'
       >
         <FilterList />
       </IconButton>
-      {renderFilters()}
-    </React.Fragment>
+
+      {show && (
+        <div role='dialog' aria-label='Alert filters' className={panelClasses}>
+          {props.allowShowAll && (
+            <Switch
+              label='Include All Services'
+              aria-label='Include All Services Toggle'
+              data-cy='toggle-favorites'
+              checked={allServices}
+              onChange={(): void => setAllServices(!allServices)}
+            />
+          )}
+          <Switch
+            label='Show full timestamps'
+            aria-label='Show full timestamps toggle'
+            name='toggle-full-time'
+            checked={showAsFullTime}
+            onChange={(): void => setShowAsFullTime(!showAsFullTime)}
+          />
+
+          {isMobile && (
+            <fieldset className='border-0 p-0'>
+              <legend className='sr-only'>Alert Status Filters</legend>
+              {STATUSES.map(([value, label]) => (
+                <label key={value} className='ga-radio-row'>
+                  <input
+                    type='radio'
+                    className='mt-1 h-4 w-4 shrink-0 border-line-strong'
+                    name='status-filters'
+                    value={value}
+                    checked={filter === value}
+                    onChange={(): void => setFilter(value)}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+
+          <div className='flex justify-end gap-1'>
+            <Button variant='text' onClick={resetAll}>
+              Reset
+            </Button>
+            <Button variant='contained' onClick={(): void => setShow(false)}>
+              Done
+            </Button>
+          </div>
+        </div>
+      )}
+    </span>
   )
 }
-
-export default AlertsListFilter

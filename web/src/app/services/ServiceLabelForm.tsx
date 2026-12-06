@@ -1,7 +1,6 @@
 import React from 'react'
 import { FormContainer, FormField } from '../forms'
-import Grid from '@mui/material/Grid'
-import TextField from '@mui/material/TextField'
+import { Grid, TextField } from '../ui'
 import { LabelKeySelect } from '../selection/LabelKeySelect'
 import { Config } from '../util/RequireConfig'
 import { Label } from '../../schema'

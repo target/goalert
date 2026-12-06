@@ -8,15 +8,7 @@ import useOverrideNotices from './useOverrideNotices'
 import { OverrideDialogContext } from './ScheduleDetails'
 import { variantDetails } from './ScheduleOverrideCreateDialog'
 import ScheduleOverrideForm from './ScheduleOverrideForm'
-import {
-  FormControlLabel,
-  FormHelperText,
-  Grid,
-  Radio,
-  RadioGroup,
-} from '@mui/material'
-
-import makeStyles from '@mui/styles/makeStyles'
+import { cx } from '../ui'
 
 const mutation = gql`
   mutation ($input: CreateUserOverrideInput!) {
@@ -26,16 +18,8 @@ const mutation = gql`
   }
 `
 
-const useStyles = makeStyles({
-  variantItem: {
-    marginBottom: '.3rem',
-    marginTop: '.3rem',
-  },
-})
-
 export default function ScheduleOverrideDialog(props) {
   const { variantOptions = ['replace', 'remove', 'add', 'temp'] } = props
-  const classes = useStyles()
 
   const initialValue = {
     addUserID: '',
@@ -91,32 +75,39 @@ export default function ScheduleOverrideDialog(props) {
         <React.Fragment>
           {/* Step 0: Choose override variant page */}
           {step === 0 && (
-            <Grid item xs={12}>
-              <RadioGroup
-                required
-                aria-label='Choose an override action'
-                name='variant'
-                onChange={(e) => setActiveVariant(e.target.value)}
-                value={activeVariant}
-              >
-                {variantOptions.map((variant) => (
-                  <FormControlLabel
-                    key={variant}
-                    data-cy={`variant.${variant}`}
+            <fieldset
+              aria-label='Choose an override action'
+              className='mb-1 border-0 p-0'
+              required
+            >
+              <legend className='sr-only'>Choose an override action</legend>
+              {variantOptions.map((variant) => (
+                <div
+                  key={variant}
+                  className={cx('ga-radio-row', 'my-[.3rem]')}
+                  data-cy={`variant.${variant}`}
+                >
+                  <input
+                    id={`variant-${variant}`}
+                    type='radio'
+                    className='mt-1 h-4 w-4 shrink-0 border-line-strong'
+                    name='variant'
+                    checked={activeVariant === variant}
                     value={variant}
-                    control={<Radio />}
-                    label={
-                      <div className={classes.variantItem}>
-                        <div>{variantDetails[variant].name}</div>
-                        <FormHelperText>
-                          {variantDetails[variant].helperText}
-                        </FormHelperText>
-                      </div>
-                    }
+                    onChange={(e) => setActiveVariant(e.target.value)}
                   />
-                ))}
-              </RadioGroup>
-            </Grid>
+                  <label htmlFor={`variant-${variant}`} className='sr-only'>
+                    {variantDetails[variant].name}
+                  </label>
+                  <span>
+                    <span>{variantDetails[variant].name}</span>
+                    <span className='ga-help block'>
+                      {variantDetails[variant].helperText}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </fieldset>
           )}
           {/* Step 1: Schedule override based on variant selected */}
           {step === 1 && (

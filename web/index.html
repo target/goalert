@@ -8,7 +8,6 @@
     <meta http-equiv="x-goalert-git-commit" content="{{ .GitCommit }}" />
     <meta http-equiv="x-goalert-git-tree-state" content="{{ .GitTreeState }}" />
     <meta property="csp-nonce" content="{{ .Nonce }}" />
-    <link rel="stylesheet" html="{{ .Prefix }}/static/loading.css" />
 
     <title>{{ .ApplicationName }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -98,9 +97,30 @@
                   fill="#CC0000"
                 />
               </g>
-              <circle id="dot1" cx="201.5" cy="713.5" r="12.5" fill="#FEFEFE" />
-              <circle id="dot2" cx="273.5" cy="714.5" r="12.5" fill="#FEFEFE" />
-              <circle id="dot3" cx="345.5" cy="713.5" r="12.5" fill="#FEFEFE" />
+              <circle
+                id="dot1"
+                class="ga-jump-dot"
+                cx="201.5"
+                cy="713.5"
+                r="12.5"
+                fill="#FEFEFE"
+              />
+              <circle
+                id="dot2"
+                class="ga-jump-dot ga-jump-dot-2"
+                cx="273.5"
+                cy="714.5"
+                r="12.5"
+                fill="#FEFEFE"
+              />
+              <circle
+                id="dot3"
+                class="ga-jump-dot ga-jump-dot-3"
+                cx="345.5"
+                cy="713.5"
+                r="12.5"
+                fill="#FEFEFE"
+              />
             </g>
             <defs>
               <filter

@@ -1,8 +1,5 @@
 import React from 'react'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
-import Typography from '@mui/material/Typography'
+import { List, ListItem, ListItemText, Typography } from '../ui'
 import { omit } from 'lodash'
 import FormDialog from '../dialogs/FormDialog'
 import { nonFieldErrors, fieldErrors } from '../util/errutil'
@@ -92,6 +89,7 @@ function AdminDialog(props: AdminDialogProps): React.JSX.Element {
             <ListItem divider key={c.id} data-cy={'diff-' + c.id}>
               <ListItemText
                 disableTypography
+                primary={<Typography>{c.id}</Typography>}
                 secondary={
                   <Diff
                     oldValue={
@@ -107,9 +105,7 @@ function AdminDialog(props: AdminDialogProps): React.JSX.Element {
                     type={c.type === 'boolean' ? 'words' : 'chars'}
                   />
                 }
-              >
-                <Typography>{c.id}</Typography>
-              </ListItemText>
+              />
             </ListItem>
           ))}
           {changes.length === 0 && (

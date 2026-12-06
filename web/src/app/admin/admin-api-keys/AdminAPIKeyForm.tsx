@@ -1,10 +1,9 @@
 import React from 'react'
-import Grid from '@mui/material/Grid'
 import { FormContainer, FormField, HelperText } from '../../forms'
 import { FieldError } from '../../util/errutil'
 import { CreateGQLAPIKeyInput } from '../../../schema'
 import AdminAPIKeyExpirationField from './AdminAPIKeyExpirationField'
-import { TextField, MenuItem, FormControl } from '@mui/material'
+import { MenuItem, TextField } from '../../ui'
 import GraphQLEditor from '../../editor/GraphQLEditor'
 
 type AdminAPIKeyFormProps = {
@@ -23,11 +22,11 @@ export default function AdminAPIKeyForm(
   const queryError = props.errors.find((e) => e.field === 'query')?.message
   return (
     <FormContainer optionalLabels {...props}>
-      <Grid container spacing={2}>
-        <Grid item xs={12}>
+      <div className='flex w-full min-w-0 flex-col gap-2'>
+        <div className='w-full min-w-0'>
           <FormField fullWidth name='name' required component={TextField} />
-        </Grid>
-        <Grid item xs={12}>
+        </div>
+        <div className='w-full min-w-0'>
           <FormField
             fullWidth
             name='description'
@@ -38,8 +37,8 @@ export default function AdminAPIKeyForm(
             charCount={255}
             hint='Markdown Supported'
           />
-        </Grid>
-        <Grid item xs={12}>
+        </div>
+        <div className='w-full min-w-0'>
           <FormField
             fullWidth
             component={TextField}
@@ -55,8 +54,8 @@ export default function AdminAPIKeyForm(
               Admin
             </MenuItem>
           </FormField>
-        </Grid>
-        <Grid item xs={12}>
+        </div>
+        <div className='w-full min-w-0'>
           <FormField
             fullWidth
             component={AdminAPIKeyExpirationField}
@@ -65,23 +64,25 @@ export default function AdminAPIKeyForm(
             name='expiresAt'
             disabled={!props.create}
           />
-        </Grid>
-        <Grid item xs={12}>
-          <FormControl error={!!queryError} fullWidth>
+        </div>
+        <div className='w-full min-w-0'>
+          <span className='block w-full'>
             <GraphQLEditor
               value={props.value.query}
               readOnly={!props.create}
-              onChange={(query) => props.onChange({ ...props.value, query })}
+              onChange={(query: string): void =>
+                props.onChange({ ...props.value, query })
+              }
               minHeight='20em'
               maxHeight='20em'
             />
             <HelperText
               hint={props.create ? '' : '(read-only)'}
-              error={props.errors.find((e) => e.field === 'query')?.message}
+              error={queryError}
             />
-          </FormControl>
-        </Grid>
-      </Grid>
+          </span>
+        </div>
+      </div>
     </FormContainer>
   )
 }

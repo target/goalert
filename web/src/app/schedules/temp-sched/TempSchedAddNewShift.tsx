@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { Button, Checkbox, FormControlLabel, Grid } from '@mui/material'
-import Typography from '@mui/material/Typography'
-import ToggleIcon from '@mui/icons-material/CompareArrows'
+import { Button, Checkbox, Typography } from '../../ui'
+import { CompareArrows } from '../../icons'
 import _ from 'lodash'
 import { dtToDuration, Shift, TempSchedValue } from './sharedUtils'
 import { FormContainer, FormField } from '../../forms'
@@ -160,33 +159,30 @@ export default function TempSchedAddNewShift({
         value={shift}
         onChange={(val: Shift) => setShift(val)}
       >
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <Typography color='textSecondary'>Add Shift</Typography>
-          </Grid>
-          <Grid item xs={12}>
-            {/* Use a direct component instead of FormField for UserSelect */}
-            <UserSelect
-              fullWidth
-              label='Select Users'
-              multiple
-              value={selectedUsers}
-              name='userID'
-              onChange={(newValue: string[]) => setSelectedUsers(newValue)}
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <FormControlLabel
-              control={<Checkbox checked={custom} data-cy='toggle-custom' />}
-              label={
-                <Typography color='textSecondary' sx={{ fontStyle: 'italic' }}>
-                  Configure custom shift
-                </Typography>
-              }
-              onChange={() => setCustom(!custom)}
-            />
-          </Grid>
-          <Grid item xs={6}>
+        <div className='flex flex-col gap-4'>
+          <p className='text-sm text-ink-soft'>Add Shift</p>
+
+          <UserSelect
+            fullWidth
+            label='Select Users'
+            multiple
+            value={selectedUsers}
+            name='userID'
+            onChange={(newValue: string[]) => setSelectedUsers(newValue)}
+          />
+
+          <Checkbox
+            checked={custom}
+            data-cy='toggle-custom'
+            onChange={() => setCustom(!custom)}
+            label={
+              <Typography color='textSecondary' className='italic'>
+                Configure custom shift
+              </Typography>
+            }
+          />
+
+          <div className='grid grid-cols-2 gap-4'>
             <FormField
               fullWidth
               component={ISODateTimePicker}
@@ -212,8 +208,7 @@ export default function TempSchedAddNewShift({
               disabled={q.loading || !custom}
               hint={isLocalZone ? '' : fmtLocal(value?.start)}
             />
-          </Grid>
-          <Grid item xs={6}>
+
             {manualEntry ? (
               <FormField
                 fullWidth
@@ -233,7 +228,7 @@ export default function TempSchedAddNewShift({
                         <ClickableText
                           data-cy='toggle-duration-on'
                           onClick={() => setManualEntry(false)}
-                          endIcon={<ToggleIcon />}
+                          endIcon={<CompareArrows />}
                         >
                           Configure as duration
                         </ClickableText>
@@ -279,7 +274,7 @@ export default function TempSchedAddNewShift({
                     <ClickableText
                       data-cy='toggle-duration-off'
                       onClick={() => setManualEntry(true)}
-                      endIcon={<ToggleIcon />}
+                      endIcon={<CompareArrows />}
                     >
                       Configure as date/time
                     </ClickableText>
@@ -287,12 +282,12 @@ export default function TempSchedAddNewShift({
                 }
               />
             )}
-          </Grid>
-          <Grid item xs={12} container justifyContent='flex-end'>
+          </div>
+
+          <div className='flex justify-end'>
             <Button
               data-cy='add-shift'
-              color='secondary'
-              variant='contained'
+              size='small'
               onClick={handleAddShift}
               disabled={selectedUsers.length === 0}
             >
@@ -301,8 +296,8 @@ export default function TempSchedAddNewShift({
                 ? `(${selectedUsers.length} users)`
                 : ''}
             </Button>
-          </Grid>
-        </Grid>
+          </div>
+        </div>
       </FormContainer>
     </div>
   )

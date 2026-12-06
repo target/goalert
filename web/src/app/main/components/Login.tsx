@@ -1,13 +1,4 @@
-import React, { useState, useEffect } from 'react'
-import Button from '@mui/material/Button'
-import Grid from '@mui/material/Grid'
-import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import Divider from '@mui/material/Divider'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme, useTheme } from '@mui/material'
+import React, { useEffect, useState } from 'react'
 import { getParameterByName } from '../../util/query_param'
 import { pathPrefix, applicationName } from '../../env'
 
@@ -15,55 +6,6 @@ import logoImgSrc from '../../public/logos/lightmode_logo.svg'
 import darkModeLogoImgSrc from '../../public/logos/darkmode_logo.svg'
 
 const PROVIDERS_URL = pathPrefix + '/api/v2/identity/providers'
-
-const useStyles = makeStyles((theme: Theme) => ({
-  root: {
-    flexGrow: 1,
-    zIndex: 1,
-    position: 'relative',
-    display: 'flex',
-    backgroundColor: theme.palette.background.default,
-    height: '100%',
-  },
-  card: {
-    width: 'fit-content',
-    maxWidth: '30em',
-  },
-  center: {
-    position: 'fixed',
-    top: '40%',
-    left: '50%',
-    WebkitTransform: 'translate(-50%, -40%)',
-    transform: 'translateY(-50%, -40%)',
-    textAlign: 'center',
-  },
-  divider: {
-    width: '9em',
-  },
-  error: {
-    color: 'red',
-  },
-  footer: {
-    paddingBottom: '0.5em',
-  },
-  gridContainer: {
-    width: 'fit-content',
-  },
-  hasNext: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loginIcon: {
-    height: '1.5em',
-    width: '1.5em',
-    paddingRight: '0.5em',
-  },
-  or: {
-    paddingLeft: '1em',
-    paddingRight: '1em',
-  },
-}))
 
 type Field = {
   ID: string
@@ -81,11 +23,17 @@ type Provider = {
   URL: string
 }
 
+/*
+ * Full-screen login form. Mobile-first: a single centred card that fits a
+ * 375px viewport, with the provider forms stacked vertically.
+ */
 export default function Login(): React.JSX.Element {
-  const classes = useStyles()
-  const theme = useTheme()
   const [error, setError] = useState(getParameterByName('login_error') || '')
-  const [providers, setProviders] = useState([])
+  const [providers, setProviders] = useState<Provider[]>([])
+  const [dark, setDark] = useState(
+    typeof document !== 'undefined' &&
+      document.documentElement.classList.contains('dark'),
+  )
 
   useEffect(() => {
     // get providers
@@ -93,6 +41,17 @@ export default function Login(): React.JSX.Element {
       .then((res) => res.json())
       .then((data) => setProviders(data))
       .catch((err) => setError(err))
+
+    // Follow the theme, in case the user switches while logged out.
+    const observer = new MutationObserver(() =>
+      setDark(document.documentElement.classList.contains('dark')),
+    )
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+
+    return () => observer.disconnect()
   }, [])
 
   /*
@@ -105,18 +64,21 @@ export default function Login(): React.JSX.Element {
       Label: label, // placeholder text that is displayed to the use in the field
       Password: password, // indicates that a field should be treated as a password
       Required: required, // indicates that a field must not be empty
-      // Scannable: scannable todo: indicates that the field can be entered via QR-code scan
     } = field
 
     return (
-      <Grid key={id} item xs={12}>
-        <TextField
-          label={label}
+      <div key={id}>
+        <label className='ga-label' htmlFor={'login-' + id}>
+          {label}
+        </label>
+        <input
+          className='ga-input'
+          id={'login-' + id}
+          name={id}
           required={required}
           type={password ? 'password' : 'text'}
-          name={id}
         />
-      </Grid>
+      </div>
     )
   }
 
@@ -127,15 +89,15 @@ export default function Login(): React.JSX.Element {
     idx: number,
     len: number,
   ): React.JSX.Element | undefined {
-    if (idx + 1 < len) {
-      return (
-        <Grid item xs={12} className={classes.hasNext}>
-          <Divider className={classes.divider} />
-          <Typography className={classes.or}>or</Typography>
-          <Divider className={classes.divider} />
-        </Grid>
-      )
-    }
+    if (idx + 1 >= len) return
+
+    return (
+      <div className='my-4 flex items-center gap-3' key={'divider-' + idx}>
+        <div className='h-px flex-1 bg-line' />
+        <span className='text-sm text-ink-faint'>or</span>
+        <div className='h-px flex-1 bg-line' />
+      </div>
+    )
   }
 
   /*
@@ -158,91 +120,72 @@ export default function Login(): React.JSX.Element {
     if (hidden) return null
 
     // create login button
-    let loginButton = null
     const loginIcon = logoUrl ? (
-      <img alt='GoAlert' src={logoUrl} className={classes.loginIcon} />
+      <img alt='GoAlert' className='h-5 w-5' src={logoUrl} />
     ) : null
-    if (fields) {
-      loginButton = (
-        <Button type='submit' variant='contained'>
-          Login
-        </Button>
-      )
-    } else {
-      loginButton = (
-        <Button type='submit' variant='contained'>
-          {loginIcon}
-          Login with {title}
-        </Button>
-      )
-    }
 
-    let form = null
-    if (fields && fields.length) {
+    const loginButton = (
+      <button className='ga-btn ga-btn-primary w-full' type='submit'>
+        {loginIcon}
+        {fields?.length ? 'Login' : `Login with ${title}`}
+      </button>
+    )
+
+    let form = loginButton
+    if (fields?.length) {
       form = (
-        <Grid container spacing={2}>
+        <div className='flex flex-col gap-3'>
           {fields.map((field: Field) => renderField(field))}
-          <Grid item xs={12}>
-            {loginButton}
-          </Grid>
-        </Grid>
+          {loginButton}
+        </div>
       )
-    } else {
-      form = loginButton
     }
 
     return (
       <React.Fragment key={idx}>
-        <Grid item xs={12}>
-          <form action={url} method='post' id={'auth-' + id}>
-            {form}
-          </form>
-        </Grid>
+        <form
+          action={url}
+          className={fields?.length ? 'flex flex-col gap-3' : undefined}
+          id={'auth-' + id}
+          method='post'
+        >
+          {form}
+        </form>
         {renderHasNextDivider(idx, len)}
       </React.Fragment>
     )
   }
 
-  // error message if GET fails
-  let errorJSX = null
-  if (error) {
-    errorJSX = (
-      <Grid item xs={12}>
-        <Typography variant='subtitle1' className={classes.error}>
-          {error.toString()}
-        </Typography>
-      </Grid>
-    )
-  }
-
-  const logo =
-    theme.palette.mode === 'dark' ? (
-      <img src={darkModeLogoImgSrc} height={61} alt='GoAlert' />
-    ) : (
-      <img src={logoImgSrc} height={61} alt='GoAlert' />
-    )
+  const logo = dark ? (
+    <img alt='GoAlert' src={darkModeLogoImgSrc} height={61} />
+  ) : (
+    <img alt='GoAlert' src={logoImgSrc} height={61} />
+  )
 
   return (
-    <div className={classes.root}>
-      <div className={classes.center}>
-        <Card className={classes.card}>
-          <CardContent>
-            <Grid container spacing={2} className={classes.gridContainer}>
-              <Grid container sx={{ justifyContent: 'center' }}>
-                <Grid item>{logo}</Grid>
-                <Grid item sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Typography variant='h5' sx={{ pl: 1 }}>
-                    <b>{applicationName}</b>
-                  </Typography>
-                </Grid>
-              </Grid>
-              {providers.map((provider, idx) =>
-                renderProvider(provider, idx, providers.length),
-              )}
-              {errorJSX}
-            </Grid>
-          </CardContent>
-        </Card>
+    <div
+      className='flex min-h-full w-full items-center justify-center bg-canvas p-4'
+      id='login-page'
+    >
+      <div className='ga-card w-full max-w-sm p-6'>
+        <div className='mb-6 flex items-center justify-center gap-2'>
+          {logo}
+          <span className='text-xl font-bold'>
+            <b>{applicationName}</b>
+          </span>
+        </div>
+
+        <div className='flex flex-col gap-4'>
+          {providers.map((provider, idx) =>
+            renderProvider(provider, idx, providers.length),
+          )}
+
+          {error && (
+            <p className='text-center text-sm font-medium text-err'>
+              {error.toString()}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -551,6 +551,11 @@ func getConfig(ctx context.Context) (Config, error) {
 
 		HTTPPrefix: viper.GetString("http-prefix"),
 
+		EventHubConnectionString: viper.GetString("eventhub-connection"),
+		EventHubName:             viper.GetString("eventhub-name"),
+		EventHubConsumerGroup:    viper.GetString("eventhub-consumer-group"),
+		EventHubStartAtEarliest:  viper.GetBool("eventhub-start-at-earliest"),
+
 		TwilioBaseURL: viper.GetString("twilio-base-url"),
 
 		StorageObjects: viper.GetString("storage-objects"),
@@ -668,10 +673,15 @@ func init() {
 
 	RootCmd.Flags().String("twilio-base-url", def.TwilioBaseURL, "Override the Twilio API URL.")
 
+	RootCmd.Flags().String("eventhub-connection", def.EventHubConnectionString, "An Azure Event Hubs connection string. Set (with EventHub.Enable in the config) to receive alerts from an Event Hub.")
+	RootCmd.Flags().String("eventhub-name", def.EventHubName, "The name of the Event Hub to read. Only needed if the connection string does not name one.")
+	RootCmd.Flags().String("eventhub-consumer-group", def.EventHubConsumerGroup, "The Event Hub consumer group to read from. Defaults to $Default.")
+	RootCmd.Flags().Bool("eventhub-start-at-earliest", def.EventHubStartAtEarliest, "Read an uncheckpointed Event Hub partition from its first event instead of the newest one.")
+
 	RootCmd.Flags().String("region-name", "", "Name of region for message processing (case sensitive). Only one instance per-region-name will process outgoing messages.")
 	_ = RootCmd.Flags().MarkDeprecated("region-name", "one instance at a time runs the engine and sends messages, whatever its region.")
 
-	RootCmd.PersistentFlags().String("storage-objects", "", "Where GoAlert keeps its data: the URL of an object store, such as gs://BUCKET/PREFIX (see docs/storage-backends.md).")
+	RootCmd.PersistentFlags().String("storage-objects", "", "Where GoAlert keeps its data: the URL of an object store, such as firestore://PROJECT/(default)/PREFIX (see docs/storage-backends.md).")
 	RootCmd.PersistentFlags().String("storage-log", "", "What decides commits: empty for the Delta log in the object store, or the URL of a log (see docs/storage-backends.md).")
 	RootCmd.PersistentFlags().String("pod-name", "", "Names this instance in the commits it writes (default is the host's name).")
 

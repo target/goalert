@@ -6,7 +6,7 @@ Most options in GoAlert are configured through the UI in the Admin page. In this
 those options will be referenced in the format: `<Section.Option Name>` where `Section` is the section/header within the admin page and
 `Option Name` refers to the label of the individual option being referenced.
 
-The only hard requirement for GoAlert is a place to keep its data: an object store such as a GCS bucket or an Azure storage account, where GoAlert keeps a Delta table ([storage-backends.md](./storage-backends.md) lists every option).
+The only hard requirement for GoAlert is a place to keep its data: a Cloud Firestore database or an object store, where GoAlert keeps a Delta table ([storage-backends.md](./storage-backends.md) lists every option).
 
 ### Running Behind a Proxy
 
@@ -14,10 +14,10 @@ When running GoAlert behind a reverse proxy, make sure the `--public-url` includ
 
 ## Storage
 
-GoAlert keeps all of its data in one Delta table in the storage that `--storage-objects` names, for example `gs://BUCKET/PREFIX` or an Azure URL ([storage-backends.md](./storage-backends.md)). Every instance of one GoAlert must name the same storage, and no other program may write to it. Create it once, before the first start:
+GoAlert keeps all of its data in one Delta table in the storage that `--storage-objects` names, for example `firestore://PROJECT/(default)/goalert` ([storage-backends.md](./storage-backends.md)). Every instance of one GoAlert must name the same storage, and no other program may write to it. Create it once, before the first start:
 
 ```bash
-goalert create-storage --storage-objects gs://my-bucket/goalert
+goalert create-storage --storage-objects firestore://my-project/(default)/goalert
 ```
 
 Nothing else creates it, so an instance pointed at the wrong place fails to start instead of starting a second, empty GoAlert.
@@ -34,18 +34,18 @@ It can be set to any value as it is internally passed through a key derivation f
 
 To run GoAlert, you can start the binary directly, or from a container image. You will need to specify the `--storage-objects`, `--public-url`, and `--data-encryption-key` you plan to use.
 
-The following examples use `gs://my-bucket/goalert` and `super-awesome-secret-key` respectively.
+The following examples use `firestore://my-project/(default)/goalert` and `super-awesome-secret-key` respectively.
 
 Binary:
 
 ```bash
-goalert --storage-objects gs://my-bucket/goalert --data-encryption-key super-awesome-secret-key --public-url https://goalert.example.com
+goalert --storage-objects "firestore://my-project/(default)/goalert" --data-encryption-key super-awesome-secret-key --public-url https://goalert.example.com
 ```
 
 Container:
 
 ```bash
-docker run -p 8081:8081 -e GOALERT_STORAGE_OBJECTS=gs://my-bucket/goalert -e GOALERT_DATA_ENCRYPTION_KEY=super-awesome-secret-key -e GOALERT_PUBLIC_URL=https://goalert.example.com goalert/goalert
+docker run -p 8081:8081 -e GOALERT_STORAGE_OBJECTS=firestore://my-project/(default)/goalert -e GOALERT_DATA_ENCRYPTION_KEY=super-awesome-secret-key -e GOALERT_PUBLIC_URL=https://goalert.example.com goalert/goalert
 ```
 
 You should see a `Listening.` message and an engine cycle start and end.
@@ -80,7 +80,7 @@ Flags:
 Global Flags:
       --data-encryption-key string       Encryption key for sensitive data like signing keys. Used for encrypting new and decrypting existing data.
       --data-encryption-key-old string   Fallback key. Used for decrypting existing data only.
-      --storage-objects string           Where GoAlert keeps its data: the URL of an object store, such as gs://BUCKET/PREFIX (see docs/storage-backends.md).
+      --storage-objects string           Where GoAlert keeps its data: the URL of an object store, such as firestore://PROJECT/(default)/PREFIX (see docs/storage-backends.md).
       --storage-log string               What decides commits: empty for the Delta log in the object store, or the URL of a log (see docs/storage-backends.md).
       --json                             Log in JSON format.
       --stack-traces                     Enables stack traces with all error logs.
@@ -172,7 +172,7 @@ Additional options are available for running GoAlert in the form of CLI flags. T
 | Flag                         | Environment Variable               | Description                                                                                                                                                                   |
 | ---------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **`--public-url`**           | `GOALERT_PUBLIC_URL`               | Externally routable URL to the application. Used for validating callback requests, links, auth, and prefix calculation.                                                       |
-| **`--storage-objects`**    | `GOALERT_STORAGE_OBJECTS`          | Where GoAlert keeps its data: the URL of an object store, such as gs://BUCKET/PREFIX (see docs/storage-backends.md).                                                          |
+| **`--storage-objects`**    | `GOALERT_STORAGE_OBJECTS`          | Where GoAlert keeps its data: the URL of an object store, such as firestore://PROJECT/(default)/PREFIX (see docs/storage-backends.md).                                                          |
 | `--storage-log`              | `GOALERT_STORAGE_LOG`              | What decides commits: empty for the Delta log in the object store, or the URL of a log (see docs/storage-backends.md).                                                        |
 | `--pod-name`                 | `GOALERT_POD_NAME`                 | Names this instance in the commits it writes (default is the host's name).                                                                                                    |
 | `--data-encryption-key`      | `GOALERT_DATA_ENCRYPTION_KEY`      | Used to generate an encryption key for sensitive data like signing keys. Can be any length.                                                                                    |

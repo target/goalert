@@ -1,9 +1,9 @@
 import React from 'react'
 import { gql, useQuery, useMutation } from 'urql'
-import { Button, Grid } from '@mui/material'
 import { DateTime } from 'luxon'
 import Notices, { Notice } from '../details/Notices'
 import { Time } from '../util/Time'
+import { Button } from '../ui'
 
 const query = gql`
   query serviceMaintenanceQuery($serviceID: ID!) {
@@ -30,7 +30,7 @@ interface ServiceMaintenanceNoticeProps {
   extraNotices?: Notice[]
 }
 
-// assumed that this is rendered within a Grid container
+// assumed that this is rendered within a grid item
 export default function ServiceNotices({
   serviceID,
   extraNotices = [],
@@ -85,8 +85,8 @@ export default function ServiceNotices({
   }
 
   return (
-    <Grid item sx={{ width: '100%' }}>
+    <div className='w-full'>
       <Notices notices={notices} />
-    </Grid>
+    </div>
   )
 }

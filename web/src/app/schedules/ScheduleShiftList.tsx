@@ -1,16 +1,5 @@
 import { gql, useQuery } from 'urql'
-import { GroupAdd } from '@mui/icons-material'
-import {
-  Button,
-  Card,
-  FormControlLabel,
-  Grid,
-  Switch,
-  TextField,
-  MenuItem,
-  Tooltip,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
+import { Button, Card, MenuItem, Switch, TextField, Tooltip } from '../ui'
 import { DateTime, DateTimeFormatOptions, Duration, Interval } from 'luxon'
 import React, { Suspense, useCallback, useMemo, useState } from 'react'
 import CreateFAB from '../lists/CreateFAB'
@@ -32,6 +21,7 @@ import {
 import TempSchedDialog from './temp-sched/TempSchedDialog'
 import CompList from '../lists/CompList'
 import { CompListItemText } from '../lists/CompListItems'
+import { GroupAdd } from '../icons'
 
 // query name is important, as it's used for refetching data after mutations
 const query = gql`
@@ -62,12 +52,6 @@ const durString = (dur: Duration): string => {
   return `${dur.days} day${dur.days > 1 ? 's' : ''}`
 }
 
-const useStyles = makeStyles({
-  datePicker: {
-    width: '100%',
-  },
-})
-
 interface ScheduleShiftListProps {
   scheduleID: string
 }
@@ -77,7 +61,6 @@ const context = { suspense: false }
 function ScheduleShiftList({
   scheduleID,
 }: ScheduleShiftListProps): JSX.Element {
-  const classes = useStyles()
   const isMobile = useIsWidthDown('md')
 
   const [specifyDuration, setSpecifyDuration] = useState(false)
@@ -284,6 +267,23 @@ function ScheduleShiftList({
     const clamp = (min: number, max: number, value: number): number =>
       Math.min(max, Math.max(min, value))
 
+    const onChangeValue = (value: string): void => {
+      if (value === 'SPECIFY') setSpecifyDuration(true)
+      else setDuration(value)
+    }
+
+    const onDurationDaysChange = (value: string): void => {
+      setIsClear(value === '')
+      if (Number.isNaN(parseInt(value, 10))) {
+        return
+      }
+      setDuration(
+        Duration.fromObject({
+          days: clamp(1, 30, parseInt(value, 10)),
+        }).toISO(),
+      )
+    }
+
     if (quickOptions.includes(duration) && !specifyDuration) {
       return (
         <TextField
@@ -292,10 +292,7 @@ function ScheduleShiftList({
           label='Time Limit'
           disabled={activeOnly}
           value={duration}
-          onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-            if (e.target.value === 'SPECIFY') setSpecifyDuration(true)
-            else setDuration(e.target.value)
-          }}
+          onChange={onChangeValue}
         >
           {quickOptions.map((opt) => (
             <MenuItem value={opt} key={opt}>
@@ -312,20 +309,10 @@ function ScheduleShiftList({
         label='Time Limit (days)'
         value={isClear ? '' : Duration.fromISO(duration).as('days')}
         disabled={activeOnly}
-        InputProps={{ inputProps: { min: 1, max: 30 } }}
+        inputProps={{ min: 1, max: 30 }}
         type='number'
         onBlur={() => setIsClear(false)}
-        onChange={(e) => {
-          setIsClear(e.target.value === '')
-          if (Number.isNaN(parseInt(e.target.value, 10))) {
-            return
-          }
-          setDuration(
-            Duration.fromObject({
-              days: clamp(1, 30, parseInt(e.target.value, 10)),
-            }).toISO(),
-          )
-        }}
+        onChange={onDurationDaysChange}
       />
     )
   }
@@ -339,7 +326,7 @@ function ScheduleShiftList({
         onDeleteTempSched: () => {},
       }}
     >
-      <Card style={{ width: '100%' }}>
+      <Card className='w-full'>
         <CompList
           note={note}
           action={
@@ -350,44 +337,31 @@ function ScheduleShiftList({
                   setSpecifyDuration(false)
                 }}
               >
-                <Grid item xs={12}>
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        checked={activeOnly}
-                        onChange={(e) => setActiveOnly(e.target.checked)}
-                        value='activeOnly'
-                      />
-                    }
-                    label='Active shifts only'
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  <ISODatePicker
-                    className={classes.datePicker}
-                    disabled={activeOnly}
-                    label='Start Date'
-                    name='filterStart'
-                    value={start}
-                    onChange={(v: string) => setStart(v)}
-                    fullWidth
-                  />
-                </Grid>
-                <Grid item xs={12}>
-                  {renderDurationSelector()}
-                </Grid>
-                <Grid item xs={12}>
-                  <UserSelect
-                    label='Filter users...'
-                    multiple
-                    value={userFilter}
-                    onChange={setUserFilter}
-                  />
-                </Grid>
+                <Switch
+                  label='Active shifts only'
+                  name='activeOnly'
+                  checked={activeOnly}
+                  onChange={(e) => setActiveOnly(e.target.checked)}
+                />
+                <ISODatePicker
+                  disabled={activeOnly}
+                  label='Start Date'
+                  name='filterStart'
+                  value={start}
+                  onChange={(v: string) => setStart(v)}
+                  fullWidth
+                />
+                {renderDurationSelector()}
+                <UserSelect
+                  label='Filter users...'
+                  multiple
+                  value={userFilter}
+                  onChange={setUserFilter}
+                />
               </FilterContainer>
               {!isMobile && (
                 <Button
-                  variant='contained'
+                  size='small'
                   startIcon={<GroupAdd />}
                   onClick={() =>
                     setOverrideDialog({
@@ -395,7 +369,6 @@ function ScheduleShiftList({
                       removeUserReadOnly: false,
                     })
                   }
-                  sx={{ ml: 1 }}
                 >
                   Create Override
                 </Button>

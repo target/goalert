@@ -48,6 +48,10 @@ export GOALERT_PUBLIC_URL := $(PUBLIC_URL)
 EXPERIMENTAL ?=
 export GOALERT_EXPERIMENTAL ?= $(EXPERIMENTAL)
 
+# npm puts node_modules/.bin on the PATH of the scripts it runs, but a direct
+# `npm run <bin>` invocation from a recipe needs it too.
+export PATH := $(abspath node_modules/.bin):$(PATH)
+
 ifeq ($(CI), 1)
 PROD_CY_PROC = Procfile.cypress.ci
 endif
@@ -85,18 +89,13 @@ $(BIN_DIR)/tools/protoc: protoc.version
 	go tool gettool -t protoc -v $(shell cat protoc.version) -o $@
 
 
-$(BIN_DIR)/tools/mailpit: mailpit.version
-	go tool gettool -t mailpit -v $(shell cat mailpit.version) -o $@
-
-$(BIN_DIR)/tools/bun: bun.version
-	go tool gettool -t bun -v $(shell cat bun.version) -o $@
-
-bun.lock: $(BIN_DIR)/tools/bun
-	$(BIN_DIR)/tools/bun install
-	touch "$@"
-
-node_modules: $(BIN_DIR)/tools/bun package.json bun.lock
-	$(BIN_DIR)/tools/bun install
+# JS dependencies are installed by npm (bun is gone from the toolchain); npm
+# ships with node, so there is no gettool rule here.
+#
+# --legacy-peer-deps: @graphiql/react pins react-compiler-runtime, whose peer
+# range conflicts with the react version this repo uses.
+node_modules: package.json package-lock.json
+	npm install --legacy-peer-deps
 	touch "$@"
 
 $(BIN_DIR)/tools/prometheus: prometheus.version
@@ -106,7 +105,7 @@ bin/cyserver.cover: $(GO_DEPS)
 	go build -cover -coverpkg=./... -o $@ ./devtools/cyserver
 
 cypress: bin/cyserver.cover $(NODE_DEPS) web/src/schema.d.ts $(BIN_DIR)/build/integration/cypress/plugins/index.js node_modules
-	$(BIN_DIR)/tools/bun run cypress install
+	npx cypress install
 
 cy-wide: cypress ## Start cypress tests in desktop mode with dev build in UI mode
 	GOALERT_VERSION=$(GIT_VERSION) CONTAINER_TOOL=$(CONTAINER_TOOL) CYPRESS_viewportWidth=1440 CYPRESS_viewportHeight=900 go tool runproc -f Procfile.cypress
@@ -128,7 +127,7 @@ cy-mobile-prod-run: web/src/build/static/app.js cypress ## Start cypress tests i
 .PHONY: build-env-test-all
 build-env-test-all: ## Build the test environment and run all tests
 	docker build -t goalert-env-test devtools/ci/dockerfiles/build-env
-	mkdir -p bin/container/bin bin/container/ui-build bin/container/cypress bin/container/node_modules bin/container/storybook bin/container/coverage bin/container/cache bin/container/bun-cache bin/container/go-cache bin/container/smoke-db-dump
+	mkdir -p bin/container/bin bin/container/ui-build bin/container/cypress bin/container/node_modules bin/container/storybook bin/container/coverage bin/container/cache bin/container/npm-cache bin/container/go-cache bin/container/smoke-db-dump
 	docker run -it --rm \
 
 		-e IGNORE_CHANGES=$(IGNORE_CHANGES) \
@@ -140,7 +139,7 @@ build-env-test-all: ## Build the test environment and run all tests
 		-v $(PWD)/bin/container/storybook:/goalert/storybook-static \
 		-v $(PWD)/bin/container/coverage:/goalert/test/coverage \
 		-v $(PWD)/bin/container/cache:/home/user/.cache \
-		-v $(PWD)/bin/container/bun-cache:/home/user/.bun \
+		-v $(PWD)/bin/container/npm-cache:/home/user/.npm \
 		-v $(PWD)/bin/container/go-cache:/go/pkg/mod \
 		-v $(PWD)/bin/container/smoke-db-dump:/goalert/test/smoke/smoketest_db_dump \
 		-w /goalert \
@@ -153,11 +152,11 @@ web/src/schema.d.ts: graphql2/schema.graphql graphql2/graph/*.graphqls web/src/g
 help: ## Show all valid options
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m\033[0m\n"} /^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
 
-start: check_arch bin/goalert $(NODE_DEPS) web/src/schema.d.ts $(BIN_DIR)/tools/prometheus $(BIN_DIR)/tools/mailpit ## Start the developer version of the application
+start: check_arch bin/goalert $(NODE_DEPS) web/src/schema.d.ts $(BIN_DIR)/tools/prometheus ## Start the developer version of the application
 	test -d $(DEV_STORAGE_DIR) || $(MAKE) $(MFLAGS) dev-storage
 	GOALERT_STORAGE_OBJECTS=$(DEV_STORAGE) GOALERT_VERSION=$(GIT_VERSION) GOALERT_STRICT_EXPERIMENTAL=1 go tool runproc -f Procfile -l Procfile.local
 
-start-prod: web/src/build/static/app.js $(BIN_DIR)/tools/prometheus $(BIN_DIR)/tools/mailpit ## Start the production version of the application
+start-prod: web/src/build/static/app.js $(BIN_DIR)/tools/prometheus ## Start the production version of the application
 	# force rebuild to ensure build-flags are set
 	touch cmd/goalert/main.go
 	$(MAKE) $(MFLAGS) bin/goalert BUNDLE=1
@@ -178,13 +177,13 @@ reset-integration: bin/goalert.cover
 	cat test/integration/setup/goalert-config.json | GOCOVERDIR=test/coverage/integration/reset ./bin/goalert.cover set-config --allow-empty-data-encryption-key --storage-objects="$(INT_STORAGE)"
 	rm -f *.session.json
 
-start-integration: web/src/build/static/app.js bin/goalert bin/runproc $(BIN_DIR)/tools/prometheus $(BIN_DIR)/tools/mailpit reset-integration
+start-integration: web/src/build/static/app.js bin/goalert bin/runproc $(BIN_DIR)/tools/prometheus reset-integration
 	GOALERT_STORAGE_OBJECTS="$(INT_STORAGE)" ./bin/runproc -f Procfile.integration
 
 jest: $(NODE_DEPS)
-	$(BIN_DIR)/tools/bun test web $(JEST_ARGS)
+	npx jest --rootDir web/src $(JEST_ARGS)
 
-test: $(NODE_DEPS) jest $(BIN_DIR)/tools/mailpit ## Run all unit tests
+test: $(NODE_DEPS) jest ## Run all unit tests
 	rm -rf $(PWD)/test/coverage/unit
 	mkdir -p $(PWD)/test/coverage/unit
 	go test -coverpkg=./... -short ./... -args -test.gocoverdir=$(PWD)/test/coverage/unit
@@ -193,9 +192,9 @@ check: check-go check-js ## Run all lint checks
 	./devtools/ci/tasks/scripts/codecheck.sh
 
 check-js: generate $(NODE_DEPS)
-	$(BIN_DIR)/tools/bun -b run fmt
-	$(BIN_DIR)/tools/bun -b run lint
-	$(BIN_DIR)/tools/bun -b run check
+	npm run fmt
+	npm run lint
+	npm run check
 
 check-go: generate $(BIN_DIR)/tools/golangci-lint
 	@go mod tidy
@@ -224,26 +223,26 @@ test-smoke: smoketest
 test-unit: test
 
 test-components:  $(NODE_DEPS)
-	$(BIN_DIR)/tools/bun run -b build-storybook --test --quiet 2>/dev/null
-	$(BIN_DIR)/tools/bun run -b playwright install chromium
-	$(BIN_DIR)/tools/bun run concurrently -k -s first -n "SB,TEST" -c "magenta,blue" \
-		"$(BIN_DIR)/tools/bun run -b serve -l tcp://127.0.0.1:6008 -L storybook-static" \
-		"$(WAITFOR) tcp://localhost:6008 && $(BIN_DIR)/tools/bun run test-storybook --ci --url http://127.0.0.1:6008 --maxWorkers 2"
+	npm run build-storybook -- --test --quiet 2>/dev/null
+	npx playwright install chromium
+	npx concurrently -k -s first -n "SB,TEST" -c "magenta,blue" \
+		"npx serve -l tcp://127.0.0.1:6008 -L storybook-static" \
+		"$(WAITFOR) tcp://localhost:6008 && npm run test-storybook -- --ci --url http://127.0.0.1:6008 --maxWorkers 2"
 
 storybook: $(NODE_DEPS) # Start the Storybook UI
-	$(BIN_DIR)/tools/bun -b run storybook
+	npm run storybook
 
-playwright-run: $(NODE_DEPS) web/src/build/static/app.js bin/goalert.cover web/src/schema.d.ts $(BIN_DIR)/tools/prometheus $(BIN_DIR)/tools/mailpit reset-integration ## Start playwright tests in headless mode
+playwright-run: $(NODE_DEPS) web/src/build/static/app.js bin/goalert.cover web/src/schema.d.ts $(BIN_DIR)/tools/prometheus reset-integration ## Start playwright tests in headless mode
 	rm -rf test/coverage/integration/playwright
 	mkdir -p test/coverage/integration/playwright
-	$(BIN_DIR)/tools/bun run playwright install chromium
-	GOCOVERDIR=test/coverage/integration/playwright $(BIN_DIR)/tools/bun run playwright test
+	npx playwright install chromium
+	GOCOVERDIR=test/coverage/integration/playwright npx playwright test
 
-playwright-ui: $(NODE_DEPS) web/src/build/static/app.js bin/goalert web/src/schema.d.ts $(BIN_DIR)/tools/prometheus reset-integration $(BIN_DIR)/tools/mailpit ## Start the Playwright UI
-	$(BIN_DIR)/tools/bun run playwright install chromium
-	$(BIN_DIR)/tools/bun run playwright test --ui
+playwright-ui: $(NODE_DEPS) web/src/build/static/app.js bin/goalert web/src/schema.d.ts $(BIN_DIR)/tools/prometheus reset-integration ## Start the Playwright UI
+	npx playwright install chromium
+	npx playwright test --ui
 
-smoketest: $(BIN_DIR)/tools/mailpit
+smoketest:
 	rm -rf test/coverage/smoke
 	mkdir -p test/coverage/smoke
 	(cd test/smoke && go test -coverpkg=../../... -parallel 10 -timeout 20m -args -test.gocoverdir=$(PWD)/test/coverage/smoke)
@@ -255,7 +254,7 @@ web/src/build/static/app.js: $(NODE_DEPS)
 	cp -f web/src/app/public/icons/favicon-* web/src/app/public/logos/lightmode_* web/src/app/public/logos/darkmode_* web/src/build/static/
 	# used for email templates
 	cp web/src/app/public/logos/goalert-alt-logo.png web/src/build/static/
-	GOALERT_VERSION=$(GIT_VERSION) $(BIN_DIR)/tools/bun run esbuild --prod
+	GOALERT_VERSION=$(GIT_VERSION) npm run esbuild -- --prod
 	touch "$@"
 
 notification/desttype_string.go: notification/desttype.go
@@ -268,7 +267,7 @@ clean: ## Clean up build artifacts
 	rm -rf bin node_modules web/src/node_modules .pnp.cjs .pnp.loader.mjs web/src/build/static .yarn storybook-static
 
 vscode:
-	echo "make vscode is no longer necessary since the migration to bun"
+	echo "make vscode is no longer necessary: GoAlert resolves JS dependencies from node_modules via npm"
 
 test/coverage/total.out: test/coverage/integration/*/* test/coverage/*/* Makefile
 	rm -rf test/coverage/total

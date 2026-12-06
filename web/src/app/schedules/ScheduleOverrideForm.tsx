@@ -1,7 +1,7 @@
 import React from 'react'
 import { gql, useQuery } from 'urql'
 import { FormContainer, FormField } from '../forms'
-import { Grid, Typography } from '@mui/material'
+import { Grid, Typography } from '../ui'
 
 import { UserSelect } from '../selection'
 import { mapOverrideUserError } from './util'
@@ -123,7 +123,7 @@ export default function ScheduleOverrideForm(
           </Grid>
         )}
         <Grid item xs={12}>
-          <Typography color='textSecondary' sx={{ fontStyle: 'italic' }}>
+          <Typography color='textSecondary' className='italic'>
             Times shown in schedule timezone ({zone || '...'})
           </Typography>
         </Grid>

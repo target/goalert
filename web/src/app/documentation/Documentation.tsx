@@ -1,26 +1,17 @@
 import React, { useEffect } from 'react'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
-import Typography from '@mui/material/Typography'
-import integrationKeys from './sections/IntegrationKeys.md'
-import webhooks from './sections/Webhooks.md'
 import Markdown from '../util/Markdown'
 import { useConfigValue } from '../util/RequireConfig'
 import { pathPrefix } from '../env'
-import makeStyles from '@mui/styles/makeStyles'
+import { Card, CardContent } from '../ui'
 
-const useStyles = makeStyles({
-  mBottom: {
-    marginBottom: '3rem',
-  },
-})
+import integrationKeys from './sections/IntegrationKeys.md'
+import webhooks from './sections/Webhooks.md'
 
 export default function Documentation(): React.JSX.Element {
   const [publicURL, webhookEnabled] = useConfigValue(
     'General.PublicURL',
     'Webhook.Enable',
   )
-  const classes = useStyles()
 
   // NOTE list markdown documents here
   let markdownDocs = [{ doc: integrationKeys, id: 'integration-keys' }]
@@ -49,11 +40,11 @@ export default function Documentation(): React.JSX.Element {
   return (
     <React.Fragment>
       {markdownDocs.map((md, i) => (
-        <Card key={i} className={classes.mBottom} id={md.id}>
+        <Card className='mb-12' id={md.id} key={i}>
           <CardContent>
-            <Typography variant='body1' component='div'>
+            <div className='text-base text-ink'>
               <Markdown value={md.doc} />
-            </Typography>
+            </div>
           </CardContent>
         </Card>
       ))}

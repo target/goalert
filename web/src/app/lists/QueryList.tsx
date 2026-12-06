@@ -1,11 +1,11 @@
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { ReactNode, useMemo, useState, useEffect } from 'react'
 import {
   useQuery,
   OperationVariables,
   QueryResult,
   DocumentNode,
 } from '@apollo/client'
-import { Card, Grid } from '@mui/material'
+import { Card } from '../ui'
 import { once } from 'lodash'
 import { useURLKey, useURLParam } from '../actions/hooks'
 import { PaginatedList, PaginatedListItemProps } from './PaginatedList'
@@ -15,8 +15,8 @@ import { GraphQLClientWithErrors } from '../apollo'
 import ControlledPaginatedList, {
   ControlledPaginatedListProps,
 } from './ControlledPaginatedList'
-import { PageControls } from './PageControls'
-import { ListHeader } from './ListHeader'
+import PageControls from './PageControls'
+import ListHeader from './ListHeader'
 import CreateFAB from './CreateFAB'
 import { useIsWidthDown } from '../util/useWidth'
 
@@ -77,6 +77,14 @@ export interface _QueryListProps extends ControlledPaginatedListProps {
 
   query: DocumentNode
 
+  /*
+   * Rendered at the left of the list header. Callers pass these so they do not
+   * have to build a `listHeader` themselves; when neither is set no header is
+   * rendered at all.
+   */
+  headerNote?: ReactNode
+  headerAction?: ReactNode
+
   // mapDataNode should map the struct from each node in `nodes` to the struct required by a PaginatedList item
   mapDataNode?: (n: ObjectMap) => PaginatedListItemProps
 
@@ -96,6 +104,14 @@ export interface _QueryListProps extends ControlledPaginatedListProps {
 
 export type QueryListProps = Omit<_QueryListProps, 'items'>
 
+/**
+ * A single-consumer Apollo island: it runs the GraphQL query itself and hands
+ * the resulting nodes to `PaginatedList`.
+ *
+ * Deliberately kept as its own component (rather than folded into its only
+ * caller, `alerts/AlertsList`) so the query/polling/fetch-more logic stays
+ * colocated with the list rendering. Its exported props are unchanged.
+ */
 export default function QueryList(props: QueryListProps): React.JSX.Element {
   const {
     mapDataNode = (n: ObjectMap) => ({
@@ -111,6 +127,8 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
     renderCreateDialog,
     createLabel,
     hideCreate,
+    headerNote,
+    headerAction,
     ...listProps
   } = props
   const { input, ...vars } = variables
@@ -165,7 +183,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
     return false
   })()
 
-  const pageCount = Math.ceil(items.length / ITEMS_PER_PAGE)
+  const pageCount = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE))
 
   if (itemCount < ITEMS_PER_PAGE && page > 0) setPage(0)
 
@@ -178,6 +196,16 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
     )
   }
 
+  const hasHeader = Boolean(headerNote || headerAction)
+  const listHeader = hasHeader ? (
+    <ListHeader bottomMargin className='px-4 pt-3 pb-0'>
+      {headerNote && (
+        <span className='text-sm text-ink-soft'>{headerNote}</span>
+      )}
+      {headerAction && <span className='ml-auto'>{headerAction}</span>}
+    </ListHeader>
+  ) : null
+
   function renderList(): React.JSX.Element {
     if (
       props.checkboxActions?.length ||
@@ -187,13 +215,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
       return (
         <ControlledPaginatedList
           {...listProps}
-          listHeader={
-            <ListHeader
-              cardHeader={props.cardHeader}
-              headerNote={props.headerNote}
-              headerAction={props.headerAction}
-            />
-          }
+          listHeader={listHeader}
           items={items}
           itemsPerPage={queryVariables.input.first}
           page={page}
@@ -208,13 +230,9 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
     }
 
     return (
-      <Grid item xs={12}>
+      <div className='min-w-0'>
         <Card>
-          <ListHeader
-            cardHeader={props.cardHeader}
-            headerNote={props.headerNote}
-            headerAction={props.headerAction}
-          />
+          {listHeader}
           <PaginatedList
             {...listProps}
             key={urlKey}
@@ -225,31 +243,41 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
             loadMore={loadMore}
           />
         </Card>
-      </Grid>
+      </div>
     )
   }
 
+  const showCreateFab =
+    !hideCreate && isMobile && renderCreateDialog && createLabel
+
   return (
-    <Grid container spacing={2} data-ql='true' data-ql-ready={!isLoading}>
+    <div
+      className='flex w-full min-w-0 flex-col gap-4'
+      data-ql='true'
+      data-ql-ready={!isLoading}
+    >
       {renderList()}
+
       {!props.infiniteScroll && (
         <PageControls
-          pageCount={pageCount}
-          loadMore={loadMore}
-          page={page}
-          setPage={setPage}
-          isLoading={isLoading}
+          page={page + 1}
+          totalPageCount={pageCount}
+          isFirstPage={page === 0}
+          isLastPage={page >= pageCount - 1}
+          onBack={() => setPage(Math.max(0, page - 1))}
+          onNext={() => setPage(Math.min(pageCount - 1, page + 1))}
         />
       )}
-      {!hideCreate && isMobile && renderCreateDialog && createLabel && (
+
+      {showCreateFab && (
         <React.Fragment>
           <CreateFAB
             onClick={() => setShowCreate(true)}
-            title={`Create ${createLabel}`}
+            tooltip={`Create ${createLabel}`}
           />
           {showCreate && renderCreateDialog(() => setShowCreate(false))}
         </React.Fragment>
       )}
-    </Grid>
+    </div>
   )
 }

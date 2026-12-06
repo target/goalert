@@ -1,15 +1,17 @@
 import React, { useState, useContext } from 'react'
 import { useMutation, gql } from 'urql'
-import Button from '@mui/material/Button'
-import Checkbox from '@mui/material/Checkbox'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
-import FormGroup from '@mui/material/FormGroup'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import TextField from '@mui/material/TextField'
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  TextField,
+  Typography,
+  isTextFieldEvent,
+} from '../../ui'
 import { options } from './AlertFeedback'
-import { DialogActions, Typography } from '@mui/material'
 import { NotificationContext } from '../../main/SnackbarNotification'
 
 const updateMutation = gql`
@@ -82,52 +84,42 @@ export default function AlertFeedbackDialog(
         Mark the Following Alerts as Noise
       </DialogTitle>
       <DialogContent>
-        <Typography sx={{ pb: 1 }}>Alerts: {alertIDs.join(', ')}</Typography>
-        <FormGroup>
+        <Typography className='pb-1'>Alerts: {alertIDs.join(', ')}</Typography>
+        <div className='flex flex-col'>
           {options.map((option) => (
-            <FormControlLabel
+            <Checkbox
               key={option}
               label={option}
-              control={
-                <Checkbox
-                  data-cy={option}
-                  checked={noiseReasons.includes(option)}
-                  onChange={(e) => handleCheck(e, option)}
-                />
-              }
+              data-cy={option}
+              checked={noiseReasons.includes(option)}
+              onChange={(e): void => handleCheck(e, option)}
             />
           ))}
 
-          <FormControlLabel
-            value='Other'
-            label={
-              <TextField
-                fullWidth
-                size='small'
-                value={other}
-                placeholder='Other (please specify)'
-                onFocus={() => setOtherChecked(true)}
-                onChange={(e) => {
-                  setOther(e.target.value)
-                }}
-              />
-            }
-            control={
-              <Checkbox
-                checked={otherChecked}
-                onChange={(e) => {
-                  setOtherChecked(e.target.checked)
-                  if (!e.target.checked) {
-                    setOther('')
-                  }
-                }}
-              />
-            }
-            disableTypography
-          />
-        </FormGroup>
+          <div className='flex items-center gap-3'>
+            <Checkbox
+              checked={otherChecked}
+              onChange={(e): void => {
+                setOtherChecked(e.target.checked)
+                if (!e.target.checked) {
+                  setOther('')
+                }
+              }}
+            />
+            <TextField
+              fullWidth
+              size='small'
+              value={other}
+              placeholder='Other (please specify)'
+              onFocus={(): void => setOtherChecked(true)}
+              onChange={(event): void =>
+                setOther(isTextFieldEvent(event) ? event.target.value : event)
+              }
+            />
+          </div>
+        </div>
         {error?.message && (
-          <Typography color='error' sx={{ pt: 2 }}>
+          <Typography color='error' className='pt-2'>
             {error?.message}
           </Typography>
         )}

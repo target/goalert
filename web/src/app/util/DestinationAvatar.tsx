@@ -1,5 +1,5 @@
 import React from 'react'
-import { Avatar, CircularProgress } from '@mui/material'
+import { Avatar, CircularProgress } from '../ui'
 
 import {
   BrokenImage,
@@ -7,15 +7,15 @@ import {
   RotateRight as RotationIcon,
   Today as ScheduleIcon,
   Webhook as WebhookIcon,
-  Email,
-} from '@mui/icons-material'
+  Flowtype as ActionGroupIcon,
+} from '../icons'
 
 const builtInIcons: { [key: string]: React.ReactNode } = {
   'builtin://alert': <AlertIcon />,
   'builtin://rotation': <RotationIcon />,
   'builtin://schedule': <ScheduleIcon />,
   'builtin://webhook': <WebhookIcon />,
-  'builtin://email': <Email />,
+  'builtin://action-group': <ActionGroupIcon />,
 }
 
 export type DestinationAvatarProps = {
@@ -46,7 +46,7 @@ export function DestinationAvatar(
   if (loading) {
     return (
       <Avatar {...rest}>
-        <CircularProgress data-testid='spinner' size='1em' />
+        <CircularProgress data-testid='spinner' size={20} />
       </Avatar>
     )
   }

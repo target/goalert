@@ -1,6 +1,6 @@
 import React from 'react'
-import Button, { ButtonProps } from '@mui/material/Button'
-import CircularProgress from '@mui/material/CircularProgress'
+import Button, { ButtonProps } from '../../ui/Button'
+import Spinner from '../../ui/Spinner'
 
 interface LoadingButtonProps extends ButtonProps {
   attemptCount?: number
@@ -37,8 +37,8 @@ const LoadingButton = (props: LoadingButtonProps): React.JSX.Element => {
         {!attemptCount ? props.children || buttonText || 'Confirm' : 'Retry'}
       </Button>
       {loading && (
-        <CircularProgress
-          color={color || 'primary'}
+        <Spinner
+          className='text-brand'
           size={24}
           style={{
             position: 'absolute',

@@ -2,8 +2,6 @@ import React, { Suspense, useState } from 'react'
 import { gql, useQuery } from 'urql'
 import { Redirect } from 'wouter'
 import _ from 'lodash'
-import { Button, Grid } from '@mui/material'
-import { Edit, Delete } from '@mui/icons-material'
 
 import DetailsPage, { LinkStatus } from '../details/DetailsPage'
 import ServiceEditDialog from './ServiceEditDialog'
@@ -18,6 +16,8 @@ import ServiceMaintenanceModeDialog from './ServiceMaintenanceDialog'
 import ServiceNotices from './ServiceNotices'
 import type { Label } from '../../schema'
 import ServiceRecentEvents from './ServiceRecentEvents'
+import { Edit, Delete } from '../icons'
+import { Button, Grid } from '../ui'
 
 interface AlertNode {
   id: string
@@ -125,7 +125,6 @@ export default function ServiceDetails(props: {
         }
         primaryActions={[
           <Button
-            color='primary'
             variant='contained'
             key='maintence-mode'
             onClick={() => setShowMaintMode(true)}

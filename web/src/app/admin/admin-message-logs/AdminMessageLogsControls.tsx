@@ -1,6 +1,6 @@
 import React from 'react'
-import { Button, Card, Grid } from '@mui/material'
-import ResetIcon from '@mui/icons-material/Replay'
+import { Button, Card } from '../../ui'
+import { Replay } from '../../icons'
 import { ISODateTimePicker } from '../../util/ISOPickers'
 import Search from '../../util/Search'
 import { useMessageLogsParams } from './util'
@@ -10,37 +10,37 @@ export default function AdminMessageLogsControls(): React.JSX.Element {
 
   return (
     <Card>
-      <Grid container spacing={1} sx={{ padding: 2 }}>
-        <Grid item sx={{ flex: 1 }}>
+      <div className='flex flex-wrap items-end gap-2 p-2'>
+        <div className='min-w-56 flex-1'>
           <Search transition={false} fullWidth />
-        </Grid>
-        <Grid item>
+        </div>
+        <div className='min-w-0'>
           <ISODateTimePicker
             placeholder='Start'
             name='startDate'
             value={params.start}
-            onChange={(newStart) => {
+            onChange={(newStart: string): void => {
               setParams({ ...params, start: newStart as string })
             }}
             label='Created After'
             size='small'
             variant='outlined'
           />
-        </Grid>
-        <Grid item>
+        </div>
+        <div className='min-w-0'>
           <ISODateTimePicker
             placeholder='End'
             name='endDate'
             value={params.end}
             label='Created Before'
-            onChange={(newEnd) => {
+            onChange={(newEnd: string): void => {
               setParams({ ...params, end: newEnd as string })
             }}
             size='small'
             variant='outlined'
           />
-        </Grid>
-        <Grid item>
+        </div>
+        <div>
           <Button
             aria-label='Reset Filters'
             variant='outlined'
@@ -51,13 +51,13 @@ export default function AdminMessageLogsControls(): React.JSX.Element {
                 end: '',
               })
             }}
-            endIcon={<ResetIcon />}
-            sx={{ height: '100%' }}
+            endIcon={<Replay />}
+            className='h-full'
           >
             Reset
           </Button>
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </Card>
   )
 }

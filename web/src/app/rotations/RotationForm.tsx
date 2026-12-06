@@ -1,5 +1,4 @@
 import React, { Suspense } from 'react'
-import { TextField, Grid, MenuItem, FormHelperText } from '@mui/material'
 import { startCase } from 'lodash'
 import { DateTime } from 'luxon'
 import { FormContainer, FormField } from '../forms'
@@ -11,6 +10,7 @@ import { CreateRotationInput } from '../../schema'
 import { Time } from '../util/Time'
 import RotationFormHandoffTimes from './RotationFormHandoffTimes'
 import Spinner from '../loading/components/Spinner'
+import { Grid, MenuItem, TextField } from '../ui'
 
 interface RotationFormProps {
   value: CreateRotationInput
@@ -111,17 +111,10 @@ export default function RotationForm(
                   <Time time={value.start} suffix=' local time' />
                 )}
                 {handoffWarning && (
-                  <FormHelperText
-                    sx={{
-                      color: (theme) => theme.palette.warning.main,
-                      marginLeft: 0,
-                      marginRight: 0,
-                    }}
-                    data-cy='handoff-warning'
-                  >
+                  <p className='ga-error' data-cy='handoff-warning'>
                     Unintended handoff behavior may occur when date starts after
                     the 28th
-                  </FormHelperText>
+                  </p>
                 )}
               </React.Fragment>
             }
@@ -129,7 +122,7 @@ export default function RotationForm(
         </Grid>
         <Suspense
           fallback={
-            <Grid item xs={12} sx={{ height: '7rem' }}>
+            <Grid item xs={12} className='h-28'>
               <Spinner text='Calculating...' />
             </Grid>
           }

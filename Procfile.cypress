@@ -4,12 +4,12 @@ build: while true; do make -qs bin/cyserver.cover || make bin/cyserver.cover || 
 goalert: ./bin/cyserver.cover -l=127.0.0.1:3042 --ui-dir=web/src/build --stub-notifiers --log-errors-only --public-url=http://127.0.0.1:3040$HTTP_PREFIX --enable-secure-headers
 
 @watch-file=./web/src/esbuild.config.js
-ui: ./bin/tools/bun run esbuild --watch
+ui: npx esbuild --watch
 
 @watch-file=./web/src/esbuild.cypress.js
-build-cy: ./bin/tools/bun run esbuild-cy --watch
+build-cy: npx esbuild-cy --watch
 
 proxy: go tool simpleproxy -addr=127.0.0.1:3040 http://127.0.0.1:3042
 
 @oneshot
-cypress: go tool waitfor http://127.0.0.1:3042 && ./bin/tools/bun run cypress open --config baseUrl=http://127.0.0.1:3040$HTTP_PREFIX
+cypress: go tool waitfor http://127.0.0.1:3042 && npx cypress open --config baseUrl=http://127.0.0.1:3040$HTTP_PREFIX

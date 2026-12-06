@@ -4,7 +4,7 @@ import { useMutation, gql, CombinedError } from 'urql'
 import FormDialog from '../dialogs/FormDialog'
 import UserContactMethodForm from './UserContactMethodForm'
 import { useContactMethodTypes } from '../util/RequireConfig'
-import { Dialog, DialogTitle, DialogActions, Button } from '@mui/material'
+import { Button, Dialog, DialogActions, DialogTitle } from '../ui'
 import DialogContentError from '../dialogs/components/DialogContentError'
 import { DestinationInput } from '../../schema'
 import { useErrorConsumer } from '../util/ErrorConsumer'
@@ -62,15 +62,11 @@ export default function UserContactMethodCreateDialog(props: {
   if (!defaultType.enabled) {
     // default type will be the first enabled type, so if it's not enabled, none are enabled
     return (
-      <Dialog
-        disablePortal={props.disablePortal}
-        open
-        onClose={() => props.onClose()}
-      >
+      <Dialog open onClose={(): void => props.onClose()}>
         <DialogTitle>No Contact Types Available</DialogTitle>
         <DialogContentError error='There are no contact types currently enabled by the administrator.' />
         <DialogActions>
-          <Button variant='contained' onClick={() => props.onClose()}>
+          <Button variant='contained' onClick={(): void => props.onClose()}>
             Okay
           </Button>
         </DialogActions>

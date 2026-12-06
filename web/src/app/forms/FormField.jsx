@@ -1,13 +1,70 @@
 import React, { useContext, useEffect } from 'react'
 import p from 'prop-types'
-import FormControl from '@mui/material/FormControl'
-import FormHelperText from '@mui/material/FormHelperText'
-import FormLabel from '@mui/material/FormLabel'
-import { get, isEmpty, startCase } from 'lodash'
-import shrinkWorkaround from '../util/shrinkWorkaround'
+import { get, isEmpty } from 'lodash'
+import { cx } from '../ui/util'
 import AppLink from '../util/AppLink'
 import { FormContainerContext } from './context'
-import { Grid } from '@mui/material'
+
+/**
+ * A MUI `FormHelperText`, in Tailwind.
+ *
+ * Errors and hints share one line box so a field's height does not jump when
+ * the message changes.
+ */
+function HelperLine(props) {
+  return (
+    <span
+      className={cx(
+        'mt-1 block text-xs',
+        props.error ? 'font-medium text-err' : 'text-ink-faint',
+      )}
+    >
+      {props.children}
+    </span>
+  )
+}
+
+/**
+ * Renders a field's hint or error message.
+ *
+ * `charCount` puts the counter on the same line, right-aligned.
+ */
+function renderFormHelperText(props) {
+  const { error, hint, count, fieldName, lengthOf } = props
+
+  let message = null
+  let isError = false
+
+  if (!props.noError && error?.helpLink) {
+    isError = true
+    message = (
+      <AppLink data-cy='error-help-link' newTab to={error.helpLink}>
+        {error.message?.replace(/^./, (str) => str.toUpperCase())}
+      </AppLink>
+    )
+  } else if (!props.noError && error?.message) {
+    isError = true
+    message = error.message.replace(/^./, (str) => str.toUpperCase())
+  } else if (hint) {
+    message = hint
+  } else if (!count) {
+    return null
+  }
+
+  if (!message) return null
+
+  if (!count) return <HelperLine error={isError}>{message}</HelperLine>
+
+  // Counter on the same line, right-aligned under the field.
+  return (
+    <span className='flex items-baseline justify-between gap-3'>
+      <HelperLine error={isError}>{message}</HelperLine>
+      <HelperLine error={isError}>
+        {lengthOf(fieldName)}/{count}
+      </HelperLine>
+    </span>
+  )
+}
 
 export function FormField(props) {
   const {
@@ -31,74 +88,75 @@ export function FormField(props) {
     validate = () => {},
     disabled: fieldDisabled,
     hint,
-    label: _label,
+    label,
     InputLabelProps: _inputProps,
-    mapValue = (value) => value,
-    mapOnChangeValue = (value) => value,
+    mapValue = (v) => v,
+    mapOnChangeValue = (v) => v,
     min,
     max,
     checkbox,
     float,
     charCount,
-    disablePortal,
     ...otherFieldProps
   } = props
 
   const fieldName = _fieldName || name
 
-  const validateField = (value) => {
+  const validateField = (val) => {
     if (
       required &&
-      !['boolean', 'number'].includes(typeof value) &&
-      isEmpty(value)
+      !['boolean', 'number'].includes(typeof val) &&
+      isEmpty(val)
     ) {
       return new Error('Required field.')
     }
 
-    return validate(value)
+    return validate(val)
   }
 
   useEffect(() => {
     return addField(fieldName, validateField)
   }, [required])
 
-  const baseLabel = typeof _label === 'string' ? _label : startCase(name)
-  const label =
-    !required && optionalLabels ? baseLabel + ' (optional)' : baseLabel
+  // With `formLabel` the label is rendered above the control instead; otherwise
+  // it is handed to the control as its `label` prop.
+  //
+  // When `optionalLabels` is on, an un-required field's label gains an
+  // "(optional)" suffix.
+  //
+  // NOTE: an empty string label leaves a gap in an outlined field, so an empty
+  // string falls back to `undefined`.
+  const suffixedLabel =
+    !required && optionalLabels && typeof label === 'string'
+      ? label + ' (optional)'
+      : label
+  const componentLabel = formLabel ? undefined : suffixedLabel || undefined
+
+  const fieldError = errors.find(
+    (err) => err.field === (errorName || fieldName),
+  )
 
   const fieldProps = {
     ...otherFieldProps,
     name,
     required,
     disabled: containerDisabled || fieldDisabled,
-    error: errors.find((err) => err.field === (errorName || fieldName)),
     hint,
     value: mapValue(get(value, fieldName), value),
     min,
     max,
     float,
-  }
-
-  const InputLabelProps = {
-    required: required && !optionalLabels,
-    ...shrinkWorkaround(props.value),
-    ..._inputProps,
+    error: checkbox ? undefined : Boolean(fieldError),
   }
 
   let getValueOf = (e) => (e && e.target ? e.target.value : e)
   if (checkbox) {
     fieldProps.checked = fieldProps.value
-    fieldProps.value = fieldProps.value ? 'true' : 'false'
     getValueOf = (e) => e.target.checked
   } else if (otherFieldProps.type === 'number') {
-    fieldProps.label = label
-    fieldProps.value = fieldProps.value.toString()
-    fieldProps.InputLabelProps = InputLabelProps
+    fieldProps.value = String(fieldProps.value)
     getValueOf = (e) =>
       float ? parseFloat(e.target.value) : parseInt(e.target.value, 10)
-  } else {
-    fieldProps.label = label
-    fieldProps.InputLabelProps = InputLabelProps
   }
 
   fieldProps.onChange = (_value) => {
@@ -110,98 +168,32 @@ export function FormField(props) {
     onChange(fieldName, mapOnChangeValue(newValue, value))
   }
 
-  // wraps hints/errors within a grid containing character counter to align horizontally
-  function charCountWrapper(component, count, fieldName) {
-    return (
-      <Grid container spacing={2}>
-        <Grid item xs={10}>
-          {component}
-        </Grid>
-        <Grid item xs={2}>
-          <FormHelperText style={{ textAlign: 'right' }}>
-            {value[fieldName].length}/{count}
-          </FormHelperText>
-        </Grid>
-      </Grid>
-    )
-  }
-
-  function renderFormHelperText(error, hint, count, fieldName) {
-    // handle optional count parameter
-    if (count === undefined) {
-      count = 0
-    }
-    if (!noError) {
-      if (error?.helpLink) {
-        return (
-          <FormHelperText>
-            <AppLink to={error.helpLink} newTab data-cy='error-help-link'>
-              {error.message.replace(/^./, (str) => str.toUpperCase())}
-            </AppLink>
-          </FormHelperText>
-        )
-      }
-
-      if (error?.message) {
-        const errorText = (
-          <FormHelperText>
-            {error.message.replace(/^./, (str) => str.toUpperCase())}
-          </FormHelperText>
-        )
-        if (count) {
-          return charCountWrapper(errorText, count, fieldName)
-        }
-        return errorText
-      }
-    }
-
-    if (hint) {
-      if (count) {
-        return charCountWrapper(
-          <FormHelperText>{hint}</FormHelperText>,
-          count,
-          fieldName,
-        )
-      }
-      return <FormHelperText component='span'>{hint}</FormHelperText>
-    }
-
-    return null
-  }
-  if (props.select) {
-    fieldProps.SelectProps = {
-      ...fieldProps.SelectProps,
-      MenuProps: {
-        ...fieldProps.SelectProps?.MenuProps,
-        disablePortal: props.disablePortal,
-      },
-    }
-  }
-
   if (render) return render(fieldProps)
+
   return (
-    <FormControl
-      fullWidth={fieldProps.fullWidth}
-      error={Boolean(fieldProps.error)}
-    >
+    <span className={cx('block', fieldProps.fullWidth && 'w-full')}>
       {formLabel && (
-        <FormLabel style={{ paddingBottom: '0.5em' }}>{_label}</FormLabel>
+        <label className='ga-label' htmlFor={name}>
+          {suffixedLabel}
+        </label>
       )}
-      <Component
-        {...fieldProps}
-        error={checkbox ? undefined : Boolean(fieldProps.error)}
-        // NOTE: empty string label leaves gap in outlined field; fallback to undefined instead
-        label={(!formLabel && fieldProps.label) || undefined}
-      >
+
+      <Component {...fieldProps} label={componentLabel}>
         {fieldProps.children}
       </Component>
-      {renderFormHelperText(
-        fieldProps.error,
-        fieldProps.hint,
-        charCount,
-        fieldProps.name,
-      )}
-    </FormControl>
+
+      {renderFormHelperText({
+        error: fieldError,
+        hint,
+        count: charCount,
+        fieldName,
+        noError,
+        lengthOf: (n) => {
+          const v = get(value, n)
+          return typeof v === 'string' || Array.isArray(v) ? v.length : 0
+        },
+      })}
+    </span>
   )
 }
 FormField.propTypes = {

@@ -1,34 +1,28 @@
 import React, { useRef, useState, useEffect, MouseEvent } from 'react'
 import { gql, useQuery } from '@apollo/client'
-import {
-  TextField,
-  InputAdornment,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-  ListItemIcon,
-  Paper,
-  Typography,
-  Chip,
-  FormHelperText,
-  FormLabel,
-  FormControl,
-  Box,
-  Theme,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
+import _ from 'lodash'
 import ServiceLabelFilterContainer from '../../../services/ServiceFilterContainer'
-import { Search as SearchIcon } from '@mui/icons-material'
+import { Add, Search as SearchIcon } from '../../../icons'
 import { FavoriteIcon } from '../../../util/SetFavoriteButton'
 import { ServiceChip } from '../../../util/ServiceChip'
-import AddIcon from '@mui/icons-material/Add'
-import _ from 'lodash'
 import getServiceFilters from '../../../util/getServiceFilters'
 import { CREATE_ALERT_LIMIT, DEBOUNCE_DELAY } from '../../../config'
 
 import { allErrors } from '../../../util/errutil'
 import { Service } from '../../../../schema'
+import {
+  Chip,
+  FormControl,
+  FormHelperText,
+  FormLabel,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  TextField,
+  Typography,
+} from '../../../ui'
 
 const query = gql`
   query ($input: ServiceSearchOptions) {
@@ -41,34 +35,6 @@ const query = gql`
     }
   }
 `
-
-const useStyles = makeStyles((theme: Theme) => ({
-  addAll: {
-    marginRight: '0.25em',
-  },
-  chipContainer: {
-    padding: theme.spacing(0.5),
-    height: '9em',
-    overflow: 'auto',
-    border: '1px solid #bdbdbd',
-  },
-  endAdornment: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  noticeText: {
-    width: '100%',
-    textAlign: 'center',
-    alignSelf: 'center',
-    lineHeight: '9em',
-  },
-  searchInput: {
-    marginTop: theme.spacing(2),
-  },
-  serviceChip: {
-    margin: 3,
-  },
-}))
 
 export interface CreateAlertServiceSelectProps {
   value: string[]
@@ -101,8 +67,11 @@ export function CreateAlertServiceSelect(
     },
   })
 
-  const fieldRef = useRef<HTMLElement>(null)
-  const classes = useStyles()
+  // `ServiceLabelFilterContainer` only uses the ref to anchor its popover, and
+  // it types it as `Ref<HTMLElement>`; the field hands back a concrete
+  // element ref, so the widening is done here rather than in the picker.
+  const fieldRef = useRef<HTMLInputElement>(null)
+  const anchorRef = fieldRef as React.Ref<HTMLElement>
   const searchResults = _.get(data, 'services.nodes', []).filter(
     ({ id }: { id: string }) => !value.includes(id),
   )
@@ -147,38 +116,40 @@ export function CreateAlertServiceSelect(
         key={id}
         clickable={false}
         id={id}
-        className={classes.serviceChip}
-        onClick={(e) => e.preventDefault()}
-        onDelete={() => props.onChange(value.filter((v) => v !== id))}
+        className='m-0.5'
+        onClick={(e): void => e.preventDefault()}
+        onDelete={(): void => props.onChange(value.filter((v) => v !== id))}
       />
     )
   })
 
   const notice = (
-    <Typography variant='body1' component='p' className={classes.noticeText}>
+    <Typography
+      variant='body1'
+      component='p'
+      className='w-full self-center text-center leading-[9em]'
+    >
       Select services using the search box below
     </Typography>
   )
 
   return (
-    <Box
-      display='flex'
-      justifyContent='flex-start'
-      flexDirection='column'
-      height='100%'
+    <div
+      className='flex h-full flex-col justify-start'
+      // Keeps the whole picker (label, chip tray, search, results) inside the
+      // dialog's scrollable form.
     >
-      <FormLabel classes={{ root: ' MuiInputLabel-shrink' }}>
+      <FormLabel>
         {`Selected Services (${value.length})`}
         {value.length >= CREATE_ALERT_LIMIT && ' - Maximum number allowed'}
       </FormLabel>
       <FormControl fullWidth error={Boolean(props.error)}>
-        <Paper
-          className={classes.chipContainer}
-          elevation={0}
+        <div
           data-cy='service-chip-container'
+          className='h-36 overflow-auto border border-line-strong p-1'
         >
           {value.length > 0 ? selectedServiceChips : notice}
-        </Paper>
+        </div>
         {Boolean(props.error) && (
           <FormHelperText>
             {props.error?.message.replace(/^./, (str) => str.toUpperCase())}
@@ -191,45 +162,36 @@ export function CreateAlertServiceSelect(
         label='Search'
         name='serviceSearch'
         value={searchUserInput}
-        className={classes.searchInput}
-        onChange={(e) => setSearchUserInput(e.target.value)}
-        InputProps={{
-          ref: fieldRef,
-          startAdornment: (
-            <InputAdornment position='start'>
-              <SearchIcon color='action' />
-            </InputAdornment>
-          ),
-          endAdornment: (
-            <span className={classes.endAdornment}>
-              {searchResults.length > 0 &&
-                value.length < CREATE_ALERT_LIMIT && (
-                  <Chip
-                    className={classes.addAll}
-                    color='primary' // for white text
-                    component='button'
-                    label='Add All'
-                    size='small'
-                    icon={<AddIcon fontSize='small' />}
-                    onClick={addAll}
-                  />
-                )}
-              <ServiceLabelFilterContainer
-                value={{ labelKey, labelValue }}
-                onChange={({ labelKey, labelValue }) =>
-                  setSearchUserInput(
-                    labelKey ? `${labelKey}=${labelValue}` : '',
-                  )
-                }
-                onReset={() => setSearchUserInput('')}
-                anchorRef={fieldRef}
+        className='mt-4'
+        onChange={(value): void => setSearchUserInput(value)}
+        inputRef={fieldRef}
+        startAdornment={<SearchIcon className='text-ink-soft' />}
+        endAdornment={
+          <span className='flex items-center'>
+            {searchResults.length > 0 && value.length < CREATE_ALERT_LIMIT && (
+              <Chip
+                className='mr-1'
+                color='primary' // for white text
+                component='button'
+                label='Add All'
+                size='small'
+                icon={<Add className='h-3.5 w-3.5' />}
+                onClick={addAll}
               />
-            </span>
-          ),
-        }}
+            )}
+            <ServiceLabelFilterContainer
+              value={{ labelKey, labelValue }}
+              onChange={({ labelKey, labelValue }): void =>
+                setSearchUserInput(labelKey ? `${labelKey}=${labelValue}` : '')
+              }
+              onReset={(): void => setSearchUserInput('')}
+              anchorRef={anchorRef}
+            />
+          </span>
+        }
       />
-      <Box flexGrow={1} minHeight={0}>
-        <Box overflow='auto' flex={1}>
+      <div className='min-h-0 flex-grow'>
+        <div className='flex-1 overflow-auto'>
           <List data-cy='service-select' aria-label='select service options'>
             {Boolean(queryErrorMsg) && (
               <ListItem>
@@ -241,7 +203,7 @@ export function CreateAlertServiceSelect(
                 data-cy='service-select-item'
                 key={service.id}
                 disabled={value.length >= CREATE_ALERT_LIMIT}
-                onClick={() =>
+                onClick={(): void =>
                   onChange([
                     ...value.filter((id: string) => id !== service.id),
                     service.id,
@@ -263,8 +225,8 @@ export function CreateAlertServiceSelect(
               </ListItem>
             )}
           </List>
-        </Box>
-      </Box>
-    </Box>
+        </div>
+      </div>
+    </div>
   )
 }

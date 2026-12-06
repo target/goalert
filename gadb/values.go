@@ -60,12 +60,11 @@ const (
 type EnumUserContactMethodType string
 
 const (
-	EnumUserContactMethodTypeDEST    EnumUserContactMethodType = "DEST"
-	EnumUserContactMethodTypeEMAIL   EnumUserContactMethodType = "EMAIL"
-	EnumUserContactMethodTypePUSH    EnumUserContactMethodType = "PUSH"
-	EnumUserContactMethodTypeSMS     EnumUserContactMethodType = "SMS"
-	EnumUserContactMethodTypeVOICE   EnumUserContactMethodType = "VOICE"
-	EnumUserContactMethodTypeWEBHOOK EnumUserContactMethodType = "WEBHOOK"
+	EnumUserContactMethodTypeDEST        EnumUserContactMethodType = "DEST"
+	EnumUserContactMethodTypeSMS         EnumUserContactMethodType = "SMS"
+	EnumUserContactMethodTypeVOICE       EnumUserContactMethodType = "VOICE"
+	EnumUserContactMethodTypeWEBHOOK     EnumUserContactMethodType = "WEBHOOK"
+	EnumUserContactMethodTypeACTIONGROUP EnumUserContactMethodType = "ACTION_GROUP"
 )
 
 type GQLUserOnCallOverviewRow struct {

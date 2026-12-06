@@ -1,46 +1,52 @@
 import React, { useState } from 'react'
-import makeStyles from '@mui/styles/makeStyles'
 import copyToClipboard from './copyToClipboard'
-import ContentCopy from 'mdi-material-ui/ContentCopy'
+import { ContentCopy } from '../icons'
 import AppLink from './AppLink'
-import { Typography, Tooltip, TooltipProps } from '@mui/material'
-
-const useStyles = makeStyles({
-  copyContainer: {
-    alignItems: 'center',
-    display: 'flex',
-    width: 'fit-content',
-    wordBreak: 'break-all',
-    cursor: 'pointer',
-  },
-  icon: {
-    paddingRight: 4,
-  },
-  noTypography: {
-    display: 'inline',
-    textDecorationStyle: 'dotted',
-    textUnderlineOffset: '0.25rem',
-    textDecorationLine: 'underline',
-  },
-})
+import Tooltip from '../ui/Tooltip'
 
 interface CopyTextProps {
-  placement?: TooltipProps['placement']
+  placement?: 'top' | 'bottom' | 'left' | 'right'
   title?: React.ReactNode
   value: string
   asURL?: boolean
   noTypography?: boolean
 }
 
-export default function CopyText(props: CopyTextProps): JSX.Element {
-  const classes = useStyles()
+const COPY_CLASSES =
+  'inline-flex w-fit max-w-full cursor-pointer items-center break-all align-middle'
+
+function CopyIcon({ title }: { title?: React.ReactNode }): React.JSX.Element {
+  return (
+    <ContentCopy
+      aria-hidden
+      className={title ? 'mr-1 shrink-0 text-brand' : 'shrink-0 text-brand'}
+    />
+  )
+}
+
+export default function CopyText(props: CopyTextProps): React.JSX.Element {
   const [copied, setCopied] = useState(false)
 
-  let content
+  const copy = (): void => {
+    copyToClipboard(props.value)
+    setCopied(true)
+  }
+
+  // Enter is handled on keydown: `onKeyPress` is deprecated and does not fire
+  // for every key in every browser.
+  const onKeyDown = (
+    event: React.KeyboardEvent<HTMLAnchorElement | HTMLSpanElement>,
+  ): void => {
+    if (event.key !== 'Enter') return
+    copy()
+  }
+
+  let content: React.ReactNode
+
   if (props.asURL) {
     content = (
       <AppLink
-        className={classes.copyContainer}
+        className={COPY_CLASSES}
         to={props.value}
         onClick={(e) => {
           const tgt = e.currentTarget.href
@@ -50,75 +56,40 @@ export default function CopyText(props: CopyTextProps): JSX.Element {
           setCopied(true)
         }}
       >
-        <ContentCopy
-          className={props.title ? classes.icon : undefined}
-          fontSize='small'
-        />
+        <CopyIcon title={props.title} />
         {props.title}
       </AppLink>
     )
   } else if (props.noTypography) {
     content = (
       <span
-        className={classes.copyContainer + ' ' + classes.noTypography}
+        className={`${COPY_CLASSES} underline underline-offset-4 [text-decoration-style:dotted]`}
         role='button'
         tabIndex={0}
-        onClick={() => {
-          copyToClipboard(props.value)
-          setCopied(true)
-        }}
-        onKeyPress={(e) => {
-          if (e.key !== 'Enter') {
-            return
-          }
-
-          copyToClipboard(props.value)
-          setCopied(true)
-        }}
+        onClick={copy}
+        onKeyDown={onKeyDown}
       >
-        <ContentCopy
-          color='primary'
-          className={props.title ? classes.icon : undefined}
-          fontSize='small'
-        />
+        <CopyIcon title={props.title} />
         {props.title}
       </span>
     )
   } else {
     content = (
-      <Typography
-        className={classes.copyContainer}
+      <span
+        className={COPY_CLASSES}
         role='button'
         tabIndex={0}
-        onClick={() => {
-          copyToClipboard(props.value)
-          setCopied(true)
-        }}
-        onKeyPress={(e) => {
-          if (e.key !== 'Enter') {
-            return
-          }
-
-          copyToClipboard(props.value)
-          setCopied(true)
-        }}
+        onClick={copy}
+        onKeyDown={onKeyDown}
       >
-        <ContentCopy
-          color='primary'
-          className={props.title ? classes.icon : undefined}
-          fontSize='small'
-        />
+        <CopyIcon title={props.title} />
         {props.title}
-      </Typography>
+      </span>
     )
   }
 
   return (
-    <Tooltip
-      TransitionProps={{ onExited: () => setCopied(false) }}
-      title={copied ? 'Copied!' : 'Copy'}
-      placement={props.placement || 'right'}
-    >
+    <Tooltip title={copied ? 'Copied!' : 'Copy'} placement={props.placement}>
       {content}
     </Tooltip>
   )

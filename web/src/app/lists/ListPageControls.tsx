@@ -1,36 +1,22 @@
 import React, { useEffect } from 'react'
-import {
-  Button,
-  Card,
-  CircularProgress,
-  Grid,
-  IconButton,
-  Theme,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Add, ChevronLeft, ChevronRight } from '@mui/icons-material'
+import { Card, IconButton, Spinner, cx } from '../ui'
+import { Add, ChevronLeft, ChevronRight } from '../icons'
 import CreateFAB from './CreateFAB'
 import { useIsWidthDown } from '../util/useWidth'
 import { usePages } from '../util/pagination'
 import { useURLKey } from '../actions'
 
-const useStyles = makeStyles((theme: Theme) => ({
-  progress: {
-    color: theme.palette.secondary.main,
-    position: 'absolute',
-  },
-  controls: {
-    [theme.breakpoints.down('sm')]: {
-      '&:not(:first-child)': {
-        marginBottom: '4.5em',
-        paddingBottom: '1em',
-      },
-    },
-  },
-}))
-type ListPageControlsBaseProps = {
-  nextCursor: string | null | undefined
-  onCursorChange: (cursor: string) => void
+export type ListPageControlsProps = {
+  className?: string
+
+  /**
+   * The cursor of the next page, or `null` when the list is exhausted. Drives
+   * the `usePages` back/next machinery, so a list that knows it is on the last
+   * page passes `null` rather than leaving this `undefined`.
+   */
+  nextCursor?: string | null | undefined
+  /** Commits a cursor chosen by back/next (or by the reset-on-navigation effect). */
+  onCursorChange?: (cursor: string) => void
 
   loading?: boolean
 
@@ -41,117 +27,175 @@ type ListPageControlsBaseProps = {
 
   // ignored unless onCreateClick is provided
   createLabel?: string
+
+  /** The create action; when absent, no create button or FAB is rendered. */
+  onCreateClick?: () => void
+
+  /**
+   * Legacy alias for `createLabel`/`onCreateClick`, kept so MUI-style call
+   * sites keep compiling. Both names are accepted; `createLabel` wins when a
+   * caller passes both.
+   */
+  newButtonLabel?: string
+  onCreateNew?: () => void
+
+  /** If true, the create button will be hidden on mobile. */
+  hideNewOnMobile?: boolean
 }
 
-type ListPageControlsCreatableProps = ListPageControlsBaseProps & {
-  createLabel: string
-  onCreateClick: () => void
-}
-
-export type ListPageControlsProps =
-  | ListPageControlsBaseProps
-  | ListPageControlsCreatableProps
-
-function canCreate(
+/**
+ * The "Create X" action, normalised across both prop spellings.
+ *
+ * Returns `undefined` when either half of a pair is missing, which is what lets
+ * a caller that only sometimes allows creating (e.g. `UserList`, which gates on
+ * `isAdmin`) pass `undefined` and simply get no button.
+ */
+function createAction(
   props: ListPageControlsProps,
-): props is ListPageControlsCreatableProps {
-  return 'onCreateClick' in props && !!props.onCreateClick
+): { label: string; onClick: () => void } | undefined {
+  const onClick = props.onCreateClick ?? props.onCreateNew
+  if (!onClick) return undefined
+
+  const label = props.createLabel ?? props.newButtonLabel
+  return label ? { label, onClick } : undefined
 }
 
+/**
+ * Controls for a paginated list page.
+ *
+ * Owns the search slot, the list card and the create action, so a list page is
+ * just a query plus this component. The rows wrap rather than laying out on a
+ * fixed grid, so a long search field or a long "Create X" label reflows at
+ * 375px instead of overflowing.
+ *
+ * Pagination is cursor-based throughout: GraphQL connections only know whether
+ * there is a next page, and `usePages` remembers the cursors already visited so
+ * back works without a page count. Lists paginated up front are expected to use
+ * `PageControls` (which shows "Page N of M") instead of going through here.
+ *
+ * `data-cy='paginated-list'` wraps `slots.list`, back/next are real
+ * `<button>`s, and the create action is a button on desktop but a floating
+ * action button on mobile.
+ */
 export default function ListPageControls(
   props: ListPageControlsProps,
 ): React.ReactNode {
-  const classes = useStyles()
-  const showCreate = canCreate(props)
+  const create = createAction(props)
+
   const isMobile = useIsWidthDown('md')
 
   const [back, next, reset] = usePages(props.nextCursor)
   const urlKey = useURLKey()
-  // reset pageNumber on page reload
+
+  /*
+   * Reset to the first page on navigation.
+   *
+   * Keyed on `urlKey` only: `reset` and `props.onCursorChange` change identity
+   * on every render (the latter is usually a `setState` setter behind an inline
+   * arrow), so adding them to the deps would re-run this on every render and
+   * bounce the cursor back to the first page.
+   */
   useEffect(() => {
+    if (!props.onCursorChange) return
     props.onCursorChange(reset())
   }, [urlKey])
 
+  /*
+   * The back button is only meaningful when someone is listening for cursor
+   * changes, so a caller that passes `nextCursor` without `onCursorChange` gets
+   * no dead disabled button.
+   */
+  const showBack = !!props.onCursorChange
+  const backDisabled = !back
+  const nextDisabled = !next || !!props.loading
+
+  function goBack(): void {
+    if (backDisabled) return
+
+    const cursor = back?.()
+    if (cursor !== undefined) props.onCursorChange?.(cursor)
+
+    window.scrollTo(0, 0)
+  }
+
+  function goNext(): void {
+    if (nextDisabled) return
+
+    const cursor = next?.()
+    if (cursor !== undefined) props.onCursorChange?.(cursor)
+
+    window.scrollTo(0, 0)
+  }
+
+  function handleCreateClick(): void {
+    create?.onClick()
+  }
+
+  /** Desktop create action; the mobile path uses the floating button instead. */
+  function CreateButton({
+    label,
+    onClick,
+  }: {
+    label: string
+    onClick: () => void
+  }): React.ReactElement {
+    return (
+      <button
+        type='button'
+        onClick={onClick}
+        data-cy='create-button'
+        className='ga-btn ga-btn-primary'
+      >
+        <Add />
+        Create {label}
+      </button>
+    )
+  }
+
   return (
-    <Grid container spacing={2}>
-      <Grid
-        container
-        item
-        xs={12}
-        spacing={2}
-        justifyContent='flex-start'
-        alignItems='center'
-      >
-        {props.slots.search && <Grid item>{props.slots.search}</Grid>}
+    <div className={cx('flex w-full min-w-0 flex-col gap-2', props.className)}>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        {props.slots.search ? (
+          <div className='min-w-0'>{props.slots.search}</div>
+        ) : null}
 
-        {showCreate && !isMobile && (
-          <Grid item sx={{ ml: 'auto' }}>
-            <Button
-              variant='contained'
-              startIcon={<Add />}
-              onClick={props.onCreateClick}
-            >
-              Create {props.createLabel}
-            </Button>
-          </Grid>
+        {create && !isMobile && (
+          <CreateButton label={create.label} onClick={handleCreateClick} />
         )}
-      </Grid>
+      </div>
 
-      <Grid item xs={12}>
-        <Card data-cy='paginated-list'>{props.slots.list}</Card>
-      </Grid>
+      <Card data-cy='paginated-list'>{props.slots.list}</Card>
 
-      <Grid
-        item // item within main render grid
-        xs={12}
-        container // container for control items
-        spacing={1}
-        justifyContent='flex-end'
-        alignItems='center'
-        className={classes.controls}
-      >
-        <Grid item>
+      <div className='flex flex-wrap items-center justify-end gap-1'>
+        {showBack && (
           <IconButton
             title='back page'
+            aria-label='Back page'
             data-cy='back-button'
-            disabled={!back}
-            onClick={() => {
-              if (back) props.onCursorChange(back())
-              window.scrollTo(0, 0)
-            }}
+            disabled={backDisabled}
+            onClick={goBack}
           >
             <ChevronLeft />
           </IconButton>
-        </Grid>
-        <Grid item>
-          <IconButton
-            title='next page'
-            data-cy='next-button'
-            disabled={!next || props.loading}
-            onClick={() => {
-              if (next) props.onCursorChange(next())
-              window.scrollTo(0, 0)
-            }}
-          >
-            {props.loading && (
-              <CircularProgress
-                color='secondary'
-                size={24}
-                className={classes.progress}
-              />
-            )}
-            <ChevronRight />
-          </IconButton>
-        </Grid>
-      </Grid>
-      {showCreate && isMobile && (
-        <React.Fragment>
-          <CreateFAB
-            onClick={props.onCreateClick}
-            title={`Create ${props.createLabel}`}
-          />
-        </React.Fragment>
+        )}
+
+        <IconButton
+          title='next page'
+          aria-label='Next page'
+          data-cy='next-button'
+          disabled={nextDisabled}
+          onClick={goNext}
+        >
+          {props.loading ? <Spinner size={20} /> : <ChevronRight />}
+        </IconButton>
+      </div>
+
+      {create && isMobile && !props.hideNewOnMobile && (
+        <CreateFAB
+          onClick={handleCreateClick}
+          tooltip={`Create ${create.label}`}
+        />
       )}
-    </Grid>
+    </div>
   )
 }

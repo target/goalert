@@ -1,11 +1,6 @@
 import React, { useState } from 'react'
 import { useQuery, gql } from '@apollo/client'
 import { useQuery as urqlUseQuery, gql as urqlGql } from 'urql'
-import Button from '@mui/material/Button'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
-import makeStyles from '@mui/styles/makeStyles'
 import _ from 'lodash'
 import { POLL_INTERVAL } from '../config'
 import { Time } from '../util/Time'
@@ -14,14 +9,8 @@ import {
   MessageStatusHistory,
   NotificationStatus,
 } from '../../schema'
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  AlertColor,
-  ListItemIcon,
-} from '@mui/material'
-import { ChevronDown, ChevronRight } from 'mdi-material-ui'
+import { Button, List, ListItem, ListItemIcon, ListItemText } from '../ui'
+import { ChevronDown, ChevronRight } from '../icons'
 import { DateTime, Duration } from 'luxon'
 
 const FETCH_LIMIT = 149
@@ -51,29 +40,22 @@ const query = gql`
   }
 `
 
-const useStyles = makeStyles({
-  logTimeContainer: {
-    width: 'max-content',
-  },
-  sentAccordian: {},
-})
-
 const assertNever = (s: never): never => {
   throw new Error('Unknown notification status: ' + s)
 }
 
-const getLogStatusClass = (
-  status: NotificationStatus,
-): AlertColor | undefined => {
+/** Status -> Tailwind text-color class; `''` when the status is unknown. */
+const getLogStatusClass = (status: NotificationStatus): string => {
   switch (status) {
     case 'OK':
-      return 'success'
+      return 'text-ok'
     case 'WARN':
-      return 'warning'
+      return 'text-warn'
     case 'ERROR':
-      return 'error'
+      return 'text-err'
     default:
       assertNever(status)
+      return ''
   }
 }
 
@@ -121,7 +103,7 @@ export function MessageHistory(props: MessageHistoryProps): React.ReactNode {
       {data && data.length === 0 && <ListItem>No history found</ListItem>}
       {data &&
         data.map((entry, idx) => (
-          <ListItem key={idx} sx={{ paddingRight: 0 }}>
+          <ListItem key={idx} className='pr-0'>
             {/* for spacing */}
             {!props.noIndent && <ListItemIcon />}
             <ListItemText
@@ -151,21 +133,23 @@ interface LogEventProps {
 }
 
 function LogEventHeader(props: LogEventProps): React.ReactNode {
-  const classes = useStyles()
   const details = _.upperFirst(props.event?.state?.details ?? '')
   const status = (props.event?.state?.status ?? '') as NotificationStatus
+
   return (
     <React.Fragment>
       <ListItemText
         primary={props.event.message}
-        secondary={details}
-        secondaryTypographyProps={{
-          color: status && getLogStatusClass(status),
-        }}
+        secondary={
+          details && status ? (
+            <span className={getLogStatusClass(status)}>{details}</span>
+          ) : (
+            details
+          )
+        }
       />
-      <div>
+      <div className='w-max shrink-0'>
         <ListItemText
-          className={classes.logTimeContainer}
           secondary={
             <Time
               time={props.event.timestamp}
@@ -178,8 +162,16 @@ function LogEventHeader(props: LogEventProps): React.ReactNode {
   )
 }
 
+/**
+ * One log row, expanding to its message-status history.
+ *
+ * MUI's `Accordion` (which owned a portal-free disclosure of its own) becomes a
+ * `button`-driven row plus `ui/Collapse`-style conditional render, so the
+ * history is still only mounted while expanded.
+ */
 function LogEvent(props: LogEventProps): React.ReactNode {
   const [expanded, setExpanded] = useState(false)
+
   if (!props.event.messageID)
     return (
       <ListItem divider>
@@ -189,32 +181,30 @@ function LogEvent(props: LogEventProps): React.ReactNode {
         />
       </ListItem>
     )
+
   return (
-    <ListItem divider>
-      <Accordion
-        disableGutters
-        elevation={1}
-        sx={{ boxShadow: 'none', width: '100%' }}
-        expanded={expanded}
-        onChange={(_, expanded) => setExpanded(expanded)}
+    <ListItem divider className='block'>
+      <button
+        type='button'
+        aria-expanded={expanded}
+        aria-controls='panel1d-content'
+        id='panel1d-header'
+        onClick={(): void => setExpanded(!expanded)}
+        className='flex w-full cursor-pointer items-center gap-3 py-1 text-left'
       >
-        <AccordionSummary
-          aria-controls='panel1d-content'
-          id='panel1d-header'
-          sx={{ padding: 0 }}
-        >
-          <ListItemIcon sx={{ display: 'flex', alignItems: 'center' }}>
-            {expanded ? <ChevronDown /> : <ChevronRight />}
-          </ListItemIcon>
-          <LogEventHeader
-            event={props.event}
-            showExactTimes={props.showExactTimes}
-          />
-        </AccordionSummary>
-        <AccordionDetails sx={{ paddingRight: 0 }}>
-          {expanded && <MessageHistory messageID={props.event.messageID} />}
-        </AccordionDetails>
-      </Accordion>
+        <span className='flex shrink-0 items-center justify-center text-ink-soft'>
+          {expanded ? <ChevronDown /> : <ChevronRight />}
+        </span>
+        <LogEventHeader
+          event={props.event}
+          showExactTimes={props.showExactTimes}
+        />
+      </button>
+      {expanded && (
+        <div id='panel1d-content' className='pr-0 pl-8'>
+          <MessageHistory messageID={props.event.messageID} />
+        </div>
+      )}
     </ListItem>
   )
 }
@@ -275,14 +265,16 @@ export default function AlertDetailLogs(
       <List data-cy='alert-logs'>
         {items}
         {loadMore && (
-          <Button
-            style={{ width: '100%' }}
-            onClick={doFetchMore}
-            variant='outlined'
-            data-cy='load-more-logs'
-          >
-            Load More
-          </Button>
+          <li className='px-1 py-1'>
+            <Button
+              fullWidth
+              onClick={doFetchMore}
+              variant='outlined'
+              data-cy='load-more-logs'
+            >
+              Load More
+            </Button>
+          </li>
         )}
       </List>
     )

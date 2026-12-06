@@ -7,7 +7,7 @@ import (
 	"github.com/target/goalert/assignment"
 	"github.com/target/goalert/gadb"
 	"github.com/target/goalert/graphql2"
-	"github.com/target/goalert/notification/email"
+	"github.com/target/goalert/notification/actiongroup"
 	"github.com/target/goalert/notification/twilio"
 	"github.com/target/goalert/notification/webhook"
 	"github.com/target/goalert/schedule"
@@ -64,10 +64,10 @@ func CompatDestToCMTypeVal(d gadb.DestV1) (graphql2.ContactMethodType, string) {
 		return graphql2.ContactMethodTypeSms, d.Arg(twilio.FieldPhoneNumber)
 	case twilio.DestTypeTwilioVoice:
 		return graphql2.ContactMethodTypeVoice, d.Arg(twilio.FieldPhoneNumber)
-	case email.DestTypeEmail:
-		return graphql2.ContactMethodTypeEmail, d.Arg(email.FieldEmailAddress)
 	case webhook.DestTypeWebhook:
 		return graphql2.ContactMethodTypeWebhook, d.Arg(webhook.FieldWebhookURL)
+	case actiongroup.DestTypeActionGroup:
+		return graphql2.ContactMethodTypeActionGroup, d.Arg(actiongroup.FieldName)
 	}
 
 	return "", ""
@@ -75,8 +75,8 @@ func CompatDestToCMTypeVal(d gadb.DestV1) (graphql2.ContactMethodType, string) {
 
 func CompatCMTypeValToDest(cmType graphql2.ContactMethodType, value string) (gadb.DestV1, error) {
 	switch cmType {
-	case graphql2.ContactMethodTypeEmail:
-		return email.NewEmailDest(value), nil
+	case graphql2.ContactMethodTypeActionGroup:
+		return actiongroup.NewActionGroupDest(value), nil
 	case graphql2.ContactMethodTypeSms:
 		return twilio.NewSMSDest(value), nil
 	case graphql2.ContactMethodTypeVoice:

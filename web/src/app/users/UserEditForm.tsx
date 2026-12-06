@@ -1,7 +1,6 @@
-import { TextField, FormControlLabel, Checkbox } from '@mui/material'
-import Grid from '@mui/material/Grid'
 import React from 'react'
 import { FormContainer, FormField } from '../forms'
+import { Checkbox, Grid, TextField } from '../ui'
 import { FieldError } from '../util/errutil'
 
 export type Value = {
@@ -91,17 +90,12 @@ function UserEditForm(props: UserEditFormProps): JSX.Element {
         </Grid>
         {isAdmin && (
           <Grid item xs={12}>
-            <FormControlLabel
-              control={
-                <FormField
-                  component={Checkbox}
-                  checkbox
-                  name='isAdmin'
-                  fieldName='isAdmin'
-                />
-              }
+            <FormField
+              component={Checkbox}
+              checkbox
+              name='isAdmin'
+              fieldName='isAdmin'
               label='Admin'
-              labelPlacement='end'
             />
           </Grid>
         )}

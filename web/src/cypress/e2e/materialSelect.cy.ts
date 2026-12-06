@@ -22,7 +22,14 @@ function testMaterialSelect(screen: ScreenFormat): void {
     cy.dialogTitle('Add User')
     cy.get('input[name=users]').click()
     cy.focused().type(u.name.replace('.', ' '))
-    cy.get('div[role=presentation]').contains(u.name)
+    // `MaterialSelect` replaced MUI's Autocomplete, whose options list was a
+    // Popper `<div role='presentation'>`. The dropdown is now a `<ul
+    // role='listbox'>` and each row an `<li role='option'>`.
+    cy.get('ul[role=listbox]').should('be.visible').contains(u.name)
+    cy.get('[data-cy=search-select-item][role=option]').should(
+      'contain.text',
+      u.name,
+    )
   })
 
   it('should clear optional chips with multiple=true', () => {

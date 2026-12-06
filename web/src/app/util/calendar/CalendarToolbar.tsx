@@ -1,28 +1,9 @@
 import React from 'react'
-import {
-  Button,
-  ButtonGroup,
-  Grid,
-  IconButton,
-  Typography,
-} from '@mui/material'
-import makeStyles from '@mui/styles/makeStyles'
-import { Theme } from '@mui/material/styles'
+import { Button, IconButton, Typography } from '../../ui'
 import { DateTime } from 'luxon'
 import { getEndOfWeek, getStartOfWeek } from '../luxon-helpers'
 import { useCalendarNavigation } from './hooks'
-import LeftIcon from '@mui/icons-material/ChevronLeft'
-import RightIcon from '@mui/icons-material/ChevronRight'
-
-const useStyles = makeStyles((theme: Theme) => ({
-  arrowBtns: {
-    marginLeft: theme.spacing(1.75),
-    marginRight: theme.spacing(1.75),
-  },
-  container: {
-    paddingBottom: theme.spacing(2),
-  },
-}))
+import { ChevronLeft, ChevronRight } from '../../icons'
 
 type ViewType = 'month' | 'week'
 interface ScheduleCalendarToolbarProps {
@@ -30,10 +11,16 @@ interface ScheduleCalendarToolbarProps {
   endAdornment?: React.ReactNode
 }
 
+/*
+ * The month/week toggle and navigation controls above the schedule calendar.
+ *
+ * The whole row wraps at 375px: the date controls stay on the first line and
+ * the filter + view toggle + "Override" actions drop to a second, right-aligned
+ * line. `md:` puts them back on one line.
+ */
 function ScheduleCalendarToolbar(
   props: ScheduleCalendarToolbarProps,
 ): JSX.Element {
-  const classes = useStyles()
   const { weekly, start, setParams: setNavParams } = useCalendarNavigation()
 
   const getHeader = (): string => {
@@ -120,74 +107,74 @@ function ScheduleCalendarToolbar(
   }
 
   return (
-    <Grid
-      container
-      spacing={2}
-      className={classes.container}
-      justifyContent='space-between'
-      alignItems='center'
-    >
-      <Grid item>
-        <Grid container alignItems='center'>
+    <div className='flex flex-col items-start gap-3 pb-4 md:flex-row md:items-center md:justify-between'>
+      <div className='flex items-center gap-1'>
+        <Button
+          data-cy='show-today'
+          onClick={handleTodayClick}
+          title={DateTime.local().toFormat('cccc, LLLL d')}
+          variant='outlined'
+        >
+          Today
+        </Button>
+
+        <IconButton
+          data-cy='back'
+          onClick={handleBackClick}
+          title={`Previous ${weekly ? 'week' : 'month'}`}
+        >
+          <ChevronLeft aria-hidden />
+        </IconButton>
+        <IconButton
+          data-cy='next'
+          onClick={handleNextClick}
+          title={`Next ${weekly ? 'week' : 'month'}`}
+        >
+          <ChevronRight aria-hidden />
+        </IconButton>
+
+        <Typography
+          className='ml-2 text-lg font-semibold text-ink md:text-xl'
+          component='h2'
+          data-cy='calendar-header'
+        >
+          {getHeader()}
+        </Typography>
+      </div>
+
+      <div className='flex w-full flex-wrap items-center justify-end gap-2 md:w-auto'>
+        {props.filter}
+
+        <div
+          aria-label='Toggle between Monthly and Weekly views'
+          className='inline-flex overflow-hidden rounded-lg border border-line-strong'
+          role='group'
+        >
           <Button
-            data-cy='show-today'
-            onClick={handleTodayClick}
-            variant='outlined'
-            title={DateTime.local().toFormat('cccc, LLLL d')}
+            className='min-h-11 flex-1 rounded-none border-0'
+            data-cy='show-month'
+            disabled={!weekly}
+            onClick={(): void => onView('month')}
+            title='Month view'
+            variant={weekly ? 'outlined' : 'contained'}
           >
-            Today
+            Month
           </Button>
+          <Button
+            className='min-h-11 flex-1 rounded-none border-0'
+            data-cy='show-week'
+            disabled={weekly}
+            onClick={(): void => onView('week')}
+            title='Week view'
+            variant={weekly ? 'contained' : 'outlined'}
+          >
+            Week
+          </Button>
+        </div>
 
-          <div className={classes.arrowBtns}>
-            <IconButton
-              title={`Previous ${weekly ? 'week' : 'month'}`}
-              data-cy='back'
-              onClick={handleBackClick}
-              size='large'
-            >
-              <LeftIcon />
-            </IconButton>
-            <IconButton
-              title={`Next ${weekly ? 'week' : 'month'}`}
-              data-cy='next'
-              onClick={handleNextClick}
-              size='large'
-            >
-              <RightIcon />
-            </IconButton>
-          </div>
-
-          <Typography component='h2' data-cy='calendar-header' variant='h5'>
-            {getHeader()}
-          </Typography>
-        </Grid>
-      </Grid>
-
-      <Grid item>
-        <Grid container alignItems='center' justifyContent='flex-end'>
-          {props.filter}
-          <ButtonGroup aria-label='Toggle between Monthly and Weekly views'>
-            <Button
-              data-cy='show-month'
-              disabled={!weekly}
-              onClick={() => onView('month')}
-              title='Month view'
-            >
-              Month
-            </Button>
-            <Button
-              data-cy='show-week'
-              disabled={weekly}
-              onClick={() => onView('week')}
-              title='Week view'
-            >
-              Week
-            </Button>
-          </ButtonGroup>
-          {props.endAdornment}
-        </Grid>
-      </Grid>
-    </Grid>
+        {props.endAdornment}
+      </div>
+    </div>
   )
 }
 
