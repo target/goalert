@@ -3,10 +3,9 @@
  *
  * Every entry is the SVG path data lifted verbatim out of
  * `@mui/icons-material` and `mdi-material-ui`, so the two packages
- * can be dropped without redrawing anything. Run
- *
- *     node bin/tmp/icons2.js   # re-extract path data -> bin/tmp/icons.json
- *     node bin/tmp/gen-icons.js # -> this file
+ * can be dropped without redrawing anything. To re-extract, pull the same
+ * `path` attributes out of those packages' `*.js` icon definitions into a
+ * `{name: [pathData...]}` map and emit `export const paths = {...}` here.
  *
  * from the repo root to regenerate.
  *

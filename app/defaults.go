@@ -1,10 +1,6 @@
 package app
 
-import (
-	"time"
-
-	"github.com/target/goalert/notification/slack"
-)
+import "time"
 
 // Defaults returns the default app config.
 func Defaults() Config {
