@@ -93,20 +93,31 @@ type postBody struct {
 		AlertName string `json:"alertname"`
 	}
 
-	CommonAnnotations struct {
-		Summary string
-		Details string
-	}
+	CommonAnnotations postBodyAnnotations
 }
+
+// postBodyAnnotations holds the annotations GoAlert uses. Description is the
+// conventional Prometheus annotation for the long text; it is used when
+// Details is not set.
+type postBodyAnnotations struct {
+	Summary     string
+	Details     string
+	Description string
+}
+
+func (a postBodyAnnotations) details() string {
+	if a.Details != "" {
+		return a.Details
+	}
+	return a.Description
+}
+
 type postBodyAlert struct {
 	Labels struct {
 		AlertName string
 		Instance  string
 	}
-	Annotations struct {
-		Summary string
-		Details string
-	}
+	Annotations  postBodyAnnotations
 	GeneratorURL string
 }
 
@@ -125,8 +136,8 @@ func (a postBodyAlert) gen() string {
 	return fmt.Sprintf(" [View](%s)", a.GeneratorURL)
 }
 func (a postBodyAlert) Details() string {
-	if a.Annotations.Details != "" {
-		return a.Annotations.Details + a.gen()
+	if d := a.Annotations.details(); d != "" {
+		return d + a.gen()
 	}
 
 	return a.Summary() + a.gen()
@@ -158,8 +169,8 @@ func (b postBody) Details(payload string) string {
 	if b.ExternalURL != "" {
 		fmt.Fprintf(&s, "[Prometheus Alertmanager UI](%s)\n\n", b.ExternalURL)
 	}
-	if b.CommonAnnotations.Details != "" {
-		s.WriteString(b.CommonAnnotations.Details + "\n\n")
+	if d := b.CommonAnnotations.details(); d != "" {
+		s.WriteString(d + "\n\n")
 	} else {
 		for _, a := range b.Alerts {
 			s.WriteString(a.Details() + "\n\n")
