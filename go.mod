@@ -28,7 +28,7 @@ require (
 	github.com/lib/pq v1.12.3
 	github.com/matcornic/hermes v1.3.0
 	github.com/mnako/letters v0.2.8
-	github.com/nyaruka/phonenumbers v1.8.0
+	github.com/nyaruka/phonenumbers v1.8.1
 	github.com/oauth2-proxy/mockoidc v0.0.0-20261103160011-e06ed0b7cb7f
 	github.com/pelletier/go-toml/v2 v2.4.0
 	github.com/pkg/errors v0.9.1
