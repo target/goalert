@@ -26,11 +26,12 @@ const hues = [
   amber,
 ]
 
-// palettes holds the event background colors for each theme mode, the order
-// keeps neighboring entries visually distinct.
+// palettes holds the event background colors for each theme mode: one entry
+// per hue in the main shade for that mode, followed by one entry per hue in a
+// second shade. The order keeps neighboring entries visually distinct.
 export const palettes: Record<Mode, string[]> = {
-  light: hues.map((h) => h[700]),
-  dark: hues.map((h) => h[300]),
+  light: [...hues.map((h) => h[700]), ...hues.map((h) => h[300])],
+  dark: [...hues.map((h) => h[300]), ...hues.map((h) => h[700])],
 }
 
 // hashString returns a stable, non-negative 32-bit hash (FNV-1a) of s.
@@ -46,10 +47,11 @@ export function hashString(s: string): number {
 // getEventColors returns a background color for each of the given keys
 // (e.g., user IDs).
 //
-// Each key starts at a palette entry derived from its hash, so a user tends
-// to keep the same color across views, dates and schedules. If that entry is
-// already taken by another key, the next free one is used instead, so colors
-// are unique as long as there are no more keys than palette entries.
+// Each key starts at the hue derived from its hash, so a user tends to keep
+// the same color across views, dates and schedules. If that entry is already
+// taken by another key, the next free hue is used instead, and the second
+// shades are only used once every hue is taken. Colors are unique as long as
+// there are no more keys than palette entries.
 export function getEventColors(
   keys: string[],
   mode: Mode,
@@ -60,12 +62,19 @@ export function getEventColors(
 
   const sorted = Array.from(new Set(keys)).sort()
   sorted.forEach((key, n) => {
-    let idx = hashString(key) % palette.length
-    // once every entry is taken, fall back to the hashed one
+    // once every entry is taken, start over
     if (n % palette.length === 0) used.length = 0
-    while (used[idx]) idx = (idx + 1) % palette.length
-    used[idx] = true
-    colors[key] = palette[idx]
+
+    const start = hashString(key) % hues.length
+    for (let i = 0; i < palette.length; i++) {
+      const shade = Math.floor(i / hues.length)
+      const idx = shade * hues.length + ((start + i) % hues.length)
+      if (used[idx]) continue
+
+      used[idx] = true
+      colors[key] = palette[idx]
+      break
+    }
   })
 
   return colors

@@ -10,6 +10,9 @@ describe('hashString', () => {
 })
 
 describe('getEventColors', () => {
+  // each palette has two shades per hue
+  const hueCount = palettes.light.length / 2
+
   const ids = (n: number): string[] =>
     Array.from(
       { length: n },
@@ -48,8 +51,20 @@ describe('getEventColors', () => {
   it('should use the hashed palette entry for a single key', () => {
     const [key] = ids(1)
     expect(getEventColors([key], 'light')[key]).toBe(
-      palettes.light[hashString(key) % palettes.light.length],
+      palettes.light[hashString(key) % hueCount],
     )
+  })
+
+  it('should use the main shades before the second ones', () => {
+    for (let n = 1; n <= hueCount; n++) {
+      Object.values(getEventColors(ids(n), 'light')).forEach((c) => {
+        expect(palettes.light.indexOf(c)).toBeLessThan(hueCount)
+      })
+    }
+    const colors = Object.values(getEventColors(ids(hueCount + 1), 'light'))
+    expect(
+      colors.filter((c) => palettes.light.indexOf(c) >= hueCount).length,
+    ).toBe(1)
   })
 
   it('should give each key a unique color when the palette is large enough', () => {
