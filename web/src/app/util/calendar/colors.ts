@@ -79,3 +79,13 @@ export function getEventColors(
 
   return colors
 }
+
+// getColorKey returns the key used to pick the color of a shift: the user, or
+// the schedule when showing a single user's shifts across schedules.
+export function getColorKey(s: {
+  userID?: string
+  user?: { id: string } | null
+  targetID?: string
+}): string | undefined {
+  return s.user?.id || s.userID || s.targetID
+}

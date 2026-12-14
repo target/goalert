@@ -11,8 +11,11 @@ import { Theme } from '@mui/material/styles'
 import { DateTime } from 'luxon'
 import { getEndOfWeek, getStartOfWeek } from '../luxon-helpers'
 import { useCalendarNavigation } from './hooks'
+import { useURLParam } from '../../actions'
 import LeftIcon from '@mui/icons-material/ChevronLeft'
 import RightIcon from '@mui/icons-material/ChevronRight'
+import CalendarIcon from '@mui/icons-material/CalendarMonth'
+import TimelineIcon from '@mui/icons-material/ViewTimeline'
 
 const useStyles = makeStyles((theme: Theme) => ({
   arrowBtns: {
@@ -21,6 +24,14 @@ const useStyles = makeStyles((theme: Theme) => ({
   },
   container: {
     paddingBottom: theme.spacing(2),
+  },
+  layoutBtns: {
+    marginRight: theme.spacing(1.75),
+    '& .MuiButton-root': {
+      minWidth: 40,
+      paddingLeft: theme.spacing(1),
+      paddingRight: theme.spacing(1),
+    },
   },
 }))
 
@@ -35,6 +46,7 @@ function ScheduleCalendarToolbar(
 ): JSX.Element {
   const classes = useStyles()
   const { weekly, start, setParams: setNavParams } = useCalendarNavigation()
+  const [timeline, setTimeline] = useURLParam<boolean>('timeline', false)
 
   const getHeader = (): string => {
     if (weekly) {
@@ -166,6 +178,29 @@ function ScheduleCalendarToolbar(
       <Grid item>
         <Grid container alignItems='center' justifyContent='flex-end'>
           {props.filter}
+          <ButtonGroup
+            aria-label='Toggle between Calendar and Timeline layouts'
+            className={classes.layoutBtns}
+          >
+            <Button
+              data-cy='show-calendar'
+              disabled={!timeline}
+              onClick={() => setTimeline(false)}
+              title='Calendar layout'
+              aria-label='Calendar layout'
+            >
+              <CalendarIcon />
+            </Button>
+            <Button
+              data-cy='show-timeline'
+              disabled={timeline}
+              onClick={() => setTimeline(true)}
+              title='Timeline layout, one row per user'
+              aria-label='Timeline layout'
+            >
+              <TimelineIcon />
+            </Button>
+          </ButtonGroup>
           <ButtonGroup aria-label='Toggle between Monthly and Weekly views'>
             <Button
               data-cy='show-month'
