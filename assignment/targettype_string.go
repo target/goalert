@@ -33,9 +33,9 @@ const _TargetType_name = "TargetTypeUnspecifiedTargetTypeEscalationPolicyTargetT
 var _TargetType_index = [...]uint16{0, 21, 47, 75, 93, 110, 128, 158, 172, 201, 223, 247, 268, 292, 314, 340, 363, 389, 410}
 
 func (i TargetType) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_TargetType_index)-1 {
+	if i < 0 || i > 17 {
 		return "TargetType(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := int64(i) - 0
 	return _TargetType_name[_TargetType_index[idx]:_TargetType_index[idx+1]]
 }
