@@ -1,4 +1,4 @@
-FROM docker.io/goalert/build-env:go1.26.10 AS build
+FROM docker.io/goalert/build-env:go1.26.12 AS build
 COPY / /build/
 WORKDIR /build
 RUN make clean bin/build/goalert-linux-amd64

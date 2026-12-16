@@ -2,7 +2,7 @@
 set -e
 
 # assert build-env versions are identical
-BUILD_ENV_VER=go1.26.10
+BUILD_ENV_VER=go1.26.12
 for file in $(find devtools -name 'Dockerfile*'); do
   if ! grep -q "goalert/build-env" "$file"; then
     continue

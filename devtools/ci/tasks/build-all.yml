@@ -10,7 +10,7 @@ outputs:
   - name: bin
 image_resource:
   type: registry-image
-  source: { repository: goalert/build-env, tag: go1.26.10 }
+  source: { repository: goalert/build-env, tag: go1.26.12 }
 run:
   path: sh
   dir: goalert
