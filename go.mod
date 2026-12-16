@@ -1,6 +1,6 @@
 module github.com/target/goalert
 
-go 1.26.12
+go 1.27.5
 
 replace github.com/imdario/mergo => github.com/imdario/mergo v0.3.16
 
