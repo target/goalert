@@ -18,9 +18,9 @@ const _Result_name = "ResultAcknowledgeResultResolveResultEscalate"
 var _Result_index = [...]uint8{0, 17, 30, 44}
 
 func (i Result) String() string {
-	idx := int(i) - 0
-	if i < 0 || idx >= len(_Result_index)-1 {
+	if i < 0 || i > 2 {
 		return "Result(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
+	idx := int64(i) - 0
 	return _Result_name[_Result_index[idx]:_Result_index[idx+1]]
 }
