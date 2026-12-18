@@ -143,6 +143,13 @@ type Config struct {
 		BlockPrivateAddresses bool     `info:"If enabled, webhook requests to private, loopback, and link-local addresses (e.g., 10.0.0.0/8, 127.0.0.1, 169.254.169.254) are rejected. The check is applied at connection time, so it also covers DNS names and redirects that resolve to such addresses. If requests are routed through an HTTP proxy, destination policy must be enforced at the proxy."`
 	}
 
+	Ntfy struct {
+		Enable    bool   `public:"true" info:"Enables ntfy as a contact method."`
+		ServerURL string `public:"true" info:"Base URL of the ntfy server (e.g. https://ntfy.sh)."`
+		Token     string `password:"true" info:"Access token used to publish. Required if the server restricts publishing."`
+		Markdown  bool   `public:"true" info:"Enables markdown formatting for ntfy notifications."`
+	}
+
 	Feedback struct {
 		Enable      bool   `public:"true" info:"Enables Feedback link in nav bar."`
 		OverrideURL string `public:"true" info:"Use a custom URL for Feedback link in nav bar."`
@@ -562,7 +569,17 @@ func (cfg Config) Validate() error {
 			"From", cfg.SMTP.From,
 			"Address", cfg.SMTP.Address,
 		),
+		validateEnable("Ntfy", cfg.Ntfy.Enable,
+			"ServerURL", cfg.Ntfy.ServerURL,
+		),
 	)
+
+	if cfg.Ntfy.ServerURL != "" {
+		err = validate.Many(
+			err,
+			validate.AbsoluteURL("Ntfy.ServerURL", cfg.Ntfy.ServerURL),
+		)
+	}
 
 	if cfg.Feedback.OverrideURL != "" {
 		err = validate.Many(
