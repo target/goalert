@@ -93,6 +93,12 @@ models:
     model: github.com/target/goalert/schedule.FixedShift
   TemporarySchedule:
     model: github.com/target/goalert/schedule.TemporarySchedule
+  ScheduleAvailabilityPoll:
+    model: github.com/target/goalert/schedule/availability.Poll
+  ScheduleAvailabilityShift:
+    model: github.com/target/goalert/schedule/availability.Shift
+  ScheduleAvailabilityResponse:
+    model: github.com/target/goalert/schedule/availability.Response
   OnCallNotificationRule:
     model: github.com/target/goalert/schedule.OnCallNotificationRule
   OnCallNotificationRuleInput:

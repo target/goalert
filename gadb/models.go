@@ -1223,6 +1223,34 @@ type Schedule struct {
 	TimeZone      string
 }
 
+type ScheduleAvailabilityPoll struct {
+	AppliedAt  sql.NullTime
+	ClosedAt   sql.NullTime
+	CreatedAt  time.Time
+	CreatedBy  uuid.NullUUID
+	ID         uuid.UUID
+	Note       string
+	RespondBy  sql.NullTime
+	ScheduleID uuid.UUID
+}
+
+type ScheduleAvailabilityPollResponse struct {
+	AvailableShiftIds []uuid.UUID
+	Comment           string
+	ID                int64
+	PollID            uuid.UUID
+	RespondedAt       sql.NullTime
+	UserID            uuid.UUID
+}
+
+type ScheduleAvailabilityPollShift struct {
+	AssignedUserID uuid.NullUUID
+	EndTime        time.Time
+	ID             uuid.UUID
+	PollID         uuid.UUID
+	StartTime      time.Time
+}
+
 type ScheduleDatum struct {
 	Data          json.RawMessage
 	ID            int64

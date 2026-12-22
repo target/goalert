@@ -2,6 +2,7 @@ import React, { useState, useCallback, Suspense } from 'react'
 import { gql, useQuery } from 'urql'
 import _ from 'lodash'
 import { Edit, Delete } from '@mui/icons-material'
+import { Button } from '@mui/material'
 
 import DetailsPage from '../details/DetailsPage'
 import ScheduleEditDialog from './ScheduleEditDialog'
@@ -19,6 +20,11 @@ import { TempSchedValue, defaultTempSchedValue } from './temp-sched/sharedUtils'
 import { Redirect } from 'wouter'
 import { useScheduleTZ } from './useScheduleTZ'
 import { useURLParam } from '../actions'
+import { useExpFlag } from '../util/useExpFlag'
+import { useSessionInfo } from '../util/RequireConfig'
+import AppLink from '../util/AppLink'
+import { Notice } from '../details/Notices'
+import { fmtFull, fmtRange } from './availability/util'
 
 const query = gql`
   fragment ScheduleTitleQuery on Schedule {
@@ -34,6 +40,37 @@ const query = gql`
     }
   }
 `
+
+// availabilityQuery is only used when the sched-availability experimental flag is enabled
+const availabilityQuery = gql`
+  query scheduleAvailabilityNoticeQuery($id: ID!) {
+    schedule(id: $id) {
+      id
+      availabilityPolls {
+        id
+        respondBy
+        closedAt
+        shifts {
+          id
+          start
+          end
+        }
+        responses {
+          userID
+          respondedAt
+        }
+      }
+    }
+  }
+`
+
+interface AvailabilityNoticePoll {
+  id: string
+  respondBy?: string | null
+  closedAt?: string | null
+  shifts: { id: string; start: string; end: string }[]
+  responses: { userID: string; respondedAt?: string | null }[]
+}
 
 export interface OverrideDialog {
   variantOptions: string[]
@@ -106,6 +143,41 @@ export default function ScheduleDetails({
     variables: { id: scheduleID },
   })
 
+  const hasAvailability = useExpFlag('sched-availability')
+  const { userID } = useSessionInfo()
+  const [availabilityQ] = useQuery({
+    query: availabilityQuery,
+    variables: { id: scheduleID },
+    pause: !hasAvailability,
+  })
+
+  // open availability polls that are waiting on an answer from the current user
+  const availabilityNotices: Notice[] = (
+    hasAvailability
+      ? ((availabilityQ.data?.schedule?.availabilityPolls ??
+          []) as AvailabilityNoticePoll[])
+      : []
+  )
+    .filter(
+      (poll) =>
+        !poll.closedAt &&
+        poll.responses.some((r) => r.userID === userID && !r.respondedAt),
+    )
+    .map((poll) => ({
+      type: 'INFO',
+      message: 'Your availability is requested',
+      details:
+        `Which shifts can you cover from ${fmtRange(poll.shifts, zone)}?` +
+        (poll.respondBy
+          ? ` Please answer by ${fmtFull(poll.respondBy, zone)}.`
+          : ''),
+      action: (
+        <Button component={AppLink} to={`availability/${poll.id}`}>
+          Answer
+        </Button>
+      ),
+    }))
+
   const data = _.get(_data, 'schedule', null)
 
   if (error) return <GenericError error={error.message} />
@@ -150,6 +222,7 @@ export default function ScheduleDetails({
         title={data.name}
         subheader={`Time Zone: ${data.timeZone || 'Loading...'}`}
         details={data.description}
+        notices={availabilityNotices}
         pageContent={
           <OverrideDialogContext.Provider
             value={{
@@ -222,6 +295,16 @@ export default function ScheduleDetails({
             url: 'on-call-notifications',
             subText: 'Set up notifications to know who is on-call',
           },
+          ...(hasAvailability
+            ? [
+                {
+                  label: 'Availability',
+                  url: 'availability',
+                  subText:
+                    'Ask who can cover upcoming shifts, then assign them',
+                },
+              ]
+            : []),
         ]}
       />
     </React.Fragment>

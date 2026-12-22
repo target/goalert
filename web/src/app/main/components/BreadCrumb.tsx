@@ -39,6 +39,11 @@ const typeMap: { [key: string]: string } = {
   'integration-keys': 'IntegrationKey',
 }
 
+// labels for ID crumbs that follow these crumbs, where there is no name to look up
+const unnamedMap: { [key: string]: string } = {
+  availability: 'Poll',
+}
+
 const toTitleCase = (str: string): string =>
   startCase(str)
     .replace(/^Wizard/, 'Setup Wizard')
@@ -59,6 +64,9 @@ export function useName(crumb: string, index: number, parts: string[]): string {
     type = parts[index - 1] // if uuid, grab type from previous crumb
     queryName = camelCase(typeMap[parts[index - 1]])
   }
+  // some sub-pages (e.g. availability polls) have an ID, but no name to look up
+  const unnamedLabel = isUUID ? unnamedMap[parts[index - 1]] : undefined
+  if (unnamedLabel) queryName = 'skipping' // keep the (paused) query valid
 
   // query for details page name if on a subpage
   // skip if not a uuid - use type
@@ -70,8 +78,10 @@ export function useName(crumb: string, index: number, parts: string[]): string {
         }
       }`,
     variables: { id: crumb },
-    pause: !isUUID,
+    pause: !isUUID || Boolean(unnamedLabel),
   })
+
+  if (unnamedLabel) return unnamedLabel
 
   if (type && isUUID && result?.data?.data?.name) {
     return result.data.data.name

@@ -126,6 +126,11 @@ export interface AlertsByStatus {
   unacked: number
 }
 
+export interface ApplyScheduleAvailabilityPollInput {
+  assignments: ScheduleAvailabilityAssignmentInput[]
+  pollID: string
+}
+
 export interface AuthSubject {
   providerID: string
   subjectID: string
@@ -289,6 +294,14 @@ export interface CreateRotationInput {
   start: ISOTimestamp
   timeZone: string
   type: RotationType
+  userIDs?: null | string[]
+}
+
+export interface CreateScheduleAvailabilityPollInput {
+  note?: null | string
+  respondBy?: null | ISOTimestamp
+  scheduleID: string
+  shifts: ScheduleAvailabilityShiftInput[]
   userIDs?: null | string[]
 }
 
@@ -763,8 +776,10 @@ export interface MessageStatusHistory {
 
 export interface Mutation {
   addAuthSubject: boolean
+  applyScheduleAvailabilityPoll: boolean
   clearTemporarySchedules: boolean
   closeMatchingAlert: boolean
+  closeScheduleAvailabilityPoll: boolean
   createAlert?: null | Alert
   createBasicAuth: boolean
   createEscalationPolicy?: null | EscalationPolicy
@@ -774,6 +789,7 @@ export interface Mutation {
   createIntegrationKey?: null | IntegrationKey
   createRotation?: null | Rotation
   createSchedule?: null | Schedule
+  createScheduleAvailabilityPoll: ScheduleAvailabilityPoll
   createService?: null | Service
   createUser?: null | User
   createUserCalendarSubscription: UserCalendarSubscription
@@ -785,6 +801,7 @@ export interface Mutation {
   deleteAll: boolean
   deleteAuthSubject: boolean
   deleteGQLAPIKey: boolean
+  deleteScheduleAvailabilityPoll: boolean
   deleteSecondaryToken: boolean
   endAllAuthSessionsByCurrentUser: boolean
   escalateAlerts?: null | Alert[]
@@ -798,6 +815,7 @@ export interface Mutation {
   setConfig: boolean
   setFavorite: boolean
   setLabel: boolean
+  setScheduleAvailabilityResponse: boolean
   setScheduleOnCallNotificationRules: boolean
   setSystemLimits: boolean
   setTemporarySchedule: boolean
@@ -926,6 +944,7 @@ export interface Query {
   rotation?: null | Rotation
   rotations: RotationConnection
   schedule?: null | Schedule
+  scheduleAvailabilityPoll?: null | ScheduleAvailabilityPoll
   schedules: ScheduleConnection
   service?: null | Service
   services: ServiceConnection
@@ -1016,6 +1035,7 @@ export interface SWOStatus {
 
 export interface Schedule {
   assignedTo: Target[]
+  availabilityPolls: ScheduleAvailabilityPoll[]
   description: string
   id: string
   isFavorite: boolean
@@ -1027,6 +1047,45 @@ export interface Schedule {
   targets: ScheduleTarget[]
   temporarySchedules: TemporarySchedule[]
   timeZone: string
+}
+
+export interface ScheduleAvailabilityAssignmentInput {
+  shiftID: string
+  userID: string
+}
+
+export interface ScheduleAvailabilityPoll {
+  appliedAt?: null | ISOTimestamp
+  closedAt?: null | ISOTimestamp
+  createdAt: ISOTimestamp
+  createdBy?: null | User
+  id: string
+  note: string
+  respondBy?: null | ISOTimestamp
+  responses: ScheduleAvailabilityResponse[]
+  scheduleID: string
+  shifts: ScheduleAvailabilityShift[]
+}
+
+export interface ScheduleAvailabilityResponse {
+  availableShiftIDs: string[]
+  comment: string
+  respondedAt?: null | ISOTimestamp
+  user?: null | User
+  userID: string
+}
+
+export interface ScheduleAvailabilityShift {
+  assignedUser?: null | User
+  assignedUserID?: null | string
+  end: ISOTimestamp
+  id: string
+  start: ISOTimestamp
+}
+
+export interface ScheduleAvailabilityShiftInput {
+  end: ISOTimestamp
+  start: ISOTimestamp
 }
 
 export interface ScheduleConnection {
@@ -1142,6 +1201,13 @@ export interface SetLabelInput {
   key: string
   target?: null | TargetInput
   value: string
+}
+
+export interface SetScheduleAvailabilityResponseInput {
+  availableShiftIDs: string[]
+  comment?: null | string
+  pollID: string
+  userID?: null | string
 }
 
 export interface SetScheduleOnCallNotificationRulesInput {
