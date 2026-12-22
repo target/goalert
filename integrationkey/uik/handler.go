@@ -4,19 +4,24 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/expr-lang/expr/vm"
 	"github.com/google/uuid"
 	"github.com/target/goalert/alert"
+	"github.com/target/goalert/config"
 	"github.com/target/goalert/expflag"
 	"github.com/target/goalert/gadb"
 	"github.com/target/goalert/integrationkey"
 	"github.com/target/goalert/permission"
 	"github.com/target/goalert/util/errutil"
+	"github.com/target/goalert/util/log"
+	"github.com/target/goalert/util/privnet"
 	"github.com/target/goalert/validation"
 )
 
@@ -40,13 +45,7 @@ func (h *Handler) handleAction(ctx context.Context, act gadb.UIKActionV1) (inser
 	var didInsertSignals bool
 	switch act.Dest.Type {
 	case "builtin-webhook":
-		req, err := http.NewRequest("POST", act.Dest.Arg("webhook_url"), strings.NewReader(act.Param("body")))
-		if err != nil {
-			return false, err
-		}
-		req.Header.Set("Content-Type", act.Param("content-type"))
-
-		_, err = h.hc.Do(req.WithContext(ctx))
+		err := h.sendWebhook(ctx, act)
 		if err != nil {
 			return false, err
 		}
@@ -86,6 +85,51 @@ func (h *Handler) handleAction(ctx context.Context, act gadb.UIKActionV1) (inser
 	}
 
 	return didInsertSignals, nil
+}
+
+// webhookTimeout is the maximum duration for an outbound UIK webhook request
+const webhookTimeout = 3 * time.Second
+
+// sendWebhook performs the outbound request for a builtin-webhook action,
+// enforcing the same runtime policy as webhook notifications: webhooks must
+// be enabled, the URL must match Webhook.AllowedURLs, and private/loopback
+// destinations are rejected when Webhook.BlockPrivateAddresses is set
+func (h *Handler) sendWebhook(ctx context.Context, act gadb.UIKActionV1) error {
+	cfg := config.FromContext(ctx)
+	if !cfg.Webhook.Enable {
+		return validation.NewGenericError("webhooks are disabled")
+	}
+
+	webURL := act.Dest.Arg("webhook_url")
+	if !cfg.ValidWebhookURL(webURL) {
+		return validation.NewGenericError("invalid or not allowed webhook URL")
+	}
+
+	if cfg.Webhook.BlockPrivateAddresses {
+		ctx = privnet.WithBlockPrivate(ctx)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, webhookTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, "POST", webURL, strings.NewReader(act.Param("body")))
+	if err != nil {
+		return validation.NewGenericError("invalid webhook URL")
+	}
+	req.Header.Set("Content-Type", act.Param("content-type"))
+
+	resp, err := h.hc.Do(req)
+	if errors.Is(err, privnet.ErrPrivateAddress) {
+		return validation.NewGenericError("webhook destination address is not allowed by administrator")
+	}
+	if err != nil {
+		log.Log(ctx, fmt.Errorf("uik webhook request: %w", err))
+		return validation.NewGenericError("webhook request failed")
+	}
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
+	_ = resp.Body.Close()
+
+	return nil
 }
 
 // EventNewSignals is an event that is triggered when new signals are generated for a service.
