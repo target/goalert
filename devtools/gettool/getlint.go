@@ -16,14 +16,8 @@ func getLint(version, output string) error {
 		ext = "zip"
 	}
 
-	osName := runtime.GOOS
-	if osName == "darwin" {
-		osName = "macos"
-		ext = "zip"
-	}
-
 	url := fmt.Sprintf("https://github.com/golangci/golangci-lint/releases/download/v%s/golangci-lint-%s-%s-%s.%s",
-		version, version, osName, runtime.GOARCH, ext,
+		version, version, runtime.GOOS, runtime.GOARCH, ext,
 	)
 	fd, n, err := fetchFile(url)
 	if err != nil {

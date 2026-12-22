@@ -1,0 +1,49 @@
+name: labeler-apply
+on:
+  workflow_run:
+    workflows: ['labeler']
+    types: ['completed']
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    name: Apply PR size label
+    # success or failure (XL fails the labeler run but must still be labeled)
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      (github.event.workflow_run.conclusion == 'success' ||
+       github.event.workflow_run.conclusion == 'failure')
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    steps:
+      # default branch
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-label
+          path: labeler-out
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate and apply label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR_NUMBER=$(head -n 1 labeler-out/pr_number | tr -d '[:space:]')
+          LABEL=$(head -n 1 labeler-out/label | tr -d '[:space:]')
+
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "invalid PR number"; exit 1
+          fi
+          if ! [[ "$LABEL" =~ ^size/(xs|s|m|l|xl)$ ]]; then
+            echo "invalid label"; exit 1
+          fi
+
+          export PR_NUMBER LABEL
+          devtools/scripts/github-set-pr-label.sh

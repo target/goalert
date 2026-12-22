@@ -59,7 +59,8 @@ func TestManager_PauseingShutdown(t *testing.T) {
 	select {
 	case <-tc.C:
 		t.Fatal("pause never finished")
-	case <-pauseErr:
+	case pErr := <-pauseErr:
+		assert.ErrorIs(t, pErr, ErrShutdown)
 	}
 
 }
@@ -193,7 +194,8 @@ func TestManager_PauseingResume(t *testing.T) {
 	select {
 	case <-tc.C:
 		t.Fatal("pause never finished")
-	case <-pauseErr:
+	case pErr := <-pauseErr:
+		assert.ErrorIs(t, pErr, context.Canceled)
 	}
 
 }
