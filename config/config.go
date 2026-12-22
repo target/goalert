@@ -357,8 +357,10 @@ func (cfg Config) ValidReferer(reqURL, ref string) bool {
 	}
 
 	pubURL := cfg.PublicURL()
-	if pubURL != "" && strings.HasPrefix(ref, pubURL) {
-		return true
+	if pubURL != "" {
+		if matched, _ := MatchURL(pubURL, ref); matched {
+			return true
+		}
 	}
 
 	if len(cfg.Auth.RefererURLs) == 0 {
