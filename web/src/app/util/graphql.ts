@@ -9,6 +9,17 @@ import {
   VariableDefinitionNode,
 } from 'graphql'
 
+// modifiedDocument returns a copy of doc with new definitions.
+//
+// Cached data (`loc`, and urql's `__key`) is dropped, otherwise urql would send
+// the original query instead of the modified one.
+function modifiedDocument(
+  doc: DocumentNode,
+  definitions: DefinitionNode[],
+): DocumentNode {
+  return { kind: doc.kind, definitions }
+}
+
 /**
  * queryByName returns a new GraphQL document with a single query from the provided doc.
  *
@@ -39,10 +50,7 @@ export function queryByName(doc: DocumentNode, name: string): DocumentNode {
     (def) => 'name' in def && def.name?.value === name,
   )
   if (!def) throw new Error('no definition found for ' + name)
-  return {
-    ...doc,
-    definitions: [def],
-  }
+  return modifiedDocument(doc, [def])
 }
 
 /**
@@ -85,26 +93,23 @@ export function fieldAlias(doc: DocumentNode, aliasName: string): DocumentNode {
   }
   const sel = def.selectionSet.selections[0] as SelectionNode
 
-  return {
-    ...doc,
-    definitions: [
-      {
-        ...def,
-        selectionSet: {
-          ...def.selectionSet,
-          selections: [
-            {
-              ...sel,
-              alias: {
-                kind: 'Name' as Kind.NAME,
-                value: aliasName,
-              },
-            } as FieldNode,
-          ],
-        },
+  return modifiedDocument(doc, [
+    {
+      ...def,
+      selectionSet: {
+        ...def.selectionSet,
+        selections: [
+          {
+            ...sel,
+            alias: {
+              kind: 'Name' as Kind.NAME,
+              value: aliasName,
+            },
+          } as FieldNode,
+        ],
       },
-    ],
-  }
+    },
+  ])
 }
 
 /**
@@ -153,9 +158,9 @@ export function prefixQuery(doc: DocumentNode, prefix: string): DocumentNode {
       },
     }
   }
-  return {
-    ...doc,
-    definitions: doc.definitions.map((def) => {
+  return modifiedDocument(
+    doc,
+    doc.definitions.map((def) => {
       if (def.kind !== 'OperationDefinition') return def
       return {
         ...def,
@@ -183,7 +188,7 @@ export function prefixQuery(doc: DocumentNode, prefix: string): DocumentNode {
         },
       } as DefinitionNode
     }),
-  }
+  )
 }
 
 /**
@@ -216,9 +221,9 @@ export function mapInputVars(
     kind: Kind.NAME,
   })
 
-  return {
-    ...doc,
-    definitions: doc.definitions.map((def) => {
+  return modifiedDocument(
+    doc,
+    doc.definitions.map((def) => {
       if (def.kind !== 'OperationDefinition') return def
       return {
         ...def,
@@ -246,7 +251,7 @@ export function mapInputVars(
         },
       } as DefinitionNode
     }),
-  }
+  )
 }
 
 /**
@@ -292,21 +297,18 @@ export function mergeFields(
 
   const def = doc.definitions[0] as OperationDefinitionNode
   const newDef = newQuery.definitions[0] as OperationDefinitionNode
-  return {
-    ...doc,
-    definitions: [
-      {
-        ...def,
-        variableDefinitions: (def.variableDefinitions || []).concat(
-          newDef.variableDefinitions || [],
+  return modifiedDocument(doc, [
+    {
+      ...def,
+      variableDefinitions: (def.variableDefinitions || []).concat(
+        newDef.variableDefinitions || [],
+      ),
+      selectionSet: {
+        ...def.selectionSet,
+        selections: def.selectionSet.selections.concat(
+          newDef.selectionSet.selections,
         ),
-        selectionSet: {
-          ...def.selectionSet,
-          selections: def.selectionSet.selections.concat(
-            newDef.selectionSet.selections,
-          ),
-        },
       },
-    ],
-  }
+    },
+  ])
 }

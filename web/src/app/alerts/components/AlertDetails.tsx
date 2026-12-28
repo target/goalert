@@ -20,7 +20,7 @@ import {
   Check as AcknowledgeIcon,
   Close as CloseIcon,
 } from '@mui/icons-material'
-import { gql, useMutation } from '@apollo/client'
+import { gql, useMutation } from 'urql'
 import { DateTime } from 'luxon'
 import { ServiceLink } from '../../links'
 import { styles as globalStyles } from '../../styles/materialStyles'
@@ -75,6 +75,17 @@ const updateStatusMutation = gql`
   }
 `
 
+const escalateMutation = gql`
+  mutation EscalateAlertMutation($input: [Int!]) {
+    escalateAlerts(input: $input) {
+      id
+    }
+  }
+`
+
+// ensures the alert (and its logs) refetch, even when nothing is returned
+const context = { additionalTypenames: ['Alert'] }
+
 export default function AlertDetails(
   props: AlertDetailsProps,
 ): React.JSX.Element {
@@ -87,45 +98,18 @@ export default function AlertDetails(
     mutation()
   }
 
-  const [undoFeedback, undoFeedbackStatus] = useMutation(undoFeedbackMutation, {
-    variables: {
-      input: {
-        alertID: props.data.id,
-        noiseReason: '',
-      },
-    },
-  })
+  const [undoFeedbackStatus, undoFeedback] = useMutation(undoFeedbackMutation)
+  const [, updateStatus] = useMutation(updateStatusMutation)
+  const [, escalateAlert] = useMutation(escalateMutation)
 
-  const [ack] = useMutation(updateStatusMutation, {
-    variables: {
-      input: {
-        alertIDs: [props.data.id],
-        newStatus: 'StatusAcknowledged',
-      },
-    },
-  })
-  const [close] = useMutation(updateStatusMutation, {
-    variables: {
-      input: {
-        alertIDs: [props.data.id],
-        newStatus: 'StatusClosed',
-      },
-    },
-  })
-  const [escalate] = useMutation(
-    gql`
-      mutation EscalateAlertMutation($input: [Int!]) {
-        escalateAlerts(input: $input) {
-          id
-        }
-      }
-    `,
-    {
-      variables: {
-        input: [props.data.id],
-      },
-    },
-  )
+  const setStatus = (newStatus: AlertStatus): void => {
+    updateStatus({ input: { alertIDs: [props.data.id], newStatus } }, context)
+  }
+  const ack = (): void => setStatus('StatusAcknowledged')
+  const close = (): void => setStatus('StatusClosed')
+  const escalate = (): void => {
+    escalateAlert({ input: [props.data.id] }, context)
+  }
 
   // localstorage stores true/false as a string; convert to a bool
   // default to true if localstorage is not set
@@ -350,8 +334,13 @@ export default function AlertDetails(
             buttonText='Undo'
             aria-label='Reset noise reasons'
             variant='text'
-            loading={undoFeedbackStatus.called && undoFeedbackStatus.loading}
-            onClick={() => undoFeedback()}
+            loading={undoFeedbackStatus.fetching}
+            onClick={() =>
+              undoFeedback(
+                { input: { alertID: props.data.id, noiseReason: '' } },
+                context,
+              )
+            }
           />
         ),
       },

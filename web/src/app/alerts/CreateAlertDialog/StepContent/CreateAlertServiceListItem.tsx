@@ -1,5 +1,5 @@
 import React from 'react'
-import { gql, useQuery } from '@apollo/client'
+import { gql, useQuery } from 'urql'
 
 import { ListItem, ListItemText, Typography } from '@mui/material'
 
@@ -16,6 +16,8 @@ const serviceQuery = gql`
     }
   }
 `
+
+const context = { suspense: false }
 
 const useStyles = makeStyles({
   listItemText: {
@@ -37,19 +39,17 @@ export default function CreateAlertServiceListItem(
 
   const classes = useStyles()
 
-  const {
-    data,
-    loading,
-    error: queryError,
-  } = useQuery(serviceQuery, {
+  const [{ data, fetching, error: queryError }] = useQuery({
+    query: serviceQuery,
     variables: {
       id,
     },
+    context,
   })
 
   const { service } = data || {}
 
-  if (!data && loading) return <div>Loading...</div>
+  if (!data && fetching) return <div>Loading...</div>
   if (queryError) return <div>Error fetching data.</div>
 
   const serviceURL = '/services/' + id + '/alerts'

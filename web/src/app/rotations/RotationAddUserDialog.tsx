@@ -41,12 +41,15 @@ const RotationAddUserDialog = (
       errors={nonFieldErrors(error)}
       onClose={onClose}
       onSubmit={() =>
-        commit({
-          input: {
-            id: rotationID,
-            userIDs: users,
+        commit(
+          {
+            input: {
+              id: rotationID,
+              userIDs: users,
+            },
           },
-        }).then((result) => {
+          { additionalTypenames: ['Rotation'] },
+        ).then((result) => {
           if (result.error) return
           onClose()
         })

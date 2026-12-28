@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, MouseEvent } from 'react'
-import { gql, useQuery } from '@apollo/client'
+import { gql, useQuery } from 'urql'
 import {
   TextField,
   InputAdornment,
@@ -41,6 +41,8 @@ const query = gql`
     }
   }
 `
+
+const context = { suspense: false }
 
 const useStyles = makeStyles((theme: Theme) => ({
   addAll: {
@@ -85,11 +87,9 @@ export function CreateAlertServiceSelect(
   const [searchQueryInput, setSearchQueryInput] = useState('')
   const [searchUserInput, setSearchUserInput] = useState('')
 
-  const {
-    data,
-    error: queryError,
-    loading,
-  } = useQuery(query, {
+  const [{ data, error: queryError, fetching }] = useQuery({
+    query,
+    context,
     variables: {
       input: {
         search: searchQueryInput,
@@ -114,7 +114,10 @@ export function CreateAlertServiceSelect(
   let placeholderMsg = null
   if (queryErrorMsg) {
     placeholderMsg = null
-  } else if ((!data && loading) || searchQueryInput !== searchUserInput) {
+  } else if (
+    (fetching && searchResults.length === 0) ||
+    searchQueryInput !== searchUserInput
+  ) {
     placeholderMsg = 'Loading...'
   } else if (searchResults.length === 0) {
     placeholderMsg = 'No services found'

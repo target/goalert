@@ -76,12 +76,15 @@ export default function AlertFeedback(
   function handleSubmit(): void {
     let n = noiseReasons.slice()
     if (other !== '' && otherChecked) n = [...n, other]
-    commit({
-      input: {
-        alertID,
-        noiseReason: n.join('|'),
+    commit(
+      {
+        input: {
+          alertID,
+          noiseReason: n.join('|'),
+        },
       },
-    })
+      { additionalTypenames: ['Alert'] },
+    )
   }
 
   function handleCheck(

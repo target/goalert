@@ -1,6 +1,5 @@
 import React, { ReactElement, useState, useContext, useEffect } from 'react'
-import { useMutation } from '@apollo/client'
-import { useQuery, gql } from 'urql'
+import { useMutation, useQuery, gql } from 'urql'
 import { Grid, Hidden, ListItemText } from '@mui/material'
 import makeStyles from '@mui/styles/makeStyles'
 import {
@@ -85,6 +84,9 @@ const escalateMutation = gql`
   }
 `
 
+// an update may return no alerts, so the type is listed explicitly
+const context = { additionalTypenames: ['Alert'] }
+
 const useStyles = makeStyles({
   alertTimeContainer: {
     width: 'max-content',
@@ -119,7 +121,6 @@ export default function AlertsList(props: AlertsListProps): React.JSX.Element {
     [],
   )
   const [selectedCount, setSelectedCount] = useState(0)
-  const [checkedCount, setCheckedCount] = useState(0)
 
   const [allServices] = useURLParam('allServices', false)
   const [fullTime] = useURLParam('fullTime', false)
@@ -188,42 +189,21 @@ export default function AlertsList(props: AlertsListProps): React.JSX.Element {
 
   const { setNotification } = useContext(NotificationContext)
 
-  // mutation to update alert status to either acknowledge, close, or escalate
-  const [mutate] = useMutation(updateMutation, {
-    onCompleted: (data) => {
-      const numUpdated =
-        data.updateAlerts?.length || data.escalateAlerts?.length || 0
-
-      const msg = `${numUpdated} of ${checkedCount} alert${
-        checkedCount === 1 ? '' : 's'
-      } updated`
-
-      setNotification({
-        message: msg,
-        severity: 'info',
-      })
-    },
-    onError: (error) => {
-      setNotification({
-        message: error.message,
-        severity: 'error',
-      })
-    },
-  })
+  // mutations to update alert status to either acknowledge, close, or escalate
+  const [, updateAlerts] = useMutation(updateMutation)
+  const [, escalateAlerts] = useMutation(escalateMutation)
 
   // alertIDs passed onClick from ControlledPaginatedList "checkedItems"
   const makeUpdateAlerts =
     (newStatus: string) => (alertIDs: (string | number)[]) => {
-      setCheckedCount(alertIDs.length)
-
-      let mutation = updateMutation
+      let mutation = updateAlerts
       let variables: MutationVariables | StatusUnacknowledgedVariables = {
         input: { newStatus, alertIDs },
       }
 
       switch (newStatus) {
         case 'StatusUnacknowledged':
-          mutation = escalateMutation
+          mutation = escalateAlerts
           variables = { input: alertIDs }
           setEvent('alertlist_escalated')
           break
@@ -241,7 +221,22 @@ export default function AlertsList(props: AlertsListProps): React.JSX.Element {
       if (newStatus === 'noise') {
         setShowFeedbackDialog(alertIDs.map((id) => id.toString()))
       } else {
-        mutate({ mutation, variables })
+        mutation(variables, context).then(({ data, error }) => {
+          if (error) {
+            setNotification({ message: error.message, severity: 'error' })
+            return
+          }
+
+          const numUpdated =
+            data.updateAlerts?.length || data.escalateAlerts?.length || 0
+
+          setNotification({
+            message: `${numUpdated} of ${alertIDs.length} alert${
+              alertIDs.length === 1 ? '' : 's'
+            } updated`,
+            severity: 'info',
+          })
+        })
       }
     }
 

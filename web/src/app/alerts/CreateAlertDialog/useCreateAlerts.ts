@@ -1,12 +1,6 @@
-import {
-  DocumentNode,
-  gql,
-  MutationFunction,
-  MutationResult,
-  useMutation,
-} from '@apollo/client'
+import { CombinedError, gql, useMutation } from 'urql'
+import { DocumentNode } from 'graphql'
 import { fieldAlias, mergeFields, mapInputVars } from '../../util/graphql'
-import { GraphQLClientWithErrors } from '../../apollo'
 import { Value } from './CreateAlertDialog'
 
 interface Variable {
@@ -23,6 +17,9 @@ const baseMutation = gql`
   }
 `
 
+// the result may be empty (no prior alerts in a list), so types are listed explicitly
+const context = { additionalTypenames: ['Alert', 'AlertConnection'] }
+
 const getAliasedMutation = (
   mutation: DocumentNode,
   index: string | number,
@@ -35,7 +32,15 @@ const getAliasedMutation = (
 // field/paths from the response to the respective service ID.
 export const useCreateAlerts = (
   value: Value,
-): [MutationFunction, MutationResult, (alias: string | number) => string] => {
+): [
+  () => void,
+  {
+    data?: Record<string, { id: string }>
+    loading: boolean
+    error?: CombinedError
+  },
+  (alias: string | number) => string,
+] => {
   // 1. build mutation
   let m = getAliasedMutation(baseMutation, 0)
   for (let i = 1; i < value.serviceIDs.length; i++) {
@@ -55,10 +60,11 @@ export const useCreateAlerts = (
   })
 
   // 3. build mutation with variables
-  const [mutate, status] = useMutation(m, {
-    variables,
-    client: GraphQLClientWithErrors,
-  })
+  const [{ data, fetching, error }, commit] = useMutation(m)
 
-  return [mutate, status, (alias: string | number) => aliasIDMap[alias]]
+  return [
+    () => commit(variables, context),
+    { data, loading: fetching, error },
+    (alias: string | number) => aliasIDMap[alias],
+  ]
 }
