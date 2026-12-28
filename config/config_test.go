@@ -76,6 +76,17 @@ func TestValidReferer(t *testing.T) {
 		assert.False(t, cfg.ValidReferer("https://foobar.com/bin", "http://foobar.com/baz"), "same request host, diff schema")
 		assert.True(t, cfg.ValidReferer("https://foobar.com/bin", "https://example.com/baz"), "valid public URL match")
 		assert.False(t, cfg.ValidReferer("https://foobar.com/bin", "http://example.com/baz"), "public URL match, wrong schema")
+		assert.False(t, cfg.ValidReferer("https://foobar.com/bin", "https://example.com.evil.tld/baz"), "public URL prefix lookalike host")
+		assert.False(t, cfg.ValidReferer("https://foobar.com/bin", "https://example.com@evil.tld/baz"), "public URL prefix with userinfo")
+		assert.False(t, cfg.ValidReferer("https://foobar.com/bin", "https://example.com:8443/baz"), "public URL prefix with different port")
+	})
+
+	t.Run("public URL with path", func(t *testing.T) {
+		var cfg Config
+		cfg.General.PublicURL = "https://example.com/goalert/"
+
+		assert.True(t, cfg.ValidReferer("https://foobar.com/bin", "https://example.com/goalert/alerts"), "path match")
+		assert.False(t, cfg.ValidReferer("https://foobar.com/bin", "https://example.com.evil.tld/goalert/alerts"), "lookalike host with path")
 	})
 
 	t.Run("auth referrer set", func(t *testing.T) {
