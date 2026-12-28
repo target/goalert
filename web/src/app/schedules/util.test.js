@@ -72,8 +72,14 @@ describe('mapOverrideUserError', () => {
   const remove = { ...data, removeUser: { id: 'bar', name: 'ben' } }
   const replace = { ...add, ...remove }
 
+  // different ICU versions vary the date/time separator, so normalize it
   const check = (override, value, errs) =>
-    expect(mapOverrideUserError(override, value, zone)).toEqual(errs)
+    expect(
+      mapOverrideUserError(override, value, zone).map((e) => ({
+        ...e,
+        message: e.message.replace(' at ', ', '),
+      })),
+    ).toEqual(errs)
 
   it('should generate proper error messages', () => {
     check(add, { addUserID: 'foo' }, [
