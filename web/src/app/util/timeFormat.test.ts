@@ -8,8 +8,10 @@ import {
 describe('formatTimestamp', () => {
   const check = (opts: FormatTimestampArg, exp: string): void => {
     it(`${opts.time} === ${exp}`, () => {
-      // different versions of node have different whitespace, so normalize it
-      const result = formatTimestamp(opts).replace(/[\s\u00A0\u202F]+/g, ' ')
+      // different ICU versions vary whitespace and date/time separators, so normalize them
+      const result = formatTimestamp(opts)
+        .replace(/[\s\u00A0\u202F]+/g, ' ')
+        .replace(' at ', ', ')
       expect(result).toBe(exp)
     })
   }
