@@ -219,7 +219,11 @@ func (p *Engine) sendMessage(ctx context.Context, msg *message.Message) (*notifi
 	}
 
 	if isFirstAlertMessage && res.State.IsOK() {
-		_, err = p.b.trackStatus.ExecContext(ctx, msg.DestID.NCID, msg.DestID.CMID, msg.AlertID)
+		err = gadb.New(p.b.db).EngineTrackStatus(ctx, gadb.EngineTrackStatusParams{
+			ChannelID:       msg.DestID.NCID,
+			ContactMethodID: msg.DestID.CMID,
+			AlertID:         int64(msg.AlertID),
+		})
 		if err != nil {
 			// non-fatal, but log because it means status updates will not work for that alert/dest.
 			log.Log(ctx, fmt.Errorf("track status updates for alert #%d for %s: %w", msg.AlertID, msg.Dest.String(), err))
