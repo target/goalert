@@ -2844,6 +2844,129 @@ func (q *Queries) HBManyByID(ctx context.Context, ids []uuid.UUID) ([]HeartbeatM
 	return items, nil
 }
 
+const hBMgr_FetchFailed = `-- name: HBMgr_FetchFailed :many
+WITH rows AS (
+    SELECT
+        id
+    FROM
+        heartbeat_monitors
+    WHERE
+        last_state != 'unhealthy'
+        AND now() - last_heartbeat >= heartbeat_interval
+    LIMIT 250
+    FOR UPDATE
+        SKIP LOCKED)
+UPDATE
+    heartbeat_monitors mon
+SET
+    last_state = 'unhealthy'
+FROM
+    rows
+WHERE
+    mon.id = rows.id
+RETURNING
+    mon.id,
+    name,
+    service_id,
+    last_heartbeat,
+    coalesce(additional_details, '') AS additional_details,
+    coalesce(muted, '') AS muted
+`
+
+type HBMgr_FetchFailedRow struct {
+	ID                uuid.UUID
+	Name              string
+	ServiceID         uuid.UUID
+	LastHeartbeat     sql.NullTime
+	AdditionalDetails string
+	Muted             string
+}
+
+// Marks up to 250 expired heartbeat monitors as unhealthy and returns them.
+func (q *Queries) HBMgr_FetchFailed(ctx context.Context) ([]HBMgr_FetchFailedRow, error) {
+	rows, err := q.db.QueryContext(ctx, hBMgr_FetchFailed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []HBMgr_FetchFailedRow
+	for rows.Next() {
+		var i HBMgr_FetchFailedRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.ServiceID,
+			&i.LastHeartbeat,
+			&i.AdditionalDetails,
+			&i.Muted,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const hBMgr_FetchHealthy = `-- name: HBMgr_FetchHealthy :many
+WITH rows AS (
+    SELECT
+        id
+    FROM
+        heartbeat_monitors
+    WHERE
+        last_state != 'healthy'
+        AND now() - last_heartbeat < heartbeat_interval
+    LIMIT 250
+    FOR UPDATE
+        SKIP LOCKED)
+UPDATE
+    heartbeat_monitors mon
+SET
+    last_state = 'healthy'
+FROM
+    rows
+WHERE
+    mon.id = rows.id
+RETURNING
+    mon.id,
+    service_id
+`
+
+type HBMgr_FetchHealthyRow struct {
+	ID        uuid.UUID
+	ServiceID uuid.UUID
+}
+
+// Marks up to 250 recovered heartbeat monitors as healthy and returns them.
+func (q *Queries) HBMgr_FetchHealthy(ctx context.Context) ([]HBMgr_FetchHealthyRow, error) {
+	rows, err := q.db.QueryContext(ctx, hBMgr_FetchHealthy)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []HBMgr_FetchHealthyRow
+	for rows.Next() {
+		var i HBMgr_FetchHealthyRow
+		if err := rows.Scan(&i.ID, &i.ServiceID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const hBRecordHeartbeat = `-- name: HBRecordHeartbeat :exec
 UPDATE
     heartbeat_monitors
