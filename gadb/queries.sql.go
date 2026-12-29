@@ -500,6 +500,57 @@ func (q *Queries) AlertLog_LookupNCDest(ctx context.Context, id uuid.UUID) (Null
 	return dest, err
 }
 
+const alertMetrics_FindMetrics = `-- name: AlertMetrics_FindMetrics :many
+SELECT
+    alert_id,
+    coalesce(time_to_ack, time_to_close)::interval AS time_to_ack,
+    time_to_close::interval AS time_to_close,
+    escalated,
+    closed_at
+FROM
+    alert_metrics
+WHERE
+    alert_id = ANY ($1::bigint[])
+`
+
+type AlertMetrics_FindMetricsRow struct {
+	AlertID     int64
+	TimeToAck   sqlutil.Interval
+	TimeToClose sqlutil.Interval
+	Escalated   bool
+	ClosedAt    time.Time
+}
+
+// Returns the metrics for the given alert IDs. If an alert was closed without being acknowledged, time_to_ack is the same as time_to_close.
+func (q *Queries) AlertMetrics_FindMetrics(ctx context.Context, alertIds []int64) ([]AlertMetrics_FindMetricsRow, error) {
+	rows, err := q.db.QueryContext(ctx, alertMetrics_FindMetrics, pq.Array(alertIds))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AlertMetrics_FindMetricsRow
+	for rows.Next() {
+		var i AlertMetrics_FindMetricsRow
+		if err := rows.Scan(
+			&i.AlertID,
+			&i.TimeToAck,
+			&i.TimeToClose,
+			&i.Escalated,
+			&i.ClosedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const alert_AlertHasEPState = `-- name: Alert_AlertHasEPState :one
 SELECT
     EXISTS (

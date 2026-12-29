@@ -3,29 +3,21 @@ package alertmetrics
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgtype"
+	"github.com/target/goalert/gadb"
 	"github.com/target/goalert/permission"
-	"github.com/target/goalert/util"
 	"github.com/target/goalert/util/sqlutil"
 )
 
 type Store struct {
 	db *sql.DB
-
-	findMetrics *sql.Stmt
 }
 
 func NewStore(ctx context.Context, db *sql.DB) (*Store, error) {
-	p := &util.Prepare{DB: db, Ctx: ctx}
-
-	return &Store{
-		db: db,
-
-		findMetrics: p.P(`select alert_id, coalesce(time_to_ack, time_to_close), time_to_close, escalated, closed_at from alert_metrics where alert_id = any($1)`),
-	}, p.Err
+	return &Store{db: db}, nil
 }
 
 type Metric struct {
@@ -36,30 +28,50 @@ type Metric struct {
 	Escalated   bool
 }
 
+const (
+	microsecondsPerDay   = 24 * 60 * 60 * 1000000
+	microsecondsPerMonth = 30 * microsecondsPerDay
+)
+
+// intervalToDuration converts a Postgres interval to a time.Duration, treating a month as 30 days.
+// It returns an error for a NULL interval.
+func intervalToDuration(i sqlutil.Interval) (time.Duration, error) {
+	if !i.Valid {
+		return 0, errors.New("cannot assign NULL interval to duration")
+	}
+
+	us := int64(i.Months)*microsecondsPerMonth + int64(i.Days)*microsecondsPerDay + i.Microseconds
+	return time.Duration(us) * time.Microsecond, nil
+}
+
 func (s *Store) FindMetrics(ctx context.Context, alertIDs []int) ([]Metric, error) {
 	err := permission.LimitCheckAny(ctx, permission.User)
 	if err != nil {
 		return nil, err
 	}
 
-	rows, err := s.findMetrics.QueryContext(ctx, sqlutil.IntArray(alertIDs))
+	ids := make([]int64, len(alertIDs))
+	for i, id := range alertIDs {
+		ids[i] = int64(id)
+	}
+
+	rows, err := gadb.New(s.db).AlertMetrics_FindMetrics(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("query: %w", err)
 	}
-	defer rows.Close()
 
 	var metrics []Metric
-	for rows.Next() {
-		var m Metric
-		var ack, cls pgtype.Interval
-		if err := rows.Scan(&m.ID, &ack, &cls, &m.Escalated, &m.ClosedAt); err != nil {
-			return nil, fmt.Errorf("scanning metric: %w", err)
+	for _, row := range rows {
+		m := Metric{
+			ID:        int(row.AlertID),
+			Escalated: row.Escalated,
+			ClosedAt:  row.ClosedAt,
 		}
-		err = ack.AssignTo(&m.TimeToAck)
+		m.TimeToAck, err = intervalToDuration(row.TimeToAck)
 		if err != nil {
 			return nil, fmt.Errorf("assigning metric: %w", err)
 		}
-		err = cls.AssignTo(&m.TimeToClose)
+		m.TimeToClose, err = intervalToDuration(row.TimeToClose)
 		if err != nil {
 			return nil, fmt.Errorf("assigning metric: %w", err)
 		}
