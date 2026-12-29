@@ -1,10 +1,16 @@
 import { mapOverrideUserError, alignWeekdayFilter, mapRuleTZ } from './util'
 import _ from 'lodash'
 
-const fromBin = (f) => f.split('').map((f) => f === '1')
+const fromBin = (f: string): boolean[] =>
+  f.split('').map((f: string) => f === '1')
 
 describe('mapRuleTZ', () => {
-  const check = (rule, fromTZ, toTZ, expected) => {
+  const check = (
+    rule: { start: string; end: string; f: string; weekdayFilter?: boolean[] },
+    fromTZ: string,
+    toTZ: string,
+    expected: { start: string; end: string; f: string; weekdayFilter?: boolean[] },
+  ) => {
     rule.weekdayFilter = fromBin(rule.f)
     expected.weekdayFilter = fromBin(expected.f)
 
@@ -41,7 +47,7 @@ describe('mapRuleTZ', () => {
 })
 
 describe('alignWeekdayFilter', () => {
-  const check = (input, n, expected) =>
+  const check = (input: string, n: number, expected: string) =>
     expect(alignWeekdayFilter(n, fromBin(input))).toEqual(fromBin(expected))
 
   it('should leave aligned filters alone', () => {
@@ -73,7 +79,11 @@ describe('mapOverrideUserError', () => {
   const replace = { ...add, ...remove }
 
   // different ICU versions vary the date/time separator, so normalize it
-  const check = (override, value, errs) =>
+  const check = (
+    override: Record<string, unknown>,
+    value: Record<string, unknown>,
+    errs: Array<Record<string, string>>,
+  ) =>
     expect(
       mapOverrideUserError(override, value, zone).map((e) => ({
         ...e,
