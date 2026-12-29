@@ -65,7 +65,7 @@ export default function UserNotificationRuleList(props: {
   const classes = useStyles()
   const mobile = useIsWidthDown('md')
   const [showAddDialog, setShowAddDialog] = useState(false)
-  const [deleteID, setDeleteID] = useState<string | null>(null)
+  const [deleteID, setDeleteID] = useState(null)
 
   const [{ data, error }] = useQuery({
     query,
@@ -106,13 +106,11 @@ export default function UserNotificationRuleList(props: {
           {sortNotificationRules(user?.notificationRules ?? []).map((nr) => {
             let info = null
             if (nr.contactMethod) {
-              const displayInfo = nr.contactMethod.dest.displayInfo
               const formattedValue =
-                ('text' in displayInfo && displayInfo.text) || 'Unknown Label'
+                nr.contactMethod.dest.displayInfo.text || 'Unknown Label'
               const name = nr.contactMethod.name || 'Unknown User'
               const type =
-                ('iconAltText' in displayInfo && displayInfo.iconAltText) ||
-                'Unknown Type'
+                nr.contactMethod.dest.displayInfo.iconAltText || 'Unknown Type'
               info = {
                 type,
                 name,

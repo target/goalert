@@ -3,7 +3,6 @@ import { useQuery, gql } from 'urql'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import { sortContactMethods } from './util'
-import { UserContactMethod } from '../../schema'
 
 const query = gql`
   query userCMSelect($id: ID!) {
@@ -42,7 +41,7 @@ export default function UserContactMethodSelect({
     },
   })
 
-  const cms: UserContactMethod[] = data?.user ? data.user.contactMethods : []
+  const cms = data?.user ? data?.user?.contactMethods : []
 
   return (
     <TextField select {...rest}>
