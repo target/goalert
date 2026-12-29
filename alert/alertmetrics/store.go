@@ -3,7 +3,6 @@ package alertmetrics
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"time"
 
@@ -26,22 +25,6 @@ type Metric struct {
 	TimeToClose time.Duration
 	ClosedAt    time.Time
 	Escalated   bool
-}
-
-const (
-	microsecondsPerDay   = 24 * 60 * 60 * 1000000
-	microsecondsPerMonth = 30 * microsecondsPerDay
-)
-
-// intervalToDuration converts a Postgres interval to a time.Duration, treating a month as 30 days.
-// It returns an error for a NULL interval.
-func intervalToDuration(i sqlutil.Interval) (time.Duration, error) {
-	if !i.Valid {
-		return 0, errors.New("cannot assign NULL interval to duration")
-	}
-
-	us := int64(i.Months)*microsecondsPerMonth + int64(i.Days)*microsecondsPerDay + i.Microseconds
-	return time.Duration(us) * time.Microsecond, nil
 }
 
 func (s *Store) FindMetrics(ctx context.Context, alertIDs []int) ([]Metric, error) {
@@ -67,11 +50,11 @@ func (s *Store) FindMetrics(ctx context.Context, alertIDs []int) ([]Metric, erro
 			Escalated: row.Escalated,
 			ClosedAt:  row.ClosedAt,
 		}
-		m.TimeToAck, err = intervalToDuration(row.TimeToAck)
+		m.TimeToAck, err = sqlutil.IntervalToDuration(row.TimeToAck)
 		if err != nil {
 			return nil, fmt.Errorf("assigning metric: %w", err)
 		}
-		m.TimeToClose, err = intervalToDuration(row.TimeToClose)
+		m.TimeToClose, err = sqlutil.IntervalToDuration(row.TimeToClose)
 		if err != nil {
 			return nil, fmt.Errorf("assigning metric: %w", err)
 		}
