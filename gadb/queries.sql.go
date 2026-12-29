@@ -6537,3 +6537,64 @@ func (q *Queries) UserFavUnset(ctx context.Context, arg UserFavUnsetParams) erro
 	)
 	return err
 }
+
+const verifyMgr_CleanupExpired = `-- name: VerifyMgr_CleanupExpired :exec
+WITH rows AS (
+    SELECT
+        id,
+        contact_method_id
+    FROM
+        user_verification_codes
+    WHERE
+        now() >= expires_at
+    LIMIT 100
+    FOR UPDATE
+        SKIP LOCKED),
+_cms AS (
+    DELETE FROM user_contact_methods cm USING rows
+    WHERE cm.id = rows.contact_method_id
+        AND cm.pending)
+DELETE FROM user_verification_codes code USING rows
+WHERE code.id = rows.id
+`
+
+// Deletes up to 100 expired verification codes, along with their contact methods if still pending.
+func (q *Queries) VerifyMgr_CleanupExpired(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, verifyMgr_CleanupExpired)
+	return err
+}
+
+const verifyMgr_InsertMessages = `-- name: VerifyMgr_InsertMessages :exec
+WITH rows AS (
+INSERT INTO outgoing_messages(message_type, contact_method_id, user_id, user_verification_code_id)
+    SELECT
+        'verification_message',
+        contact_method_id,
+        cm.user_id,
+        code.id
+    FROM
+        user_verification_codes code
+        JOIN user_contact_methods cm ON cm.id = contact_method_id
+    WHERE
+        NOT sent
+        AND now() < expires_at
+    LIMIT 100
+    FOR UPDATE
+        SKIP LOCKED
+    RETURNING
+        user_verification_code_id id)
+UPDATE
+    user_verification_codes code
+SET
+    sent = TRUE
+FROM
+    rows
+WHERE
+    code.id = rows.id
+`
+
+// Queues up to 100 unsent, unexpired verification codes as outgoing messages and marks them sent.
+func (q *Queries) VerifyMgr_InsertMessages(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, verifyMgr_InsertMessages)
+	return err
+}
