@@ -1,11 +1,12 @@
-/* eslint @typescript-eslint/no-var-requires: 0 */
-/* eslint @typescript-eslint/no-require-imports: 0 */
-const http = require('http')
-const { exec } = require('child_process')
+import http from 'http'
+import { exec } from 'child_process'
 
-function makeDoCall(pathVal, base = 'http://127.0.0.1:3033') {
+function makeDoCall(
+  pathVal: string | (() => string),
+  base = 'http://127.0.0.1:3033',
+): () => Promise<string> {
   return () =>
-    new Promise((resolve, reject) => {
+    new Promise<string>((resolve, reject) => {
       const path = typeof pathVal === 'function' ? pathVal() : pathVal
       http.get(base + path, (res) => {
         if (res.statusCode !== 200) {
@@ -29,8 +30,8 @@ function makeDoCall(pathVal, base = 'http://127.0.0.1:3033') {
     })
 }
 
-function pgmocktime(flags) {
-  return new Promise((resolve, reject) => {
+function pgmocktime(flags: string): Promise<null> {
+  return new Promise<null>((resolve, reject) => {
     exec(
       `pgmocktime -d "$DB" ${flags}`,
       {
@@ -51,16 +52,16 @@ function pgmocktime(flags) {
   })
 }
 
-function fastForwardDB(duration) {
+function fastForwardDB(duration?: string): Promise<null> {
   if (!duration) {
     return pgmocktime('--inject --reset')
   }
 
   return pgmocktime('-a ' + duration)
 }
-let expFlags = []
+let expFlags: string[] = []
 let apiOnly = false
-function flagsQ() {
+function flagsQ(): string {
   if (expFlags.length === 0) {
     return ''
   }
@@ -69,31 +70,37 @@ function flagsQ() {
 }
 
 let failed = false
-module.exports = (on, config) => {
-  async function engineCycle() {
-    const cycleID = await makeDoCall('/health/engine/cycle', config.baseUrl)()
+const setupNodeEvents: Cypress.PluginConfig = (on, config) => {
+  async function engineCycle(): Promise<null> {
+    const cycleID = await makeDoCall(
+      '/health/engine/cycle',
+      config.baseUrl ?? undefined,
+    )()
     await makeDoCall('/signal?sig=SIGUSR2')()
-    await makeDoCall('/health/engine?id=' + cycleID, config.baseUrl)()
+    await makeDoCall(
+      '/health/engine?id=' + cycleID,
+      config.baseUrl ?? undefined,
+    )()
     return null
   }
 
   const stopBackend = makeDoCall('/stop')
   const startBackend = makeDoCall(() => '/start' + flagsQ())
-  async function fastForward(dur) {
+  async function fastForward(dur: string): Promise<null> {
     await fastForwardDB(dur)
     return null
   }
 
   on('task', {
     'engine:trigger': engineCycle,
-    'db:setTimeSpeed': (speed) => pgmocktime('-s ' + speed),
+    'db:setTimeSpeed': (speed: number) => pgmocktime('-s ' + speed),
     'db:fastforward': fastForward,
     'db:resettime': () => fastForwardDB(),
-    'engine:setexpflags': (flags) => {
+    'engine:setexpflags': (flags: string[]) => {
       expFlags = flags
       return null
     },
-    'engine:setapionly': (val) => {
+    'engine:setapionly': (val: boolean) => {
       apiOnly = val
       return null
     },
@@ -108,8 +115,10 @@ module.exports = (on, config) => {
   })
 
   on('after:spec', (spec, results) => {
-    if (results.stats.failures) {
+    if (results?.stats.failures) {
       failed = true
     }
   })
 }
+
+export default setupNodeEvents

@@ -54,8 +54,6 @@ container-demo: bin/goalert-linux-amd64.tgz bin/linux-amd64.demo/resetdb bin/goa
 $(BIN_DIR)/build/integration/cypress/plugins/index.js: package.json bun.lock web/src/esbuild.cypress.js $(shell find ./web/src/cypress)
 	rm -rf $@
 	$(BIN_DIR)/tools/bun run esbuild-cy
-	mkdir -p $@/plugins
-	cp web/src/cypress/plugins/index.js $@/plugins/index.js
 	touch $@
 $(BIN_DIR)/linux-amd64.demo/resetdb: $(GO_DEPS)
 	mkdir -p $(BIN_DIR)/linux-amd64.demo

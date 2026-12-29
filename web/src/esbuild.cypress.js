@@ -13,6 +13,14 @@ glob.globSync(path.join(__dirname, 'cypress/e2e/*')).forEach((file) => {
 async function run() {
   const method = process.argv.includes('--watch') ? 'context' : 'build'
 
+  await require('esbuild').build({
+    entryPoints: [path.join(__dirname, 'cypress/plugins/index.ts')],
+    outfile: 'bin/build/integration/cypress/plugins/index.js',
+    platform: 'node',
+    format: 'cjs',
+    bundle: true,
+  })
+
   const ctx = await require('esbuild')[method]({
     entryPoints: {
       'support/index': path.join(__dirname, 'cypress/support/e2e.ts'),

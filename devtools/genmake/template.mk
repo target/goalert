@@ -52,8 +52,6 @@ container-demo:{{range $.ContainerArch}} bin/goalert-linux-{{.}}.tgz bin/linux-{
 $(BIN_DIR)/build/integration/cypress/plugins/index.js: package.json bun.lock web/src/esbuild.cypress.js $(shell find ./web/src/cypress)
 	rm -rf $@
 	$(BIN_DIR)/tools/bun run esbuild-cy
-	mkdir -p $@/plugins
-	cp web/src/cypress/plugins/index.js $@/plugins/index.js
 	touch $@
 
 {{- range $.ContainerArch}}
