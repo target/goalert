@@ -223,7 +223,7 @@ To have `Interactive Messages` work, you will need to link Slack and GoAlert use
 
 GoAlert relies on bidirectional communication (outbound & inbound) with certain third-party services in order to provide convenient alerting capabilities.
 
-For voice and SMS notifications to function, you will need a notification provider configured. Currently the only supported provider is Twilio.
+For voice and SMS notifications to function, you will need a notification provider configured. Currently the only supported provider is Twilio. [SignalWire](#signalwire) can be used in its place through its Twilio-compatible API.
 
 Get started with a [free trial account](https://www.twilio.com/try-twilio) in order to configure GoAlert.
 [Twilio's Free Trial Guide](https://support.twilio.com/hc/en-us/articles/223136107-How-does-Twilio-s-Free-Trial-work-) details the account setup instructions and limitations.
@@ -250,6 +250,25 @@ Twilio trial account limitations (if you decide to upgrade your Twilio account t
 
 - SMS: The message "Sent from your Twilio trial account" is prepended to all SMS messages
 - Voice: "You have a trial account..." verbal message before GoAlert message.
+
+#### SignalWire
+
+SignalWire's [Compatibility API](https://signalwire.com/docs/compatibility-api) can be used in place of Twilio.
+
+Start GoAlert with `--twilio-base-url=https://<your-space>.signalwire.com/api/laml`, then configure the **Twilio** section of the Admin page with values from **API Credentials** in the SignalWire Dashboard:
+
+| SignalWire Dashboard | GoAlert Admin Page   |
+| -------------------- | -------------------- |
+| Phone number         | From Number          |
+| Project ID           | Account SID          |
+| API Token            | Auth Token           |
+| Signing Key          | Alternate Auth Token |
+
+The Signing Key is required, SignalWire uses it instead of the API Token to sign callback requests.
+
+To process incoming SMS messages, set the message webhook URL of your SignalWire phone number to `<GOALERT_PUBLIC_URL>/api/v2/twilio/message`.
+
+**Messaging Service SID**, **RCS Sender ID** and **SMS Carrier Lookup** are not supported with SignalWire.
 
 ### CLI Flags
 

@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/pkg/errors"
 	"github.com/target/goalert/notification/twilio"
 	"github.com/target/goalert/validation/validate"
@@ -55,6 +56,8 @@ type Server struct {
 	shutdown chan struct{}
 
 	sidSeq uint64
+
+	signalWireKey atomic.Pointer[string]
 
 	workers sync.WaitGroup
 
@@ -110,7 +113,11 @@ func (s *Server) post(url string, v url.Values) ([]byte, error) {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("X-Twilio-Signature", string(twilio.Signature(s.cfg.AuthToken, url, v)))
+	if key := s.signalWireKey.Load(); key != nil {
+		req.Header.Set("X-SignalWire-Signature", string(twilio.Signature(*key, url, v)))
+	} else {
+		req.Header.Set("X-Twilio-Signature", string(twilio.Signature(s.cfg.AuthToken, url, v)))
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -134,6 +141,22 @@ func (s *Server) post(url string, v url.Values) ([]byte, error) {
 
 func (s *Server) id(prefix string) string {
 	return fmt.Sprintf("%s%032d", prefix, atomic.AddUint64(&s.sidSeq, 1))
+}
+
+// callOrMessageID returns a new SID, or a UUID if SignalWire mode is enabled.
+func (s *Server) callOrMessageID(prefix string) string {
+	if s.signalWireKey.Load() != nil {
+		return uuid.NewString()
+	}
+
+	return s.id(prefix)
+}
+
+// EnableSignalWire makes the server behave like SignalWire's Compatibility API: calls and
+// messages are identified by UUIDs, and callbacks are signed with signingKey instead of
+// the auth token.
+func (s *Server) EnableSignalWire(signingKey string) {
+	s.signalWireKey.Store(&signingKey)
 }
 
 // Close will shutdown the server loop.

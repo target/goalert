@@ -200,6 +200,8 @@ const (
 	twilioAuthToken  = "11111111111111111111111111111111"
 	twilioAccountSID = "AC00000000000000000000000000000000"
 	mailgunAPIKey    = "key-00000000000000000000000000000000"
+
+	signalWireSigningKey = "PSK_000000000000000000000000"
 )
 
 // NewStoppedHarness will create a NewHarness, but will not call Start.
@@ -995,6 +997,16 @@ func (h *Harness) TwilioMessagingServiceRCS() (rcs, msg string) {
 	h.rcsSenderID = rcsID
 
 	return rcsID, newID
+}
+
+// EnableSignalWire switches the mock Twilio server to SignalWire's Compatibility API
+// behavior, returning the signing key it uses for callbacks.
+func (h *Harness) EnableSignalWire() string {
+	h.t.Helper()
+
+	h.tw.EnableSignalWire(signalWireSigningKey)
+
+	return signalWireSigningKey
 }
 
 // CreateUser generates a random user.

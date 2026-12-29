@@ -166,7 +166,7 @@ func (s *Server) serveNewCall(w http.ResponseWriter, req *http.Request) {
 	vc.s = s
 	vc.call.To = req.FormValue("To")
 	vc.call.From = fromValue
-	vc.call.SID = s.id("CA")
+	vc.call.SID = s.callOrMessageID("CA")
 	vc.call.SequenceNumber = new(int)
 	vc.callbackURL = req.FormValue("StatusCallback")
 
@@ -257,7 +257,9 @@ func (vc *VoiceCall) values(digits string) url.Values {
 	v.Set("To", call.To)
 	v.Set("From", call.From)
 	v.Set("Direction", "outbound-api")
-	v.Set("SequenceNumber", strconv.Itoa(*call.SequenceNumber))
+	if vc.s.signalWireKey.Load() == nil {
+		v.Set("SequenceNumber", strconv.Itoa(*call.SequenceNumber))
+	}
 	if call.Status == twilio.CallStatusCompleted {
 		v.Set("CallDuration", strconv.FormatFloat(call.CallDuration.Seconds(), 'f', 1, 64))
 	}

@@ -20,7 +20,13 @@ func validateRequest(req *http.Request) error {
 	ctx := req.Context()
 	cfg := config.FromContext(ctx)
 
-	sig := req.Header.Get("X-Twilio-Signature")
+	header := "X-Twilio-Signature"
+	sig := req.Header.Get(header)
+	if sig == "" {
+		// SignalWire's Compatibility API uses the same scheme under its own header.
+		header = "X-SignalWire-Signature"
+		sig = req.Header.Get(header)
+	}
 	if sig == "" {
 		return errors.New("missing X-Twilio-Signature")
 	}
@@ -28,19 +34,19 @@ func validateRequest(req *http.Request) error {
 	calcSig := Signature(cfg.Twilio.AuthToken, config.RequestURL(req), req.PostForm)
 	if !hmac.Equal([]byte(sig), calcSig) {
 		if cfg.Twilio.AlternateAuthToken == "" {
-			return errors.New("invalid X-Twilio-Signature")
+			return errors.Errorf("invalid %s", header)
 		}
 
 		calcSig = Signature(cfg.Twilio.AlternateAuthToken, config.RequestURL(req), req.PostForm)
 		if !hmac.Equal([]byte(sig), calcSig) {
-			return errors.New("invalid X-Twilio-Signature")
+			return errors.Errorf("invalid %s", header)
 		}
 	}
 
 	return nil
 }
 
-// WrapValidation will wrap an http.Handler to do X-Twilio-Signature checking.
+// WrapValidation will wrap an http.Handler to do request signature checking.
 func WrapValidation(h http.Handler, c Config) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		ctx := req.Context()
@@ -58,7 +64,9 @@ func WrapValidation(h http.Handler, c Config) http.Handler {
 
 var (
 	numRx = regexp.MustCompile(`^\+\d{1,15}$`)
-	sidRx = regexp.MustCompile(`^(CA|SM)[\da-f]{32}$`)
+
+	// sidRx matches Twilio call and message SIDs, and the UUIDs SignalWire uses for both.
+	sidRx = regexp.MustCompile(`^((CA|SM)[\da-f]{32}|[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12})$`)
 )
 
 func validPhone(n string) string {
@@ -70,9 +78,6 @@ func validPhone(n string) string {
 }
 
 func validSID(n string) string {
-	if len(n) != 34 {
-		return ""
-	}
 	if !sidRx.MatchString(n) {
 		return ""
 	}
