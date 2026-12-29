@@ -29,6 +29,7 @@ import (
 	"github.com/target/goalert/override"
 	"github.com/target/goalert/permission"
 	"github.com/target/goalert/schedule"
+	"github.com/target/goalert/schedule/availability"
 	"github.com/target/goalert/schedule/rotation"
 	"github.com/target/goalert/schedule/rule"
 	"github.com/target/goalert/service"
@@ -191,6 +192,13 @@ func (app *App) initStores(ctx context.Context) error {
 	}
 	if err != nil {
 		return errors.Wrap(err, "init schedule store")
+	}
+
+	if app.AvailabilityStore == nil {
+		app.AvailabilityStore, err = availability.NewStore(ctx, app.db, app.ScheduleStore)
+	}
+	if err != nil {
+		return errors.Wrap(err, "init schedule availability store")
 	}
 
 	if app.RotationStore == nil {

@@ -26,6 +26,8 @@ import ScheduleList from '../schedules/ScheduleList'
 import ScheduleOverrideList from '../schedules/ScheduleOverrideList'
 import ScheduleRuleList from '../schedules/ScheduleRuleList'
 import ScheduleShiftList from '../schedules/ScheduleShiftList'
+import ScheduleAvailabilityList from '../schedules/availability/ScheduleAvailabilityList'
+import ScheduleAvailabilityPollDetails from '../schedules/availability/ScheduleAvailabilityPollDetails'
 import AlertMetrics from '../services/AlertMetrics/AlertMetrics'
 import HeartbeatMonitorList from '../services/HeartbeatMonitorList'
 import IntegrationKeyList from '../services/IntegrationKeyList'
@@ -75,6 +77,10 @@ const alertQuery = gql`
   }
 `
 const EXP_ROUTE_UNIV_KEY = '/services/:serviceID/integration-keys/:keyID'
+const EXP_ROUTES_SCHED_AVAILABILITY = [
+  '/schedules/:scheduleID/availability',
+  '/schedules/:scheduleID/availability/:pollID',
+]
 // Allow any component to be used as a route.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const routes: Record<string, JSXElementConstructor<any>> = {
@@ -93,6 +99,8 @@ export const routes: Record<string, JSXElementConstructor<any>> = {
   '/schedules/:scheduleID/shifts': ScheduleShiftList,
   '/schedules/:scheduleID/on-call-notifications':
     ScheduleOnCallNotificationsList,
+  [EXP_ROUTES_SCHED_AVAILABILITY[0]]: ScheduleAvailabilityList,
+  [EXP_ROUTES_SCHED_AVAILABILITY[1]]: ScheduleAvailabilityPollDetails,
 
   '/escalation-policies': PolicyList,
   '/escalation-policies/:policyID': PolicyDetails,
@@ -154,6 +162,7 @@ export default function AppRoutes(): React.JSX.Element {
   const alertServiceID = urlAlertID && alertQ.data?.alert?.serviceID
 
   const hasUnivKeysFlag = useExpFlag('univ-keys')
+  const hasSchedAvailabilityFlag = useExpFlag('sched-availability')
 
   useLayoutEffect(() => {
     if (path.endsWith('/') && path !== '/') {
@@ -201,6 +210,12 @@ export default function AppRoutes(): React.JSX.Element {
       {Object.entries(routes)
         .filter((value) => {
           if (value[0] === EXP_ROUTE_UNIV_KEY && !hasUnivKeysFlag) {
+            return false
+          }
+          if (
+            EXP_ROUTES_SCHED_AVAILABILITY.includes(value[0]) &&
+            !hasSchedAvailabilityFlag
+          ) {
             return false
           }
           return true

@@ -1,0 +1,172 @@
+extend type Schedule {
+  """
+  availabilityPolls returns the availability polls for the schedule, newest first.
+  """
+  availabilityPolls: [ScheduleAvailabilityPoll!]!
+    @experimental(flagName: "sched-availability")
+}
+
+extend type Query {
+  """
+  scheduleAvailabilityPoll returns a single availability poll.
+  """
+  scheduleAvailabilityPoll(id: ID!): ScheduleAvailabilityPoll
+    @experimental(flagName: "sched-availability")
+}
+
+extend type Mutation {
+  """
+  createScheduleAvailabilityPoll asks a set of users which shifts they are able to cover.
+  """
+  createScheduleAvailabilityPoll(
+    input: CreateScheduleAvailabilityPollInput!
+  ): ScheduleAvailabilityPoll! @experimental(flagName: "sched-availability")
+
+  """
+  setScheduleAvailabilityResponse records the shifts a user is able to cover.
+
+  Users may only set their own response, admins may set the response of any user.
+  """
+  setScheduleAvailabilityResponse(
+    input: SetScheduleAvailabilityResponseInput!
+  ): Boolean! @experimental(flagName: "sched-availability")
+
+  """
+  closeScheduleAvailabilityPoll stops a poll from accepting responses, without changing the schedule.
+  """
+  closeScheduleAvailabilityPoll(id: ID!): Boolean!
+    @experimental(flagName: "sched-availability")
+
+  """
+  applyScheduleAvailabilityPoll assigns every shift of the poll to a user by creating a
+  temporary schedule covering the shifts, and closes the poll.
+  """
+  applyScheduleAvailabilityPoll(
+    input: ApplyScheduleAvailabilityPollInput!
+  ): Boolean! @experimental(flagName: "sched-availability")
+
+  """
+  deleteScheduleAvailabilityPoll removes a poll and its responses. The schedule is not changed.
+  """
+  deleteScheduleAvailabilityPoll(id: ID!): Boolean!
+    @experimental(flagName: "sched-availability")
+}
+
+"""
+A ScheduleAvailabilityPoll asks a set of users which of a set of shifts they are able to cover.
+"""
+type ScheduleAvailabilityPoll {
+  id: ID!
+  scheduleID: ID!
+
+  """
+  note is an optional message from the creator, shown to the users being asked.
+  """
+  note: String!
+
+  """
+  respondBy is an optional time users are asked to respond by.
+
+  It is informational, responses are accepted until the poll is closed.
+  """
+  respondBy: ISOTimestamp
+
+  createdAt: ISOTimestamp!
+  createdBy: User @goField(forceResolver: true)
+
+  """
+  closedAt is set once the poll no longer accepts responses.
+  """
+  closedAt: ISOTimestamp
+
+  """
+  appliedAt is set once the poll has been applied to the schedule.
+  """
+  appliedAt: ISOTimestamp
+
+  """
+  shifts are the blocks of time being asked about, in order.
+  """
+  shifts: [ScheduleAvailabilityShift!]!
+
+  """
+  responses contains one entry per user being asked, including those that have not responded yet.
+  """
+  responses: [ScheduleAvailabilityResponse!]!
+}
+
+type ScheduleAvailabilityShift {
+  id: ID!
+  start: ISOTimestamp!
+  end: ISOTimestamp!
+
+  """
+  assignedUserID is the user chosen for the shift when the poll was applied.
+  """
+  assignedUserID: ID @goField(forceResolver: true)
+  assignedUser: User @goField(forceResolver: true)
+}
+
+type ScheduleAvailabilityResponse {
+  userID: ID!
+  user: User @goField(forceResolver: true)
+
+  """
+  respondedAt is null until the user has responded.
+  """
+  respondedAt: ISOTimestamp
+  comment: String!
+
+  """
+  availableShiftIDs are the shifts the user is able to cover.
+  """
+  availableShiftIDs: [ID!]!
+}
+
+input CreateScheduleAvailabilityPollInput {
+  scheduleID: ID!
+
+  """
+  shifts must be in order and back-to-back (each shift starts when the previous one ends).
+  """
+  shifts: [ScheduleAvailabilityShiftInput!]!
+
+  """
+  userIDs are the users to ask. If omitted, all users assigned to the schedule are asked.
+  """
+  userIDs: [ID!]
+
+  respondBy: ISOTimestamp
+  note: String
+}
+
+input ScheduleAvailabilityShiftInput {
+  start: ISOTimestamp!
+  end: ISOTimestamp!
+}
+
+input SetScheduleAvailabilityResponseInput {
+  pollID: ID!
+
+  """
+  userID defaults to the current user.
+  """
+  userID: ID
+
+  availableShiftIDs: [ID!]!
+  comment: String
+}
+
+input ApplyScheduleAvailabilityPollInput {
+  pollID: ID!
+
+  """
+  assignments must contain exactly one entry for each shift of the poll.
+  """
+  assignments: [ScheduleAvailabilityAssignmentInput!]!
+}
+
+input ScheduleAvailabilityAssignmentInput {
+  shiftID: ID!
+  userID: ID!
+}
