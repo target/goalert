@@ -1,4 +1,4 @@
-import { gql } from 'urql'
+import { createRequest, gql, stringifyDocument } from 'urql'
 import { DocumentNode, print } from 'graphql'
 
 import {
@@ -280,4 +280,20 @@ describe('mergeFields', () => {
       }
     `,
   )
+})
+
+describe('urql compatibility', () => {
+  it('should send the modified query, not the original', () => {
+    const query = gql`
+      query {
+        user {
+          id
+        }
+      }
+    `
+    createRequest(query, {}) // urql caches data on the document
+
+    const sent = createRequest(fieldAlias(query, 'data'), {}).query
+    expect(stringifyDocument(sent)).toContain('data: user')
+  })
 })
