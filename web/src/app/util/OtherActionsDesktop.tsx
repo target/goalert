@@ -24,7 +24,7 @@ export default function OtherActionsMenuDesktop({
   isOpen,
   actions = [],
   onClose = () => {},
-}: OtherActionsDesktopProps) {
+}: OtherActionsDesktopProps): React.ReactElement {
   const anchorDir = placement === 'left' ? 'right' : 'left'
 
   return (

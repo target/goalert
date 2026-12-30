@@ -13,14 +13,14 @@ export default class ErrorBoundary extends React.PureComponent<
 > {
   state = { hasError: false }
 
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
+  componentDidCatch(error: Error, info: React.ErrorInfo): void {
     // Display fallback UI
     this.setState({ hasError: true })
     console.error(error, info)
     // TODO: log and/or call some API
   }
 
-  render() {
+  render(): React.ReactNode {
     if (this.state.hasError) {
       return <GenericError />
     }

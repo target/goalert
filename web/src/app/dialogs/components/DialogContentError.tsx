@@ -18,7 +18,9 @@ type DialogContentErrorProps = DialogContentProps & {
   noPadding?: boolean
 }
 
-function DialogContentError(props: DialogContentErrorProps) {
+function DialogContentError(
+  props: DialogContentErrorProps,
+): React.ReactElement {
   const classes = useStyles()
   const { error, noPadding, ...other } = props
   const style = noPadding ? { paddingBottom: 0 } : undefined

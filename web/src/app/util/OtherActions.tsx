@@ -32,13 +32,13 @@ export default function OtherActions({
   actions,
   placement = 'left',
   disabled,
-}: OtherActionsProps) {
+}: OtherActionsProps): React.ReactElement {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
   const onClose = cancelable(() => setAnchorEl(null))
   const ref = useRef<HTMLButtonElement>(null)
 
   return (
-    <>
+    <React.Fragment>
       <IconButton
         aria-label='Other Actions'
         data-cy='other-actions'
@@ -69,6 +69,6 @@ export default function OtherActions({
           actions={actions}
         />
       </Hidden>
-    </>
+    </React.Fragment>
   )
 }

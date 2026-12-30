@@ -19,7 +19,7 @@ export default function OtherActionsMobile({
   isOpen,
   onClose,
   actions,
-}: OtherActionsMobileProps) {
+}: OtherActionsMobileProps): React.ReactElement {
   return (
     <SwipeableDrawer
       anchor='bottom'
