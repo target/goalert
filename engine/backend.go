@@ -24,11 +24,7 @@ func newBackend(db *sql.DB) (*backend, error) {
 }
 
 func (b *backend) FindOne(ctx context.Context, id string) (*callback, error) {
-	err := validate.UUID("CallbackID", id)
-	if err != nil {
-		return nil, err
-	}
-	msgID, err := uuid.Parse(id)
+	msgID, err := validate.ParseUUID("CallbackID", id)
 	if err != nil {
 		return nil, err
 	}
