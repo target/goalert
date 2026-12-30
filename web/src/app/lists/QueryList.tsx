@@ -105,7 +105,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
   }
 
   const itemsPerPage: number = queryVariables.input.first
-  const listKey = urlKey + JSON.stringify(queryVariables)
+  const listKey = JSON.stringify(queryVariables)
 
   // Loading more grows `first`, it only applies to the list it was requested for.
   const [more, setMore] = useState({ listKey, first: itemsPerPage })
@@ -114,8 +114,12 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
   // reset pageNumber on page reload
   useEffect(() => {
     setPage(0)
-    setMore({ listKey: '', first: itemsPerPage })
   }, [urlKey])
+
+  // forget loaded items, so returning to a previous list starts over
+  useEffect(() => {
+    setMore({ listKey: '', first: itemsPerPage })
+  }, [listKey])
 
   // `cache-first` stops the periodic refetch once additional items are loaded,
   // mutations will still invalidate the results.
