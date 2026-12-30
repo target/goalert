@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react'
 import { useQuery, gql } from 'urql'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
+import type { UserContactMethod } from '../../schema'
 import { sortContactMethods } from './util'
 
 const query = gql`
@@ -33,7 +34,14 @@ export default function UserContactMethodSelect({
   extraItems = [] as CMExtraItems[],
   ...rest
 }: UserContactMethodSelectProps): ReactNode {
-  const [{ data }] = useQuery({
+  const [{ data }] = useQuery<{
+    user: {
+      contactMethods: Pick<
+        UserContactMethod,
+        'id' | 'name' | 'type' | 'value'
+      >[]
+    } | null
+  }>({
     query,
     requestPolicy: 'network-only',
     variables: {

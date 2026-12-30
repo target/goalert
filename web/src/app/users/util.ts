@@ -1,6 +1,15 @@
 import { sortBy } from 'lodash'
 
-export function formatNotificationRule(delayMinutes, info) {
+type NotificationRuleInfo = {
+  type: string
+  name: string
+  formattedValue: string
+}
+
+export function formatNotificationRule(
+  delayMinutes: number,
+  info?: NotificationRuleInfo | null,
+): string {
   const delayStr = delayMinutes
     ? `After ${delayMinutes} minute${delayMinutes === 1 ? '' : 's'}`
     : 'Immediately'
@@ -13,7 +22,7 @@ export function formatNotificationRule(delayMinutes, info) {
   return `${delayStr} notify me via ${type} at ${formattedValue} (${name})`
 }
 
-export function sortNotificationRules(nr) {
+export function sortNotificationRules<T>(nr: readonly T[]): T[] {
   return sortBy(nr, [
     'delayMinutes',
     'contactMethod.name',
@@ -21,6 +30,6 @@ export function sortNotificationRules(nr) {
   ])
 }
 
-export function sortContactMethods(cm) {
+export function sortContactMethods<T>(cm: readonly T[]): T[] {
   return sortBy(cm, ['name', 'type'])
 }
