@@ -2330,6 +2330,41 @@ func (q *Queries) EnableChangeLogTriggers(ctx context.Context) error {
 	return err
 }
 
+const engineFindCallback = `-- name: EngineFindCallback :one
+SELECT
+    id,
+    alert_id,
+    service_id,
+    contact_method_id,
+    created_at
+FROM
+    outgoing_messages
+WHERE
+    id = $1
+`
+
+type EngineFindCallbackRow struct {
+	ID              uuid.UUID
+	AlertID         sql.NullInt64
+	ServiceID       uuid.NullUUID
+	ContactMethodID uuid.NullUUID
+	CreatedAt       time.Time
+}
+
+// Get the outgoing message for a callback ID.
+func (q *Queries) EngineFindCallback(ctx context.Context, id uuid.UUID) (EngineFindCallbackRow, error) {
+	row := q.db.QueryRowContext(ctx, engineFindCallback, id)
+	var i EngineFindCallbackRow
+	err := row.Scan(
+		&i.ID,
+		&i.AlertID,
+		&i.ServiceID,
+		&i.ContactMethodID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const engineGetSignalParams = `-- name: EngineGetSignalParams :one
 SELECT
     params
@@ -2370,6 +2405,23 @@ func (q *Queries) EngineIsKnownDest(ctx context.Context, dest NullDestV1) (sql.N
 	var column_1 sql.NullBool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const engineTrackStatus = `-- name: EngineTrackStatus :exec
+INSERT INTO alert_status_subscriptions(channel_id, contact_method_id, alert_id, last_alert_status)
+    VALUES ($1, $2, $3, 'triggered')
+`
+
+type EngineTrackStatusParams struct {
+	ChannelID       uuid.NullUUID
+	ContactMethodID uuid.NullUUID
+	AlertID         int64
+}
+
+// Subscribe a destination to status updates for an alert.
+func (q *Queries) EngineTrackStatus(ctx context.Context, arg EngineTrackStatusParams) error {
+	_, err := q.db.ExecContext(ctx, engineTrackStatus, arg.ChannelID, arg.ContactMethodID, arg.AlertID)
+	return err
 }
 
 const findManyCalSubByUser = `-- name: FindManyCalSubByUser :many
