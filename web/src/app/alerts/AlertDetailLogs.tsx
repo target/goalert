@@ -1,18 +1,17 @@
 import React, { useState } from 'react'
-import { useQuery, gql } from '@apollo/client'
-import { useQuery as urqlUseQuery, gql as urqlGql } from 'urql'
+import { useClient, useQuery, gql } from 'urql'
 import Button from '@mui/material/Button'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemText from '@mui/material/ListItemText'
 import makeStyles from '@mui/styles/makeStyles'
 import _ from 'lodash'
-import { POLL_INTERVAL } from '../config'
 import { Time } from '../util/Time'
 import {
   AlertLogEntry,
   MessageStatusHistory,
   NotificationStatus,
+  PageInfo,
 } from '../../schema'
 import {
   Accordion,
@@ -77,7 +76,7 @@ const getLogStatusClass = (
   }
 }
 
-const histQuery = urqlGql`
+const histQuery = gql`
   query getMessageHistory($id: ID!) {
     messageStatusHistory(id: $id) {
       timestamp
@@ -106,7 +105,7 @@ const noSuspense = {
   suspense: false,
 }
 export function MessageHistory(props: MessageHistoryProps): React.ReactNode {
-  const [hist] = urqlUseQuery({
+  const [hist] = useQuery({
     query: histQuery,
     variables: { id: props.messageID },
     context: noSuspense,
@@ -227,43 +226,45 @@ interface AlertDetailLogsProps {
 export default function AlertDetailLogs(
   props: AlertDetailLogsProps,
 ): React.JSX.Element {
-  const [poll, setPoll] = useState(POLL_INTERVAL)
-  const { data, error, loading, fetchMore } = useQuery(query, {
-    pollInterval: poll,
+  const client = useClient()
+  const [{ data, error, fetching }] = useQuery({
+    query,
     variables: { id: props.alertID, input: { limit: QUERY_LIMIT } },
+    context: noSuspense,
   })
 
+  // entries (and position) retained after "Load More" is used
+  const [older, setOlder] = useState<{
+    alertID: number
+    nodes: AlertLogEntry[]
+    pageInfo: PageInfo
+  }>()
+  const loaded = older?.alertID === props.alertID ? older : undefined
+
+  // the first page keeps refreshing, so entries it pushes out are kept in `loaded`
+  const recent: AlertLogEntry[] = data?.alert?.recentEvents?.nodes ?? []
   const events = _.orderBy(
-    data?.alert?.recentEvents?.nodes ?? [],
+    _.uniqBy([...recent, ...(loaded?.nodes ?? [])], 'id'),
     ['timestamp'],
     ['desc'],
   )
-  const pageInfo = _.get(data, 'alert.recentEvents.pageInfo', {})
+  const pageInfo: Partial<PageInfo> =
+    loaded?.pageInfo ?? data?.alert?.recentEvents?.pageInfo ?? {}
 
-  const doFetchMore = (): void => {
-    setPoll(0)
-    fetchMore({
-      variables: {
+  const doFetchMore = async (): Promise<void> => {
+    const res = await client
+      .query(query, {
         id: props.alertID,
-        input: {
-          after: pageInfo.endCursor,
-          limit: FETCH_LIMIT,
-        },
-      },
-      updateQuery: (prev, { fetchMoreResult }) => {
-        if (!fetchMoreResult) return prev
-        return {
-          alert: {
-            ...fetchMoreResult.alert,
-            recentEvents: {
-              ...fetchMoreResult.alert.recentEvents,
-              nodes: prev.alert.recentEvents.nodes.concat(
-                fetchMoreResult.alert.recentEvents.nodes,
-              ),
-            },
-          },
-        }
-      },
+        input: { after: pageInfo.endCursor, limit: FETCH_LIMIT },
+      })
+      .toPromise()
+    const next = res.data?.alert?.recentEvents
+    if (!next) return
+
+    setOlder({
+      alertID: props.alertID,
+      nodes: [...events, ...next.nodes],
+      pageInfo: next.pageInfo,
     })
   }
 
@@ -288,14 +289,6 @@ export default function AlertDetailLogs(
     )
   }
 
-  if (events.length === 0) {
-    return renderList(
-      <ListItem>
-        <ListItemText primary='No events.' />
-      </ListItem>,
-    )
-  }
-
   if (error) {
     return renderList(
       <ListItem>
@@ -304,10 +297,18 @@ export default function AlertDetailLogs(
     )
   }
 
-  if (loading && !data) {
+  if (fetching && !data) {
     return renderList(
       <ListItem>
         <ListItemText primary='Loading...' />
+      </ListItem>,
+    )
+  }
+
+  if (events.length === 0) {
+    return renderList(
+      <ListItem>
+        <ListItemText primary='No events.' />
       </ListItem>,
     )
   }
