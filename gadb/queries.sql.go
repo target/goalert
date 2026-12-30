@@ -4116,6 +4116,155 @@ func (q *Queries) MessageMgrGetPending(ctx context.Context, sentAt sql.NullTime)
 	return items, nil
 }
 
+const nPCycle_QueueMessages = `-- name: NPCycle_QueueMessages :many
+WITH lock_cycles AS (
+    SELECT
+        id,
+        alert_id,
+        user_id,
+        started_at,
+        last_tick
+    FROM
+        notification_policy_cycles
+    WHERE
+        last_tick ISNULL
+        OR last_tick < now() - '1 minute'::interval
+    ORDER BY
+        last_tick NULLS FIRST,
+        started_at
+    FOR UPDATE
+        SKIP LOCKED
+    LIMIT 1250
+),
+deleted AS (
+    DELETE FROM notification_policy_cycles cycle USING alerts a, lock_cycles LOCK
+    WHERE a.status != 'triggered'
+        AND a.id = cycle.alert_id
+        AND cycle.id = LOCK.id
+        AND (
+            -- closing always cancels pending notifications
+            a.status = 'closed'
+            -- not a multi-ack cycle, so acking cancels it as usual
+            OR NOT cycle.multi_ack
+            -- ...or this cycle's own user has already acknowledged since
+            -- it started; no need to keep paging them.
+            OR EXISTS (
+                SELECT
+                    1
+                FROM
+                    alert_logs alog
+                WHERE
+                    alog.alert_id = cycle.alert_id
+                    AND alog.event = 'acknowledged'
+                    AND alog.sub_user_id = cycle.user_id
+                    AND alog.timestamp > cycle.started_at))
+    RETURNING
+        cycle.id
+),
+process_cycles AS (
+    SELECT
+        id, alert_id, user_id, started_at, last_tick
+    FROM
+        lock_cycles LOCK
+    WHERE
+        NOT EXISTS (
+            SELECT
+                NULL
+            FROM
+                deleted del
+            WHERE
+                LOCK.id = del.id)
+),
+inserted AS (
+INSERT INTO outgoing_messages(message_type, contact_method_id, alert_id, cycle_id, user_id, service_id, escalation_policy_id)
+    SELECT DISTINCT
+        cast('alert_notification' AS enum_outgoing_messages_type),
+        rule.contact_method_id,
+        cycle.alert_id,
+        cycle.id,
+        rule.user_id,
+        a.service_id,
+        svc.escalation_policy_id
+    FROM
+        process_cycles cycle
+        JOIN alerts a ON a.id = cycle.alert_id
+        JOIN services svc ON svc.id = a.service_id
+        JOIN user_notification_rules rule ON rule.user_id = cycle.user_id
+            AND (cycle.last_tick ISNULL
+                OR concat(rule.delay_minutes, ' minutes')::interval > (cycle.last_tick - cycle.started_at))
+            AND concat(rule.delay_minutes, ' minutes')::interval <= (now() - cycle.started_at)
+    RETURNING
+        cycle_id
+),
+no_first_notif_sent AS (
+    SELECT
+        user_id,
+        alert_id
+    FROM
+        process_cycles
+    WHERE
+        last_tick ISNULL
+        AND id NOT IN (
+            SELECT
+                cycle_id
+            FROM
+                inserted)
+),
+UPDATE AS (
+    UPDATE
+        notification_policy_cycles
+    SET
+        last_tick = greatest(last_tick, now())
+    WHERE
+        id IN (
+            SELECT
+                id
+            FROM
+                process_cycles))
+SELECT
+    user_id,
+    alert_id
+FROM
+    no_first_notif_sent
+`
+
+type NPCycle_QueueMessagesRow struct {
+	UserID  uuid.UUID
+	AlertID int32
+}
+
+// Adds messages for notification rules whose delay is between the last tick and now.
+//
+// Example:
+// - policy started at 1:00
+// - notifications were sent for 0-minute at 1:00:15 (last tick = 1:00:15)
+// - at 1:01:15 only notification rules with delays between 15 and 75 seconds would be processed/sent
+// Note: since delays are in minutes, the above example would just send the 1 minute rules (60 seconds)
+//
+// Returns the user and alert for each cycle that started but had no first notification sent.
+func (q *Queries) NPCycle_QueueMessages(ctx context.Context) ([]NPCycle_QueueMessagesRow, error) {
+	rows, err := q.db.QueryContext(ctx, nPCycle_QueueMessages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NPCycle_QueueMessagesRow
+	for rows.Next() {
+		var i NPCycle_QueueMessagesRow
+		if err := rows.Scan(&i.UserID, &i.AlertID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nfyLastMessageStatus = `-- name: NfyLastMessageStatus :one
 SELECT
     om.alert_id, om.alert_log_id, om.channel_id, om.contact_method_id, om.created_at, om.cycle_id, om.escalation_policy_id, om.fired_at, om.id, om.last_status, om.last_status_at, om.message_type, om.next_retry_at, om.provider_msg_id, om.provider_seq, om.retry_count, om.schedule_id, om.sending_deadline, om.sent_at, om.service_id, om.src_value, om.status_alert_ids, om.status_details, om.user_id, om.user_verification_code_id,
