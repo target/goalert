@@ -1,11 +1,25 @@
 import React from 'react'
-import p from 'prop-types'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemText from '@mui/material/ListItemText'
 import SwipeableDrawer from '@mui/material/SwipeableDrawer'
 
-export default function OtherActionsMobile({ isOpen, onClose, actions }) {
+type Action = {
+  label: string
+  onClick: () => void
+}
+
+type OtherActionsMobileProps = {
+  isOpen: boolean
+  onClose: () => void
+  actions: Action[]
+}
+
+export default function OtherActionsMobile({
+  isOpen,
+  onClose,
+  actions,
+}: OtherActionsMobileProps) {
   return (
     <SwipeableDrawer
       anchor='bottom'
@@ -34,15 +48,4 @@ export default function OtherActionsMobile({ isOpen, onClose, actions }) {
       </List>
     </SwipeableDrawer>
   )
-}
-
-OtherActionsMobile.propTypes = {
-  onClose: p.func,
-  isOpen: p.bool,
-  actions: p.arrayOf(
-    p.shape({
-      label: p.string.isRequired,
-      onClick: p.func.isRequired,
-    }),
-  ),
 }
