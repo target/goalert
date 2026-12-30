@@ -1,10 +1,21 @@
 import { mapOverrideUserError, alignWeekdayFilter, mapRuleTZ } from './util'
 import _ from 'lodash'
 
-const fromBin = (f) => f.split('').map((f) => f === '1')
+const fromBin = (f: string): boolean[] =>
+  f.split('').map((f: string) => f === '1')
 
-describe('mapRuleTZ', () => {
-  const check = (rule, fromTZ, toTZ, expected) => {
+describe('mapRuleTZ', (): void => {
+  const check = (
+    rule: { start: string; end: string; f: string; weekdayFilter?: boolean[] },
+    fromTZ: string,
+    toTZ: string,
+    expected: {
+      start: string
+      end: string
+      f: string
+      weekdayFilter?: boolean[]
+    },
+  ): void => {
     rule.weekdayFilter = fromBin(rule.f)
     expected.weekdayFilter = fromBin(expected.f)
 
@@ -12,7 +23,7 @@ describe('mapRuleTZ', () => {
       _.omit(expected, 'f'),
     )
   }
-  it('should not change same TZ', () => {
+  it('should not change same TZ', (): void => {
     check({ start: '00:00', end: '00:00', f: '1000000' }, 'UTC', 'UTC', {
       start: '00:00',
       end: '00:00',
@@ -20,7 +31,7 @@ describe('mapRuleTZ', () => {
     })
   })
 
-  it('should map across days, and back', () => {
+  it('should map across days, and back', (): void => {
     check({ start: '00:00', end: '00:00', f: '1000000' }, 'UTC', 'UTC-6', {
       start: '18:00',
       end: '18:00',
@@ -40,17 +51,17 @@ describe('mapRuleTZ', () => {
   })
 })
 
-describe('alignWeekdayFilter', () => {
-  const check = (input, n, expected) =>
+describe('alignWeekdayFilter', (): void => {
+  const check = (input: string, n: number, expected: string): void =>
     expect(alignWeekdayFilter(n, fromBin(input))).toEqual(fromBin(expected))
 
-  it('should leave aligned filters alone', () => {
+  it('should leave aligned filters alone', (): void => {
     check('1010101', 7, '1010101')
     check('1010001', 7, '1010001')
     check('1111111', 7, '1111111')
   })
 
-  it('should align differences', () => {
+  it('should align differences', (): void => {
     // sunday becomes sat
     check('1000000', 6, '0000001')
     check('0010000', 6, '0100000')
@@ -60,7 +71,7 @@ describe('alignWeekdayFilter', () => {
   })
 })
 
-describe('mapOverrideUserError', () => {
+describe('mapOverrideUserError', (): void => {
   const data = {
     start: '2019-01-02T20:33:10.363Z',
     end: '2019-01-02T21:33:10.363Z',
@@ -73,7 +84,11 @@ describe('mapOverrideUserError', () => {
   const replace = { ...add, ...remove }
 
   // different ICU versions vary the date/time separator, so normalize it
-  const check = (override, value, errs) =>
+  const check = (
+    override: Record<string, unknown>,
+    value: Record<string, unknown>,
+    errs: Array<Record<string, string>>,
+  ): void =>
     expect(
       mapOverrideUserError(override, value, zone).map((e) => ({
         ...e,
@@ -81,7 +96,7 @@ describe('mapOverrideUserError', () => {
       })),
     ).toEqual(errs)
 
-  it('should generate proper error messages', () => {
+  it('should generate proper error messages', (): void => {
     check(add, { addUserID: 'foo' }, [
       {
         field: 'addUserID',

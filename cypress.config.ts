@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 const { defineConfig } = require('cypress')
-const setupNodeEvents = require('./web/src/cypress/plugins/index')
+const setupNodeEvents = require('./web/src/cypress/plugins/index.ts').default
 
 module.exports = defineConfig({
   waitForAnimations: false,
