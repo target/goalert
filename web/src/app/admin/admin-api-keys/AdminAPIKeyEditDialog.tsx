@@ -23,6 +23,9 @@ const query = gql`
       expiresAt
       query
       role
+      owner {
+        id
+      }
     }
   }
 `
@@ -40,6 +43,16 @@ export default function AdminAPIKeyEditDialog(props: {
   const [apiKeyInput, setAPIKeyInput] = useState<CreateGQLAPIKeyInput | null>(
     null,
   )
+  const keyInput: CreateGQLAPIKeyInput | null = key
+    ? {
+        name: key.name,
+        description: key.description,
+        expiresAt: key.expiresAt,
+        query: key.query,
+        role: key.role,
+        ownerID: key.owner?.id ?? null,
+      }
+    : null
 
   if (fetching && !data) return <Spinner />
   if (error) return <GenericError error={error.message} />
@@ -51,6 +64,8 @@ export default function AdminAPIKeyEditDialog(props: {
         input: {
           name: apiKeyInput?.name,
           description: apiKeyInput?.description,
+          // only send the owner if the form was edited, null clears it
+          ownerID: apiKeyInput ? apiKeyInput.ownerID || null : undefined,
           id: apiKeyID,
         },
       },
@@ -62,7 +77,7 @@ export default function AdminAPIKeyEditDialog(props: {
     })
   }
 
-  if (fetching || key === null) {
+  if (fetching || keyInput === null) {
     return <Spinner />
   }
 
@@ -78,7 +93,7 @@ export default function AdminAPIKeyEditDialog(props: {
         <AdminAPIKeyForm
           errors={fieldErrors(apiKeyActionStatus.error)}
           onChange={setAPIKeyInput}
-          value={apiKeyInput || key}
+          value={apiKeyInput || keyInput}
         />
       }
     />

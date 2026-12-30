@@ -261,6 +261,7 @@ export interface CreateGQLAPIKeyInput {
   description: string
   expiresAt: ISOTimestamp
   name: string
+  ownerID?: null | string
   query: string
   role: UserRole
 }
@@ -590,6 +591,7 @@ export interface GQLAPIKey {
   id: string
   lastUsed?: null | GQLAPIKeyUsage
   name: string
+  owner?: null | User
   query: string
   role: UserRole
   updatedAt: ISOTimestamp
@@ -1346,6 +1348,7 @@ export interface UpdateGQLAPIKeyInput {
   description?: null | string
   id: string
   name?: null | string
+  ownerID?: null | string
 }
 
 export interface UpdateHeartbeatMonitorInput {
@@ -1431,6 +1434,7 @@ export interface User {
   calendarSubscriptions: UserCalendarSubscription[]
   contactMethods: UserContactMethod[]
   email: string
+  gqlAPIKeys: GQLAPIKey[]
   id: string
   isFavorite: boolean
   name: string

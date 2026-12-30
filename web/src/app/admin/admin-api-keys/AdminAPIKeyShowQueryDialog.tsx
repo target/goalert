@@ -1,40 +1,18 @@
 import React from 'react'
 import FormDialog from '../../dialogs/FormDialog'
-import { gql, useQuery } from 'urql'
-import { GenericError } from '../../error-pages'
-import Spinner from '../../loading/components/Spinner'
 import { GQLAPIKey } from '../../../schema'
 import { Grid, useTheme } from '@mui/material'
 import CopyText from '../../util/CopyText'
 
-// query for getting existing API Keys
-const query = gql`
-  query gqlAPIKeysQuery {
-    gqlAPIKeys {
-      id
-      name
-      query
-    }
-  }
-`
-
+// AdminAPIKeyShowQueryDialog shows the fixed query of an API key. It is also
+// used from the user's profile, so it takes the key as a prop rather than
+// fetching it from the admin-only key list.
 export default function AdminAPIKeyShowQueryDialog(props: {
-  apiKeyID: string
+  apiKey: Pick<GQLAPIKey, 'name' | 'query'>
   onClose: (yes: boolean) => void
 }): React.JSX.Element {
   const theme = useTheme()
-  const [{ fetching, data, error }] = useQuery({
-    query,
-  })
-  const { apiKeyID, onClose } = props
-
-  if (fetching && !data) return <Spinner />
-  if (error) return <GenericError error={error.message} />
-
-  const key = data?.gqlAPIKeys?.find((d: GQLAPIKey) => {
-    return d.id === apiKeyID
-  })
-  if (!key) throw new Error('API Key not found')
+  const { apiKey: key, onClose } = props
 
   return (
     <FormDialog
@@ -43,7 +21,6 @@ export default function AdminAPIKeyShowQueryDialog(props: {
       subTitle={
         'This is the fixed query allowed for the API key: ' + key.name + '.'
       }
-      loading={fetching}
       form={
         <Grid container spacing={2}>
           <Grid item xs={12}>

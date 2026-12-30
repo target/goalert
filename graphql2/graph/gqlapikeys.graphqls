@@ -2,6 +2,15 @@ extend type Query {
   gqlAPIKeys: [GQLAPIKey!]!
 }
 
+extend type User {
+  """
+  The GraphQL API keys owned by this user.
+
+  Only the user and admins can view them.
+  """
+  gqlAPIKeys: [GQLAPIKey!]! @goField(forceResolver: true)
+}
+
 extend type Mutation {
   createGQLAPIKey(input: CreateGQLAPIKeyInput!): CreatedGQLAPIKey!
   updateGQLAPIKey(input: UpdateGQLAPIKeyInput!): Boolean!
@@ -19,12 +28,22 @@ input CreateGQLAPIKeyInput {
   expiresAt: ISOTimestamp!
   role: UserRole!
   query: String!
+
+  """
+  The user responsible for this key. They can view it from their profile.
+  """
+  ownerID: ID
 }
 
 input UpdateGQLAPIKeyInput {
   id: ID!
   name: String
   description: String
+
+  """
+  The user responsible for this key. Set to null to remove the owner.
+  """
+  ownerID: ID @goField(omittable: true)
 }
 
 type GQLAPIKey {
@@ -39,6 +58,11 @@ type GQLAPIKey {
   expiresAt: ISOTimestamp!
   query: String!
   role: UserRole!
+
+  """
+  The user responsible for this key, if any.
+  """
+  owner: User @goField(forceResolver: true)
 }
 
 type GQLAPIKeyUsage {

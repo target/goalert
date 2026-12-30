@@ -54,6 +54,9 @@ const profileQuery = gql`
       sessions {
         id
       }
+      gqlAPIKeys {
+        id
+      }
     }
   }
 `
@@ -85,6 +88,7 @@ export default function UserDetails(props: {
 
   const svcCount = user.onCallOverview.serviceCount
   const sessCount = user?.sessions?.length ?? 0
+  const apiKeyCount = user?.gqlAPIKeys?.length ?? 0
 
   const disableNR = user.contactMethods.length === 0
 
@@ -113,6 +117,15 @@ export default function UserDetails(props: {
       subText: `${sessCount || 'No'} active session${
         sessCount === 1 ? '' : 's'
       }`,
+    })
+  }
+
+  // Only shown to people who own a key, most users never will.
+  if ((isAdmin || userID === currentUserID) && apiKeyCount > 0) {
+    links.push({
+      label: 'API Keys',
+      url: 'api-keys',
+      subText: `Owns ${apiKeyCount} API key${apiKeyCount === 1 ? '' : 's'}`,
     })
   }
 

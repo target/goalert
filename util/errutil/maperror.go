@@ -41,6 +41,8 @@ func MapDBError(err error) error {
 			return validation.NewFieldError("UserID", "user does not exist")
 		case "auth_basic_users_user_id_fkey":
 			return validation.NewFieldError("UserID", "user does not exist")
+		case "gql_api_keys_owner_id_fkey":
+			return validation.NewFieldError("OwnerID", "user does not exist")
 		}
 	case "23505": // unique constraint
 		if dbErr.ConstraintName == "idx_int_key_name_svc_ext" {

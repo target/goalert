@@ -59,15 +59,38 @@ type APIKeyInfo struct {
 	UpdatedBy   *uuid.UUID
 	Query       string
 	Role        permission.Role
+
+	// OwnerID is the user responsible for the key, or nil if it has no owner.
+	OwnerID *uuid.UUID
 }
 
+// FindAllAdminGraphQLKeys returns all API keys. It requires the admin role.
 func (s *Store) FindAllAdminGraphQLKeys(ctx context.Context) ([]APIKeyInfo, error) {
 	err := permission.LimitCheckAny(ctx, permission.Admin)
 	if err != nil {
 		return nil, err
 	}
 
-	keys, err := gadb.New(s.db).APIKeyList(ctx)
+	return s.findAllGraphQLKeys(ctx, uuid.NullUUID{})
+}
+
+// FindAllGraphQLKeysByOwner returns the API keys owned by the given user.
+//
+// Admins can list any user's keys, other users can only list their own.
+func (s *Store) FindAllGraphQLKeysByOwner(ctx context.Context, ownerID uuid.UUID) ([]APIKeyInfo, error) {
+	err := permission.LimitCheckAny(ctx, permission.Admin, permission.MatchUser(ownerID.String()))
+	if err != nil {
+		return nil, err
+	}
+
+	return s.findAllGraphQLKeys(ctx, uuid.NullUUID{UUID: ownerID, Valid: true})
+}
+
+// findAllGraphQLKeys returns all API keys, or only those owned by the given user if owner is set.
+//
+// Callers are responsible for permission checks.
+func (s *Store) findAllGraphQLKeys(ctx context.Context, owner uuid.NullUUID) ([]APIKeyInfo, error) {
+	keys, err := gadb.New(s.db).APIKeyList(ctx, owner)
 	if err != nil {
 		return nil, err
 	}
@@ -100,6 +123,11 @@ func (s *Store) FindAllAdminGraphQLKeys(ctx context.Context) ([]APIKeyInfo, erro
 			}
 		}
 
+		var ownerID *uuid.UUID
+		if k.OwnerID.Valid {
+			ownerID = &k.OwnerID.UUID
+		}
+
 		res = append(res, APIKeyInfo{
 			ID:          k.ID,
 			Name:        k.Name,
@@ -112,6 +140,7 @@ func (s *Store) FindAllAdminGraphQLKeys(ctx context.Context) ([]APIKeyInfo, erro
 			UpdatedBy:   &k.UpdatedBy.UUID,
 			Query:       p.Query,
 			Role:        p.Role,
+			OwnerID:     ownerID,
 		})
 	}
 
@@ -130,7 +159,10 @@ type UpdateKey struct {
 	Description string
 }
 
-func (s *Store) UpdateAdminGraphQLKey(ctx context.Context, id uuid.UUID, name, desc *string) error {
+// UpdateAdminGraphQLKey updates the metadata of an API key. Nil arguments are left unchanged.
+//
+// To clear the owner, pass a non-nil owner with Valid set to false.
+func (s *Store) UpdateAdminGraphQLKey(ctx context.Context, id uuid.UUID, name, desc *string, owner *uuid.NullUUID) error {
 	err := permission.LimitCheckAny(ctx, permission.Admin)
 	if err != nil {
 		return err
@@ -162,11 +194,15 @@ func (s *Store) UpdateAdminGraphQLKey(ctx context.Context, id uuid.UUID, name, d
 	if desc != nil {
 		key.Description = *desc
 	}
+	if owner != nil {
+		key.OwnerID = *owner
+	}
 
 	err = gadb.New(tx).APIKeyUpdate(ctx, gadb.APIKeyUpdateParams{
 		ID:          id,
 		Name:        key.Name,
 		Description: key.Description,
+		OwnerID:     key.OwnerID,
 		UpdatedBy:   permission.UserNullUUID(ctx),
 	})
 	if err != nil {
@@ -240,6 +276,9 @@ type NewAdminGQLKeyOpts struct {
 	Expires time.Time
 	Role    permission.Role
 	Query   string
+
+	// Owner is the user responsible for the key. It is optional.
+	Owner uuid.NullUUID
 }
 
 // CreateAdminGraphQLKey will create a new GraphQL API key returning the ID and token.
@@ -281,6 +320,7 @@ func (s *Store) CreateAdminGraphQLKey(ctx context.Context, opt NewAdminGQLKeyOpt
 		Policy:      policyData,
 		CreatedBy:   permission.UserNullUUID(ctx),
 		UpdatedBy:   permission.UserNullUUID(ctx),
+		OwnerID:     opt.Owner,
 	})
 	if err != nil {
 		return uuid.Nil, "", err

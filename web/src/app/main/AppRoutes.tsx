@@ -38,6 +38,7 @@ import UserDetails from '../users/UserDetails'
 import UserList from '../users/UserList'
 import UserOnCallAssignmentList from '../users/UserOnCallAssignmentList'
 import UserSessionList from '../users/UserSessionList'
+import UserAPIKeyList from '../users/UserAPIKeyList'
 import { useSessionInfo } from '../util/RequireConfig'
 import WizardRouter from '../wizard/WizardRouter'
 import LocalDev from '../localdev/LocalDev'
@@ -115,6 +116,7 @@ export const routes: Record<string, JSXElementConstructor<any>> = {
   '/users/:userID/schedule-calendar-subscriptions':
     UserCalendarSubscriptionList,
   '/users/:userID/sessions': UserSessionList,
+  '/users/:userID/api-keys': UserAPIKeyList,
 
   '/profile': Spinner, // should redirect once user ID loads
   '/profile/*': Spinner, // should redirect once user ID loads

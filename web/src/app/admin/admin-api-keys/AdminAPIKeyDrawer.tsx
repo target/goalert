@@ -47,6 +47,10 @@ const query = gql`
       expiresAt
       query
       role
+      owner {
+        id
+        name
+      }
     }
   }
 `
@@ -135,7 +139,7 @@ export default function AdminAPIKeyDrawer(props: Props): React.JSX.Element {
         <Suspense>
           {showQuery && (
             <AdminAPIKeyShowQueryDialog
-              apiKeyID={apiKey.id}
+              apiKey={apiKey}
               onClose={() => setShowQuery(false)}
             />
           )}
@@ -175,6 +179,12 @@ export default function AdminAPIKeyDrawer(props: Props): React.JSX.Element {
             </ListItem>
             <ListItem divider>
               <ListItemText primary='Role' secondary={apiKey.role} />
+            </ListItem>
+            <ListItem divider>
+              <ListItemText
+                primary='Owner'
+                secondary={apiKey.owner?.name ?? 'None'}
+              />
             </ListItem>
             <ListItem divider>
               <ListItemText
