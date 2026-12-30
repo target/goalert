@@ -1,14 +1,16 @@
 import React from 'react'
 
 type FormContainerContextValue = {
-  onChange: () => void
+  onChange: (fieldName: string, value: unknown) => void
   disabled: boolean
   errors: unknown[]
   value: Record<string, unknown>
-  addField: () => () => void
-  setValidationError: () => void
+  addField: (fieldName: string, validate: FieldValidator) => () => void
+  setValidationError: (fieldName: string, errMsg: string) => void | (() => void)
   optionalLabels: boolean
 }
+
+type FieldValidator = (value: unknown) => Error | void
 
 export const FormContainerContext =
   React.createContext<FormContainerContextValue>({
@@ -24,7 +26,7 @@ FormContainerContext.displayName = 'FormContainerContext'
 
 type FormContextValue = {
   disabled: boolean
-  addSubmitCheck: () => () => void
+  addSubmitCheck: (check: () => boolean) => () => void
 }
 
 export const FormContext = React.createContext<FormContextValue>({

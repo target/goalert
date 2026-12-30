@@ -93,9 +93,7 @@ function ISOPicker(props: ISOPickerProps): JSX.Element {
     return ''
   }
 
-  const { setValidationError } = React.useContext(FormContainerContext) as {
-    setValidationError: (name: string, errMsg: string) => void
-  }
+  const { setValidationError } = React.useContext(FormContainerContext)
   useEffect(
     () =>
       setValidationError(props.name || '', getSoftValidationError(inputValue)),

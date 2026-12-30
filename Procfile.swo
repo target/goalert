@@ -7,7 +7,7 @@ smtp: ./bin/tools/mailpit -s localhost:1025 -l localhost:8025 --allow-internal-h
 
 prom: bin/tools/prometheus --log.level=warn --config.file=devtools/prometheus/prometheus-swo.yml --storage.tsdb.path=bin/prom-data/ --web.listen-address=localhost:9090
 
-@watch-file=./web/src/esbuild.config.js
+@watch-file=./web/src/esbuild.config.ts
 ui: ./bin/tools/bun run esbuild --watch
 
 @watch-file=./bin/goalert

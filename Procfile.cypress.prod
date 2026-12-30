@@ -13,7 +13,7 @@ cypress: go tool waitfor http://127.0.0.1:3042 && CYPRESS_DB_URL=postgres://post
 db: $CONTAINER_TOOL rm -f smoketest-postgres || true; $CONTAINER_TOOL run -it --rm --name smoketest-postgres -p5433:5432 -e=POSTGRES_HOST_AUTH_METHOD=trust postgres:$PG_VERSION-alpine
 
 
-@watch-file=./web/src/esbuild.config.js
+@watch-file=./web/src/esbuild.config.ts
 ui: ./bin/tools/bun run esbuild --watch --prod
 
 @watch-file=./web/src/esbuild.cypress.js
