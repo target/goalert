@@ -30,6 +30,9 @@ const fromExistingQuery = gql`
       query
       createdAt
       expiresAt
+      owner {
+        id
+      }
     }
   }
 `
@@ -88,6 +91,7 @@ export default function AdminAPIKeyCreateDialog(props: {
           query: oldKey.query,
           role: oldKey.role,
           expiresAt: nextExpiration(oldKey.expiresAt, oldKey.createdAt),
+          ownerID: oldKey.owner?.id ?? null,
         }
       : {
           name: '',
@@ -95,6 +99,7 @@ export default function AdminAPIKeyCreateDialog(props: {
           expiresAt: DateTime.utc().plus({ days: 7 }).toISO(),
           query: '',
           role: 'user',
+          ownerID: null,
         },
   )
 
@@ -109,6 +114,7 @@ export default function AdminAPIKeyCreateDialog(props: {
           query: value.query,
           expiresAt: value.expiresAt,
           role: value.role,
+          ownerID: value.ownerID || null,
         },
       },
       { additionalTypenames: ['GQLAPIKey'] },

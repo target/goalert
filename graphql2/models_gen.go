@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/99designs/gqlgen/graphql"
 	ast1 "github.com/expr-lang/expr/ast"
 	"github.com/target/goalert/alert"
 	"github.com/target/goalert/alert/alertlog"
@@ -228,6 +229,8 @@ type CreateGQLAPIKeyInput struct {
 	ExpiresAt   time.Time `json:"expiresAt"`
 	Role        UserRole  `json:"role"`
 	Query       string    `json:"query"`
+	// The user responsible for this key. They can view it from their profile.
+	OwnerID *string `json:"ownerID,omitempty"`
 }
 
 type CreateHeartbeatMonitorInput struct {
@@ -484,6 +487,8 @@ type GQLAPIKey struct {
 	ExpiresAt   time.Time       `json:"expiresAt"`
 	Query       string          `json:"query"`
 	Role        UserRole        `json:"role"`
+	// The user responsible for this key, if any.
+	Owner *user.User `json:"owner,omitempty"`
 }
 
 type GQLAPIKeyUsage struct {
@@ -868,6 +873,8 @@ type UpdateGQLAPIKeyInput struct {
 	ID          string  `json:"id"`
 	Name        *string `json:"name,omitempty"`
 	Description *string `json:"description,omitempty"`
+	// The user responsible for this key. Set to null to remove the owner.
+	OwnerID graphql.Omittable[*string] `json:"ownerID,omitempty"`
 }
 
 type UpdateHeartbeatMonitorInput struct {

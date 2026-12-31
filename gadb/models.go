@@ -994,6 +994,7 @@ type GqlApiKey struct {
 	ExpiresAt   time.Time
 	ID          uuid.UUID
 	Name        string
+	OwnerID     uuid.NullUUID
 	Policy      json.RawMessage
 	UpdatedAt   time.Time
 	UpdatedBy   uuid.NullUUID

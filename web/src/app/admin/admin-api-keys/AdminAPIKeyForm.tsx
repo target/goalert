@@ -6,6 +6,7 @@ import { CreateGQLAPIKeyInput } from '../../../schema'
 import AdminAPIKeyExpirationField from './AdminAPIKeyExpirationField'
 import { TextField, MenuItem, FormControl } from '@mui/material'
 import GraphQLEditor from '../../editor/GraphQLEditor'
+import { UserSelect } from '../../selection'
 
 type AdminAPIKeyFormProps = {
   errors: FieldError[]
@@ -55,6 +56,15 @@ export default function AdminAPIKeyForm(
               Admin
             </MenuItem>
           </FormField>
+        </Grid>
+        <Grid item xs={12}>
+          <FormField
+            fullWidth
+            component={UserSelect}
+            name='ownerID'
+            label='Owner'
+            hint='The user responsible for this key. They can view it from their profile.'
+          />
         </Grid>
         <Grid item xs={12}>
           <FormField

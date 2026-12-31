@@ -1,6 +1,6 @@
 -- name: APIKeyInsert :exec
-INSERT INTO gql_api_keys(id, name, description, POLICY, created_by, updated_by, expires_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7);
+INSERT INTO gql_api_keys(id, name, description, POLICY, created_by, updated_by, expires_at, owner_id)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: APIKeyUpdate :exec
 UPDATE
@@ -8,15 +8,17 @@ UPDATE
 SET
     name = $2,
     description = $3,
+    owner_id = $4,
     updated_at = now(),
-    updated_by = $4
+    updated_by = $5
 WHERE
     id = $1;
 
 -- name: APIKeyForUpdate :one
 SELECT
     name,
-    description
+    description,
+    owner_id
 FROM
     gql_api_keys
 WHERE
@@ -64,6 +66,8 @@ WHERE
 
 -- name: APIKeyList :many
 -- APIKeyList returns all API keys, along with the last time they were used.
+--
+-- If owner_id is set, only keys owned by that user are returned.
 SELECT
     gql_api_keys.*,
     gql_api_key_usage.used_at AS last_used_at,
@@ -73,5 +77,7 @@ FROM
     gql_api_keys
     LEFT JOIN gql_api_key_usage ON gql_api_keys.id = gql_api_key_usage.api_key_id
 WHERE
-    gql_api_keys.deleted_at IS NULL;
+    gql_api_keys.deleted_at IS NULL
+    AND (sqlc.narg(owner_id)::uuid ISNULL
+        OR gql_api_keys.owner_id = sqlc.narg(owner_id)::uuid);
 
