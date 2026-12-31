@@ -4638,6 +4638,33 @@ func (q *Queries) NfyOriginalMessageStatus(ctx context.Context, arg NfyOriginalM
 	return i, err
 }
 
+const nonceCleanup = `-- name: NonceCleanup :exec
+DELETE FROM auth_nonce
+WHERE created_at < now() - '1 week'::interval
+`
+
+// Deletes nonce values older than a week.
+func (q *Queries) NonceCleanup(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, nonceCleanup)
+	return err
+}
+
+const nonceConsume = `-- name: NonceConsume :execrows
+INSERT INTO auth_nonce(id)
+    VALUES ($1)
+ON CONFLICT
+    DO NOTHING
+`
+
+// Records the use of a nonce value. Returns 1 row affected the first time an ID is used, and 0 after that.
+func (q *Queries) NonceConsume(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, nonceConsume, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const noticeUnackedAlertsByService = `-- name: NoticeUnackedAlertsByService :one
 SELECT
     count(*),
