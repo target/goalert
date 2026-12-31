@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react'
+import React, { useMemo, useState, useEffect, useRef } from 'react'
 import { useQuery, AnyVariables, DocumentInput } from 'urql'
 import { Card, Grid } from '@mui/material'
 import { useURLKey, useURLParam } from '../actions/hooks'
@@ -134,7 +134,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
     [first > itemsPerPage],
   )
 
-  const [{ data, fetching, operation }] = useQuery({
+  const [{ data, error, fetching, operation }] = useQuery({
     query: aliasedQuery,
     variables: mapVariables({
       ...queryVariables,
@@ -147,15 +147,22 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
   // urql retains the previous result while fetching, discard it if it belongs
   // to a different list (e.g. the filter or search changed)
   const resultInput = (operation?.variables as ObjectMap | undefined)?.input
-  const isStale =
-    fetching &&
+  const isOtherList =
     JSON.stringify({ ...resultInput, first: 0 }) !==
-      JSON.stringify({
-        ...(mapVariables(queryVariables) as ObjectMap).input,
-        first: 0,
-      })
+    JSON.stringify({
+      ...(mapVariables(queryVariables) as ObjectMap).input,
+      first: 0,
+    })
+  const isStale = fetching && isOtherList
 
-  const nodes = (!isStale && data?.data?.nodes) || []
+  // urql clears data when a request fails, keep showing the last good result
+  const lastGood = useRef<{ listKey: string; data: ObjectMap }>()
+  if (data && !isOtherList) lastGood.current = { listKey, data }
+  const result =
+    data ??
+    (lastGood.current?.listKey === listKey ? lastGood.current.data : undefined)
+
+  const nodes = (!isStale && result?.data?.nodes) || []
   const items = nodes.map(mapDataNode)
   const itemCount = items.length
   let loadMore: ((numberToLoad?: number) => void) | undefined
@@ -165,7 +172,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
   const isLoading = (() => {
     if (props.pause) return true
 
-    if ((!data || isStale) && fetching) return true
+    if ((!result || isStale) && fetching) return true
 
     // We are on a future/incomplete page and loadMore is true
     if ((page + 1) * ITEMS_PER_PAGE > itemCount && loadMore) return true
@@ -177,13 +184,16 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
 
   if (itemCount < ITEMS_PER_PAGE && page > 0) setPage(0)
 
-  if (!isStale && data?.data?.pageInfo?.hasNextPage && first < MAX_ITEMS) {
+  if (!isStale && result?.data?.pageInfo?.hasNextPage && first < MAX_ITEMS) {
     loadMore = (numberToLoad?: number) =>
       setMore({
         listKey,
         first: Math.min(itemCount + (numberToLoad || itemsPerPage), MAX_ITEMS),
       })
   }
+
+  // a failed request must not look like an empty list
+  const emptyMessage = error && !result ? error.message : listProps.emptyMessage
 
   function renderList(): React.JSX.Element {
     if (
@@ -194,6 +204,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
       return (
         <ControlledPaginatedList
           {...listProps}
+          emptyMessage={emptyMessage}
           listHeader={
             <ListHeader
               cardHeader={props.cardHeader}
@@ -224,6 +235,7 @@ export default function QueryList(props: QueryListProps): React.JSX.Element {
           />
           <PaginatedList
             {...listProps}
+            emptyMessage={emptyMessage}
             key={urlKey}
             items={items}
             page={page}
