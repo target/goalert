@@ -19,6 +19,7 @@ import { AccountSwitch, AccountMinus, AccountPlus } from 'mdi-material-ui'
 import FilterContainer from '../FilterContainer'
 import { UserSelect } from '../../selection'
 import { useCalendarNavigation } from './hooks'
+import { getStartOfWeek } from '../luxon-helpers'
 import { OverrideDialogContext } from '../../schedules/ScheduleDetails'
 import {
   OnCallShift,
@@ -27,6 +28,8 @@ import {
   UserOverride,
 } from '../../../schema'
 import CalendarEventWrapper from './CalendarEventWrapper'
+import { getColorKey, getEventColors } from './colors'
+import CalendarTimeline from './CalendarTimeline'
 
 const localizer = LuxonLocalizer(DateTime, { firstDayOfWeek: 0 })
 
@@ -154,7 +157,18 @@ export default function Calendar(props: CalendarProps): JSX.Element {
 
   const [activeOnly, setActiveOnly] = useURLParam<boolean>('activeOnly', false)
   const [userFilter, setUserFilter] = useURLParam<string[]>('userFilter', [])
+  const [timeline] = useURLParam<boolean>('timeline', false)
   const resetFilter = useResetURLParams('userFilter', 'activeOnly')
+
+  // Shifts are colored per user, or per schedule when showing a single
+  // user's shifts across schedules. Colors are assigned from all shifts,
+  // so they don't change when the filters do.
+  const eventColors = getEventColors(
+    [...shifts, ...(temporarySchedules ?? []).flatMap((sched) => sched.shifts)]
+      .map(getColorKey)
+      .filter((key): key is string => Boolean(key)),
+    theme.palette.mode,
+  )
 
   function eventStyleGetter(
     event: ScheduleCalendarEvent,
@@ -168,10 +182,14 @@ export default function Calendar(props: CalendarProps): JSX.Element {
       }
     }
 
+    const colorKey = getColorKey(event)
+    const backgroundColor =
+      (colorKey && eventColors[colorKey]) || theme.palette.primary.main
+
     return {
       style: {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.getContrastText(theme.palette.primary.main),
+        backgroundColor,
+        color: theme.palette.getContrastText(backgroundColor),
       },
     }
   }
@@ -333,6 +351,10 @@ export default function Calendar(props: CalendarProps): JSX.Element {
     return filteredShifts
   }
 
+  const timelineStart = weekly
+    ? getStartOfWeek(DateTime.fromISO(start))
+    : DateTime.fromISO(start).startOf('month')
+
   return (
     <React.Fragment>
       <Typography variant='caption' color='textSecondary'>
@@ -394,27 +416,42 @@ export default function Calendar(props: CalendarProps): JSX.Element {
             )
           }
         />
-        <RBCalendar
-          date={DateTime.fromISO(start).toJSDate()}
-          localizer={localizer}
-          events={getCalEvents(shifts, temporarySchedules, props.overrides)}
-          className={classes.calendar}
-          tooltipAccessor={() => ''}
-          views={['month', 'week']}
-          view={weekly ? 'week' : 'month'}
-          showAllEvents
-          eventPropGetter={eventStyleGetter}
-          dayPropGetter={dayStyleGetter}
-          onNavigate={() => {}} // stub to hide false console err
-          onView={() => {}} // stub to hide false console err
-          components={{
-            // @ts-expect-error Property 'children' does not exist on type - yes it does
-            eventWrapper: showScheduleLink
-              ? CalendarEventWrapperWithLink
-              : CalendarEventWrapper,
-            toolbar: () => null,
-          }}
-        />
+        {timeline ? (
+          <CalendarTimeline
+            events={getCalEvents(shifts, temporarySchedules, props.overrides)}
+            start={timelineStart}
+            end={timelineStart.plus(weekly ? { weeks: 1 } : { months: 1 })}
+            weekly={weekly}
+            eventColors={eventColors}
+            showGaps={
+              Boolean(scheduleID) && userFilter.length === 0 && !activeOnly
+            }
+            loading={props.loading}
+            showScheduleLink={showScheduleLink}
+          />
+        ) : (
+          <RBCalendar
+            date={DateTime.fromISO(start).toJSDate()}
+            localizer={localizer}
+            events={getCalEvents(shifts, temporarySchedules, props.overrides)}
+            className={classes.calendar}
+            tooltipAccessor={() => ''}
+            views={['month', 'week']}
+            view={weekly ? 'week' : 'month'}
+            showAllEvents
+            eventPropGetter={eventStyleGetter}
+            dayPropGetter={dayStyleGetter}
+            onNavigate={() => {}} // stub to hide false console err
+            onView={() => {}} // stub to hide false console err
+            components={{
+              // @ts-expect-error Property 'children' does not exist on type - yes it does
+              eventWrapper: showScheduleLink
+                ? CalendarEventWrapperWithLink
+                : CalendarEventWrapper,
+              toolbar: () => null,
+            }}
+          />
+        )}
       </Card>
     </React.Fragment>
   )

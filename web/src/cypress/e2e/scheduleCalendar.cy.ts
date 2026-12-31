@@ -85,6 +85,34 @@ function testCalendar(screen: ScreenFormat): void {
     cy.get('button[data-cy="override"]').should('be.visible')
   })
 
+  it('should view shifts in the timeline layout', () => {
+    cy.get('button[data-cy="next"]').click() // view shifts within the scope of a full month
+
+    cy.get('button[data-cy="show-timeline"]').click()
+    cy.get('button[data-cy="show-timeline"]').should('be.disabled')
+    cy.get('[data-cy="calendar-timeline"]').should('be.visible')
+
+    // one row per user
+    cy.get('[data-cy="timeline-row"]').should('have.length', rot.users.length)
+    for (let i = 0; i < rot.users.length; i++) {
+      cy.get('[data-cy="calendar-timeline"]').should(
+        'contain',
+        rot.users[i].name,
+      )
+    }
+
+    cy.get('[data-cy="timeline-row"] [data-cy="timeline-shift"]')
+      .first()
+      .click()
+    cy.get('div[data-cy="shift-tooltip"]').should('be.visible')
+    cy.get('button[data-cy="override"]').should('be.visible')
+    cy.get('body').type('{esc}')
+
+    cy.get('button[data-cy="show-calendar"]').click()
+    cy.get('button[data-cy="show-calendar"]').should('be.disabled')
+    cy.get('[data-cy="calendar-timeline"]').should('not.exist')
+  })
+
   it('should navigate by month', () => {
     cy.get('[data-cy="calendar-header"]').should(
       'contain',
