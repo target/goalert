@@ -15,6 +15,9 @@ const mutation = gql`
   }
 `
 
+// the result is a boolean, so the affected type is listed explicitly
+const context = { additionalTypenames: ['Alert'] }
+
 const useStyles = makeStyles({
   filter: {
     width: 'fit-content',
@@ -71,12 +74,15 @@ export default function ServiceAlerts(props: {
           subTitle={`This will ${getStatusText()} all the alerts for this service.`}
           caption='This will stop all notifications from being sent out for all alerts with this service.'
           onSubmit={() =>
-            mutate({
-              input: {
-                serviceID: props.serviceID,
-                newStatus: alertStatus,
+            mutate(
+              {
+                input: {
+                  serviceID: props.serviceID,
+                  newStatus: alertStatus,
+                },
               },
-            }).then((res) => {
+              context,
+            ).then((res) => {
               if (res.error) return
               setShowDialog(false)
             })
