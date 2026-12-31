@@ -1,5 +1,4 @@
 import _ from 'lodash'
-import { ApolloError } from '@apollo/client'
 import { GraphQLError } from 'graphql/error'
 import { CombinedError } from 'urql'
 import { BaseError, isKnownError, KnownError } from './errtypes'
@@ -24,7 +23,7 @@ const parseDetails = (msg: string): { [x: string]: string } => {
 // nonFieldErrors will return a flat list of non-field errors (if any) from a graphQL error.
 //
 // All returned errors should have a `message` property.
-export function nonFieldErrors(err?: ApolloError | CombinedError): Error[] {
+export function nonFieldErrors(err?: CombinedError): Error[] {
   if (!err) return []
   if (!err.graphQLErrors || !err.graphQLErrors.length) return [err]
 
@@ -95,7 +94,7 @@ interface RawFieldError extends Error {
 // fieldErrors will return a flat list of field errors (if any) from a graphQL error.
 //
 // All returned errors will be of the format {field, message}
-export function fieldErrors(err?: ApolloError | CombinedError): FieldError[] {
+export function fieldErrors(err?: CombinedError): FieldError[] {
   if (!err) return []
   if (!err.graphQLErrors) return []
 
@@ -132,15 +131,13 @@ export function fieldErrors(err?: ApolloError | CombinedError): FieldError[] {
 }
 
 // allErrors will return a flat list of all errors in the graphQL error.
-export function allErrors(
-  err?: ApolloError | CombinedError,
-): (FieldError | Error)[] {
+export function allErrors(err?: CombinedError): (FieldError | Error)[] {
   if (!err) return []
   return nonFieldErrors(err).concat(fieldErrors(err))
 }
 
 // byPath will group errors by their path name.
-export function errorsByPath(err: ApolloError): { [x: string]: Error[] } {
+export function errorsByPath(err: CombinedError): { [x: string]: Error[] } {
   return _.groupBy(allErrors(err), (e: Error | FieldError) =>
     (isFieldError(e) && e.path ? e.path : []).join('.'),
   )

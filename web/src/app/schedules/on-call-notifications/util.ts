@@ -8,7 +8,6 @@ import {
 } from '../../../schema'
 import { allErrors, fieldErrors, nonFieldErrors } from '../../util/errutil'
 import { weekdaySummary } from '../util'
-import { ApolloError } from '@apollo/client'
 import { CombinedError } from 'urql'
 
 export type Value = {
@@ -90,8 +89,8 @@ export const onCallRuleToInput = (
 }
 
 export function mapOnCallErrors(
-  mErr?: ApolloError | CombinedError | null,
-  ...qErr: Array<ApolloError | CombinedError | undefined>
+  mErr?: CombinedError | null,
+  ...qErr: Array<CombinedError | undefined>
 ): [Error[], RuleFieldError[]] {
   let dialogErrs: Error[] = []
   qErr.forEach((e) => (dialogErrs = dialogErrs.concat(allErrors(e))))

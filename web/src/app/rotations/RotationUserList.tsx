@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react'
-import { gql, useMutation, useQuery } from '@apollo/client'
+import { gql, useMutation, useQuery } from 'urql'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import makeStyles from '@mui/styles/makeStyles'
@@ -15,7 +15,7 @@ import { UserAvatar } from '../util/avatars'
 import { styles as globalStyles } from '../styles/materialStyles'
 import Spinner from '../loading/components/Spinner'
 import { GenericError, ObjectNotFound } from '../error-pages'
-import { User, Rotation } from '../../schema'
+import { User } from '../../schema'
 import { Time } from '../util/Time'
 import CreateFAB from '../lists/CreateFAB'
 import RotationAddUserDialog from './RotationAddUserDialog'
@@ -51,6 +51,8 @@ const useStyles = makeStyles((theme: Theme) => {
   }
 })
 
+const context = { suspense: false }
+
 interface RotationUserListProps {
   rotationID: string
 }
@@ -69,15 +71,22 @@ function RotationUserList(props: RotationUserListProps): React.JSX.Element {
   const [lastSwap, setLastSwap] = useState<SwapType[]>([])
   const isMobile = useIsWidthDown('md')
 
-  const {
-    data,
-    loading: qLoading,
-    error: qError,
-  } = useQuery(query, {
+  const [{ data, fetching: qLoading, error: qError }] = useQuery({
+    query,
     variables: { id: rotationID },
+    context,
   })
 
-  const [updateRotation, { error: mError }] = useMutation(mutation)
+  const [{ error: mError }, updateRotation] = useMutation(mutation)
+
+  // the new order is shown immediately, until the server responds
+  const [pending, setPending] = useState<{
+    users: User[]
+    activeUserIndex: number
+  } | null>(null)
+  useEffect(() => {
+    setPending(null)
+  }, [data, mError])
 
   // reset swap history on add/remove participant
   useEffect(() => {
@@ -89,7 +98,8 @@ function RotationUserList(props: RotationUserListProps): React.JSX.Element {
   if (qError || mError)
     return <GenericError error={qError?.message || mError?.message} />
 
-  const { users, userIDs, activeUserIndex, nextHandoffTimes } = data.rotation
+  const { userIDs, nextHandoffTimes } = data.rotation
+  const { users, activeUserIndex } = pending ?? data.rotation
 
   // duplicate first entry
   const _nextHandoffTimes = (nextHandoffTimes || [])
@@ -229,45 +239,15 @@ function RotationUserList(props: RotationUserListProps): React.JSX.Element {
               params.activeUserIndex = newActiveIndex
             }
 
-            return updateRotation({
-              variables: { input: params },
-              update: (cache, response) => {
-                if (!response.data.updateRotation) {
-                  return
-                }
-                const data: { rotation: Rotation } | null = cache.readQuery({
-                  query,
-                  variables: { id: rotationID },
-                })
-
-                if (data?.rotation?.users) {
-                  const users = reorderList(
-                    data.rotation.users,
-                    oldIndex,
-                    newIndex,
-                  )
-                  cache.writeQuery({
-                    query,
-                    variables: { id: rotationID },
-                    data: {
-                      ...data,
-                      rotation: {
-                        ...data?.rotation,
-                        activeUserIndex:
-                          newActiveIndex === -1
-                            ? data?.rotation?.activeUserIndex
-                            : newActiveIndex,
-                        users,
-                      },
-                    },
-                  })
-                }
-              },
-              optimisticResponse: {
-                __typename: 'Mutation',
-                updateRotation: true,
-              },
+            setPending({
+              users: reorderList(users, oldIndex, newIndex),
+              activeUserIndex: params.activeUserIndex,
             })
+
+            return updateRotation(
+              { input: params },
+              { additionalTypenames: ['Rotation'] },
+            )
           }}
         />
       </Card>
