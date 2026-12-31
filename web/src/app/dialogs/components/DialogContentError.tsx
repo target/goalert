@@ -1,20 +1,29 @@
 import React from 'react'
-import { PropTypes as p } from 'prop-types'
-import DialogContent from '@mui/material/DialogContent'
+import DialogContent, {
+  type DialogContentProps,
+} from '@mui/material/DialogContent'
 import Typography from '@mui/material/Typography'
 import Error from '@mui/icons-material/Error'
 import { styles as globalStyles } from '../../styles/materialStyles'
 import { Zoom } from '@mui/material'
+import type { Theme } from '@mui/material/styles'
 
 import makeStyles from '@mui/styles/makeStyles'
 
-const useStyles = makeStyles((theme) => ({
+const useStyles = makeStyles((theme: Theme) => ({
   ...globalStyles(theme),
 }))
-function DialogContentError(props) {
+type DialogContentErrorProps = DialogContentProps & {
+  error?: string | null
+  noPadding?: boolean
+}
+
+function DialogContentError(
+  props: DialogContentErrorProps,
+): React.ReactElement {
   const classes = useStyles()
   const { error, noPadding, ...other } = props
-  const style = noPadding ? { paddingBottom: 0 } : null
+  const style = noPadding ? { paddingBottom: 0 } : undefined
 
   // maintains screen space if no error
   if (!error) {
@@ -46,11 +55,6 @@ function DialogContentError(props) {
       </Zoom>
     </DialogContent>
   )
-}
-
-DialogContentError.propTypes = {
-  error: p.string,
-  noPadding: p.bool,
 }
 
 export default DialogContentError
