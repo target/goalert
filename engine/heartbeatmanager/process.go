@@ -8,6 +8,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/target/goalert/alert"
+	"github.com/target/goalert/gadb"
 	"github.com/target/goalert/permission"
 	"github.com/target/goalert/util/log"
 	"github.com/target/goalert/util/sqlutil"
@@ -117,37 +118,35 @@ func (r row) Context(ctx context.Context) context.Context {
 }
 
 func (db *DB) unhealthy(ctx context.Context, tx *sql.Tx) ([]row, error) {
-	rows, err := tx.Stmt(db.fetchFailed).QueryContext(ctx)
+	rows, err := gadb.New(tx).HBMgr_FetchFailed(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var result []row
-	for rows.Next() {
-		var r row
-		err = rows.Scan(&r.ID, &r.Name, &r.ServiceID, &r.LastHeartbeat, &r.AddlDetails, &r.DisableReason)
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, r)
+	result := make([]row, 0, len(rows))
+	for _, r := range rows {
+		result = append(result, row{
+			ID:            r.ID.String(),
+			Name:          r.Name,
+			ServiceID:     r.ServiceID.String(),
+			LastHeartbeat: r.LastHeartbeat.Time,
+			AddlDetails:   r.AdditionalDetails,
+			DisableReason: r.Muted,
+		})
 	}
 	return result, nil
 }
 
 func (db *DB) healthy(ctx context.Context, tx *sql.Tx) ([]row, error) {
-	rows, err := tx.Stmt(db.fetchHealthy).QueryContext(ctx)
+	rows, err := gadb.New(tx).HBMgr_FetchHealthy(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var result []row
-	for rows.Next() {
-		var r row
-		err = rows.Scan(&r.ID, &r.ServiceID)
-		if err != nil {
-			return nil, err
-		}
-		result = append(result, r)
+	result := make([]row, 0, len(rows))
+	for _, r := range rows {
+		result = append(result, row{
+			ID:        r.ID.String(),
+			ServiceID: r.ServiceID.String(),
+		})
 	}
 	return result, nil
 }
