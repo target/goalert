@@ -34,7 +34,7 @@ const refetchExchange = (): Exchange => {
           // use existing policy (cache-first will not re-fetch)
           watchedOps$.forEach((op) => {
             client.reexecuteOperation(
-              client.createRequestOperation('query', op),
+              client.createRequestOperation('query', op, op.context),
             )
           })
           return
