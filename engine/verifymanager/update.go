@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 
+	"github.com/target/goalert/gadb"
 	"github.com/target/goalert/permission"
 	"github.com/target/goalert/util/log"
 
@@ -19,24 +20,22 @@ func (db *DB) UpdateAll(ctx context.Context) error {
 	err = db.update(ctx)
 	return err
 }
+
 func (db *DB) update(ctx context.Context) error {
 	log.Debugf(ctx, "Processing verification messages.")
-	var err error
-	exec := func(s *sql.Stmt, msg string) bool {
-		_, err = db.lock.Exec(ctx, s)
-		if err != nil {
-			err = errors.Wrap(err, msg)
-			return false
-		}
-		return true
+
+	err := db.lock.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		return gadb.New(tx).VerifyMgr_CleanupExpired(ctx)
+	})
+	if err != nil {
+		return errors.Wrap(err, "cleanup expired codes")
 	}
 
-	if !exec(db.cleanupExpired, "cleanup expired codes") {
-		return err
-	}
-
-	if !exec(db.insertMessages, "insert messages") {
-		return err
+	err = db.lock.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		return gadb.New(tx).VerifyMgr_InsertMessages(ctx)
+	})
+	if err != nil {
+		return errors.Wrap(err, "insert messages")
 	}
 
 	return nil
