@@ -10,10 +10,8 @@ import { Calendar as RBCalendar } from 'react-big-calendar'
 import 'react-big-calendar/lib/css/react-big-calendar.css'
 import ScheduleCalendarToolbar from './CalendarToolbar'
 import { useResetURLParams, useURLParam } from '../../actions'
-import { DateTime, Interval } from 'luxon'
+import { DateTime } from 'luxon'
 import LuxonLocalizer from '../LuxonLocalizer'
-import { parseInterval, trimSpans } from '../shifts'
-import _ from 'lodash'
 import GroupAdd from '@mui/icons-material/GroupAdd'
 import { AccountSwitch, AccountMinus, AccountPlus } from 'mdi-material-ui'
 import FilterContainer from '../FilterContainer'
@@ -27,6 +25,7 @@ import {
   UserOverride,
 } from '../../../schema'
 import CalendarEventWrapper from './CalendarEventWrapper'
+import { buildCalendarEvents } from './calendarEvents'
 
 const localizer = LuxonLocalizer(DateTime, { firstDayOfWeek: 0 })
 
@@ -249,89 +248,15 @@ export default function Calendar(props: CalendarProps): JSX.Element {
     )
   }
 
-  const getCalEvents = (
-    shifts: Shift[] = [],
-    _tempScheds: TemporarySchedule[] = [],
-    userOverrides: UserOverride[] = [],
-  ): ScheduleCalendarEvent[] => {
-    const tempSchedules: TempSchedEvent[] = _tempScheds.map((sched) => ({
-      type: 'tempSched',
-      start: new Date(sched.start),
-      end: new Date(sched.end),
-      title: 'Temporary Schedule',
-      tempSched: sched,
-    }))
-
-    const overrides: OverrideEvent[] = userOverrides.map((o) => ({
-      type: 'override',
-      start: new Date(o.start),
-      end: new Date(o.end),
-      title: getOverrideTitle(o),
-      override: o,
-    }))
-
-    const tempSchedShifts: TempSchedShiftEvent[] = _.flatten(
-      _tempScheds.map((sched) => {
-        return sched.shifts.map((s) => ({
-          ...s,
-          type: 'tempSchedShift',
-          start: new Date(s.start),
-          end: new Date(s.end),
-          title: s.user?.name ?? '',
-          tempSched: sched,
-          user: s.user ?? undefined,
-        }))
-      }),
-    )
-
-    const fixedIntervals = tempSchedules.map((t) =>
-      parseInterval(
-        { start: t.start.toISOString(), end: t.end.toISOString() },
-        'local',
-      ),
-    )
-
-    // Remove shifts within a temporary schedule, and trim any that overlap
-    const onCallShiftEvents: OnCallShiftEvent[] = trimSpans(
-      shifts,
-      fixedIntervals,
-      'local',
-    ).map((s) => ({
-      ...s,
-      start: new Date(s.start),
-      end: new Date(s.end),
-      type: 'onCallShift',
-      title: s.user?.name ?? s.targetName ?? '',
-      user: s.user ?? undefined,
-    }))
-
-    let filteredShifts: ScheduleCalendarEvent[] = [
-      ...tempSchedules,
-      ...tempSchedShifts,
-      ...overrides,
-      ...onCallShiftEvents,
-    ]
-
-    // if any users in users array, only show the ids present
-    if (userFilter.length > 0) {
-      filteredShifts = filteredShifts.filter((shift) =>
-        shift?.user?.id ? userFilter.includes(shift.user.id) : false,
-      )
-    }
-
-    if (activeOnly) {
-      filteredShifts = filteredShifts.filter(
-        (shift) =>
-          shift.type === 'tempSched' ||
-          shift.type === 'tempSchedShift' ||
-          Interval.fromDateTimes(shift.start, shift.end).contains(
-            DateTime.local(),
-          ),
-      )
-    }
-
-    return filteredShifts
-  }
+  const calResult = buildCalendarEvents({
+    shifts,
+    temporarySchedules,
+    overrides: props.overrides,
+    weekly,
+    userFilter,
+    activeOnly,
+    overrideTitleFn: getOverrideTitle,
+  })
 
   return (
     <React.Fragment>
@@ -397,7 +322,17 @@ export default function Calendar(props: CalendarProps): JSX.Element {
         <RBCalendar
           date={DateTime.fromISO(start).toJSDate()}
           localizer={localizer}
-          events={getCalEvents(shifts, temporarySchedules, props.overrides)}
+          events={calResult.events as ScheduleCalendarEvent[]}
+          startAccessor={
+            calResult.startAccessor as unknown as (
+              e: ScheduleCalendarEvent,
+            ) => Date
+          }
+          endAccessor={
+            calResult.endAccessor as unknown as (
+              e: ScheduleCalendarEvent,
+            ) => Date
+          }
           className={classes.calendar}
           tooltipAccessor={() => ''}
           views={['month', 'week']}
