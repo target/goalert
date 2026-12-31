@@ -5,5 +5,5 @@ grpcui: go tool waitfor tcp://localhost:1234 && go tool grpcui -plaintext -open-
 
 oidc: go tool mockoidc
 
-@watch-file=./web/src/esbuild.config.js
+@watch-file=./web/src/esbuild.config.ts
 ui: ./bin/tools/bun run esbuild --watch

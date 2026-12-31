@@ -6,7 +6,7 @@ goalert: ./bin/goalert -l=localhost:3030 --ui-dir=web/src/build --db-url=postgre
 smtp: ./bin/tools/mailpit -s localhost:1025 -l localhost:8025 --allow-internal-http-requests
 prom: bin/tools/prometheus --log.level=warn --config.file=devtools/prometheus/prometheus.yml --storage.tsdb.path=bin/prom-data/ --web.listen-address=localhost:9090
 
-@watch-file=./web/src/esbuild.config.js
+@watch-file=./web/src/esbuild.config.ts
 ui: ./bin/tools/bun run esbuild --watch
 
 grpcui: go tool waitfor tcp://localhost:1234 && go tool grpcui -plaintext -open-browser=false -port 8234 localhost:1234

@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /* eslint @typescript-eslint/no-var-requires: 0 */
 /* eslint @typescript-eslint/no-require-imports: 0 */
 const path = require('path')
@@ -32,7 +32,7 @@ const dynamicPublicPathPlugin = {
   },
 }
 
-async function run() {
+async function run(): Promise<void> {
   const method = process.argv.includes('--watch') ? 'context' : 'build'
 
   if (!process.env.GOALERT_VERSION)
