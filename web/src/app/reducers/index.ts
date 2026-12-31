@@ -1,9 +1,16 @@
-import { combineReducers } from 'redux'
+import { combineReducers, Reducer, UnknownAction } from 'redux'
 import auth from './auth'
 import main from './main'
 
-export default function createRootReducer(): ReturnType<
-  typeof combineReducers
+type RootState = {
+  auth: ReturnType<typeof auth>
+  main: ReturnType<typeof main>
+}
+
+export default function createRootReducer(): Reducer<
+  RootState,
+  UnknownAction,
+  Partial<RootState>
 > {
   return combineReducers({
     auth, // auth status
