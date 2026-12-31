@@ -27,6 +27,7 @@ import {
   UserOverride,
 } from '../../../schema'
 import CalendarEventWrapper from './CalendarEventWrapper'
+import { getEventColors } from './colors'
 
 const localizer = LuxonLocalizer(DateTime, { firstDayOfWeek: 0 })
 
@@ -144,6 +145,14 @@ function CalendarEventWrapperWithLink(
   )
 }
 
+function getColorKey(s: {
+  userID?: string
+  user?: { id: string } | null
+  targetID?: string
+}): string | undefined {
+  return s.user?.id || s.userID || s.targetID
+}
+
 export default function Calendar(props: CalendarProps): JSX.Element {
   const classes = useStyles()
   const theme = useTheme()
@@ -155,6 +164,16 @@ export default function Calendar(props: CalendarProps): JSX.Element {
   const [activeOnly, setActiveOnly] = useURLParam<boolean>('activeOnly', false)
   const [userFilter, setUserFilter] = useURLParam<string[]>('userFilter', [])
   const resetFilter = useResetURLParams('userFilter', 'activeOnly')
+
+  // Shifts are colored per user, or per schedule when showing a single
+  // user's shifts across schedules. Colors are assigned from all shifts,
+  // so they don't change when the filters do.
+  const eventColors = getEventColors(
+    [...shifts, ...(temporarySchedules ?? []).flatMap((sched) => sched.shifts)]
+      .map(getColorKey)
+      .filter((key): key is string => Boolean(key)),
+    theme.palette.mode,
+  )
 
   function eventStyleGetter(
     event: ScheduleCalendarEvent,
@@ -168,10 +187,14 @@ export default function Calendar(props: CalendarProps): JSX.Element {
       }
     }
 
+    const colorKey = getColorKey(event)
+    const backgroundColor =
+      (colorKey && eventColors[colorKey]) || theme.palette.primary.main
+
     return {
       style: {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.getContrastText(theme.palette.primary.main),
+        backgroundColor,
+        color: theme.palette.getContrastText(backgroundColor),
       },
     }
   }
