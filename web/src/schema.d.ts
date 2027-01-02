@@ -1558,6 +1558,7 @@ export interface __Directive {
 
 export type __DirectiveLocation =
   | 'ARGUMENT_DEFINITION'
+  | 'DIRECTIVE_DEFINITION'
   | 'ENUM'
   | 'ENUM_VALUE'
   | 'FIELD'
